@@ -18,7 +18,7 @@ for (const file of envFiles) {
   }
 }
 const site = resolveSiteUrl({ fileValue: fileValues.SITE_URL, envValue: process.env.SITE_URL, releaseBuild });
-const indexing = resolveSiteIndexing({ value: process.env.SITE_INDEXING?.trim() || fileValues.SITE_INDEXING, site });
+const indexing = resolveSiteIndexing({ value: process.env.SITE_INDEXING?.trim() || fileValues.SITE_INDEXING, site, releaseBuild });
 
 export default {
   site,

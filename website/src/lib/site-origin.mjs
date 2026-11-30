@@ -34,11 +34,13 @@ export function resolveSiteUrl({ fileValue, envValue, releaseBuild = false } = {
   return url.origin;
 }
 
-export function resolveSiteIndexing({ value, site } = {}) {
+export function resolveSiteIndexing({ value, site, releaseBuild = true } = {}) {
   const indexing = value?.trim() || 'noindex';
   if (!['index', 'noindex'].includes(indexing)) {
     throw new Error('SITE_INDEXING must be index or noindex. Leave it unset for protected local and preview builds.');
   }
+  // A shared production environment must never make the development server indexable.
+  if (!releaseBuild) return 'noindex';
   if (indexing === 'index') {
     const origin = resolveSiteUrl({ envValue: site, releaseBuild: true });
     if (/\.(invalid|test|example|local)\.?$/i.test(new URL(origin).hostname)) {

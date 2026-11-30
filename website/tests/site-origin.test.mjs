@@ -33,6 +33,12 @@ test('a trailing DNS dot cannot bypass the example-origin safeguard', () => {
   assert.throws(() => resolveSiteUrl({ envValue: 'https://example.com.', releaseBuild: true }), /placeholder/);
 });
 
+test('development remains noindex when it inherits production indexing configuration', () => {
+  assert.equal(resolveSiteIndexing({ value: 'index', site: 'https://github.com', releaseBuild: false }), 'noindex');
+  assert.equal(resolveSiteIndexing({ value: 'index', site: 'https://github.com', releaseBuild: true }), 'index');
+  assert.throws(() => resolveSiteIndexing({ value: 'INDEX', releaseBuild: false }), /SITE_INDEXING must be/);
+});
+
 test('indexing requires an explicit HTTPS public origin; audit origins stay protected', () => {
   // Known external hostname is a validation fixture, never Ember's configured domain.
   assert.equal(resolveSiteIndexing({ value: 'index', site: 'https://github.com' }), 'index');

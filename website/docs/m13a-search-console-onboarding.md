@@ -4,15 +4,15 @@
 
 ## Hosting and public-origin prerequisites
 
-Use the [owner-ready Cloudflare Pages table](m13a-production-search-readiness.md#owner-ready-cloudflare-pages-configuration). It derives `main`, `website/`, locked `npm ci`, static `dist/` and Node 24.21.0 from the inspected checkout. No public domain is yet confirmed. Do not start project connection, DNS changes or deployment without owner authorization; a Git connection can trigger an immediate build/deployment.
+Use the current [M13G release settings](m13g-release-readiness.md); the original [M13A Cloudflare Pages table](m13a-production-search-readiness.md#owner-ready-cloudflare-pages-configuration) is historical. It derives `main`, `website/`, locked `npm ci`, static `dist/` and Node 24.21.0 from the inspected checkout. No public domain is yet confirmed. Do not start project connection, DNS changes or deployment without owner authorization; a Git connection can trigger an immediate build/deployment.
 
 Choose the canonical HTTPS hostname before building. Set Production `SITE_URL` to that origin and `SITE_INDEXING=index` only for the intended public release. Preview must remain `noindex`, preferably with production-referencing canonicals once that origin is confirmed. Enable access restrictions if previews should be private. Do not submit any synthetic audit URL, `localhost`, branch/hash alias or prelaunch noindex deployment.
 
 After separately authorized deployment, record the deployment URL/ID, source SHA, UTC verification time and effective environment. Verify from outside the local machine:
 
 1. DNS resolves to the intended hosting project and HTTPS has a valid certificate. HTTP, alternate www/apex and the production provider alias redirect to the chosen origin without loops, preserving path/query.
-2. Home, all four hubs, the three tools, Huge Pages, Windows setup and the remaining published pages return 200 at their canonical trailing-slash URLs. Slashless and `/index.html` variants converge appropriately. A genuinely unknown URL returns **404**, not the homepage with 200. The error document remains noindex and outside the sitemap.
-3. Page source has the intended canonical/OG/schema URLs, PNG sharing asset and **no noindex** on the 17 production pages; responses have no restrictive `X-Robots-Tag`. Fetch `/robots.txt` and `/sitemap.xml`; the sitemap contains exactly the 17 intended production URLs and no drafts/error page.
+2. Home, all four hubs, the four tools, Huge Pages, Windows setup and the remaining published pages return 200 at their canonical trailing-slash URLs. Slashless and `/index.html` variants converge appropriately. A genuinely unknown URL returns **404**, not the homepage with 200. The error document remains noindex and outside the sitemap.
+3. Page source has the intended canonical/OG/schema URLs, PNG sharing asset and **no noindex** on the 21 production pages; responses have no restrictive `X-Robots-Tag`. Fetch `/robots.txt` and `/sitemap.xml`; the sitemap contains exactly the 21 intended production URLs and no drafts/error page.
 4. Preview pages still have HTML noindex and live `X-Robots-Tag: noindex`, including hash and branch aliases. The local `_headers` artifact alone is not evidence of an effective live header. Production-host aliases are a redirect concern distinct from Pages' preview-header default.
 5. Record social PNG HTTP 200, `image/png`, dimensions, public fetchability and a representative actual share if desired. Ensure the host has not injected an analytics beacon.
 
@@ -33,7 +33,7 @@ Only after the live prerequisites and ownership verification pass:
 
 1. Select the correct property. In **Sitemaps**, submit `sitemap.xml` under the confirmed origin. Check that Google fetches/parses it successfully and records the intended submitted URL count. Submission helps discovery; it does not guarantee indexing. [Sitemaps report](https://support.google.com/webmasters/answer/7451001).
 2. Inspect the homepage, tools hub, profitability calculator, decoder, Huge Pages and Windows setup, then any problematic URL. Compare indexed data with **Test live URL**; inspect fetchability, robots/noindex, rendered content and declared canonical. Google's selected canonical is an indexed-data observation, not predicted by a live test. Request indexing only for intended verified public pages after checking them. Do not repeatedly submit unchanged pages. [URL Inspection](https://support.google.com/webmasters/answer/9012289).
-3. Inspect **Page indexing** reasons such as noindex, robots blocking, duplicates, discovered/crawled-but-not-indexed, redirects, soft 404 and server errors. Exclusion of previews, drafts and the error page is expected; exclusion of a desired canonical page warrants investigation. Reconcile desired URLs against the 17-location sitemap rather than treating every discovered URL as one that should be indexed. [Page indexing report](https://support.google.com/webmasters/answer/7440203).
+3. Inspect **Page indexing** reasons such as noindex, robots blocking, duplicates, discovered/crawled-but-not-indexed, redirects, soft 404 and server errors. Exclusion of previews, drafts and the error page is expected; exclusion of a desired canonical page warrants investigation. Reconcile desired URLs against the 21-location sitemap rather than treating every discovered URL as one that should be indexed. [Page indexing report](https://support.google.com/webmasters/answer/7440203).
 
 ## Read the reports without inventing a baseline
 

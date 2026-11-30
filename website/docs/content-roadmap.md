@@ -2,6 +2,12 @@
 
 Content ships when it is useful, sourced and technically checked. Route ideas are themes, not a commitment to produce every possible keyword variation.
 
+## M13G — Consolidated release preparation
+
+**Complete locally (30 November 2026); release status CONDITIONAL.** The [consolidated release document](m13g-release-readiness.md) supersedes historical launch counts/settings: 21 routes, 15 versioned diagnostic entries, four tools and two enhanced resources. Development now stays noindex even when it inherits production indexing variables; release builds retain deliberate origin/indexing configuration. All 72 tests, Astro diagnostics, build/link checks and protected-origin verification pass. No model, decoder, interaction, dependency or desktop change.
+
+Owner confirmation of the canonical domain, Cloudflare Pages project and production branch, inherited visual/accessibility acceptance, and separate release authorization remain required. Native browser automation was policy-stopped before zoom acceptance; no manual gate was waived. No commit, push, merge, DNS change, external submission or deployment occurred. Follow the consolidated document's integration, deployment and post-launch sequence; further feature expansion is outside M13G.
+
 ## M12A — Visual UX and discovery planning
 
 **Complete (18 November 2026):** documentation-only review of all 17 published routes. See the [visual UX audit](m12a-visual-ux-audit.md), [organic discovery journeys](m12a-organic-discovery-journeys.md), [visual content opportunities](m12a-visual-content-opportunities.md) and [prioritized M12B plan](m12a-prioritized-improvement-plan.md). No published page or visual implementation changed. Current-build browser access remained blocked; all requested viewport widths remain unverified.
