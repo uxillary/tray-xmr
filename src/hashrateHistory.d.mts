@@ -1,9 +1,14 @@
 import type { MiningSessionStatus } from "./components/MiningSetup";
 export type HashrateSample = { time: number; rate: number; segment: number };
-export type HashrateHistory = { samples: HashrateSample[]; processId: number | null; lifecycle: string | null; lastTime: number | null; segment: number; breakPending: boolean; endTime: number | null };
+export type HistoryReport = { time: number; telemetry: NonNullable<MiningSessionStatus["telemetry"]>; duration: number | null; developerSlot: boolean | null };
+export type HashrateHistory = { samples: HashrateSample[]; processId: number | null; lifecycle: string | null; lastTime: number | null; segment: number; breakPending: boolean; endTime: number | null; report?: HistoryReport | null };
 export const HISTORY_WINDOW_MS: number;
 export const HISTORY_MAX_SAMPLES: number;
 export const HISTORY_GAP_MS: number;
+export const HISTORY_RANGES: number[];
 export function initialHistory(): HashrateHistory;
 export function observeHashrate(previous: HashrateHistory, session: MiningSessionStatus | null, options?: { unavailable?: boolean; now?: number }): HashrateHistory;
 export function historySegments(samples: HashrateSample[]): HashrateSample[][];
+export function windowHistory(history: HashrateHistory, windowMs?: number): HashrateSample[];
+export function observationStats(samples: HashrateSample[], windowMs: number): { count: number; mean: number | null; peak: number | null; minimum: number | null; spanMs: number; connectedMs: number; coverage: number | null; stretches: number };
+export function acceptanceRatio(accepted: number | null | undefined, rejected: number | null | undefined): number | null;

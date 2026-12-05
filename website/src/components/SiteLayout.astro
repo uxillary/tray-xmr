@@ -11,12 +11,23 @@ const nav = [
 ];
 const activePath = Astro.url.pathname;
 const sectionNavPaths = new Set(['/learn/', '/guides/', '/troubleshoot/', '/tools/']);
+// Keep local development and protected preview builds out of analytics.
+const analyticsEnabled = import.meta.env.PROD && import.meta.env.SITE_INDEXING === 'index';
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    {analyticsEnabled && <>
+      <script is:inline id="google-tag-manager-loader" async src="https://www.googletagmanager.com/gtm.js?id=GTM-WP6VXWCB"></script>
+      <script is:inline id="google-tag-manager-init">
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+      </script>
+    </>}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="ilc-site-verification" content="ILC-ANXAFW" />
     <meta name="theme-color" content="#111310" />
     <meta name="description" content={description} />
     {import.meta.env.SITE_INDEXING !== 'index' && <meta name="robots" content="noindex, follow" />}

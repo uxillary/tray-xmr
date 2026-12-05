@@ -6,6 +6,7 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { createServer as createHttpServer } from "node:http";
 import { createServer } from "vite";
+import { initialHistory, observeHashrate } from "./hashrateHistory.mjs";
 
 const vite = await createServer({ cacheDir: "node_modules/.vite-ssr-tests", configFile: false, root: fileURLToPath(new URL("../", import.meta.url)), plugins: [react(), {
   name: "static-markup-styles", enforce: "pre",
@@ -18,6 +19,7 @@ const { EmberStream } = await vite.ssrLoadModule("/src/components/EmberStream.ts
 const { workspaceDestination } = await vite.ssrLoadModule("/src/App.tsx");
 const { MiningSetup } = await vite.ssrLoadModule("/src/components/MiningSetup.tsx");
 const { SessionDiagnostics } = await vite.ssrLoadModule("/src/components/SessionDiagnostics.tsx");
+const { SessionInsights } = await vite.ssrLoadModule("/src/components/SessionInsights.tsx");
 after(() => vite.close());
 
 const setup = {
@@ -271,4 +273,71 @@ test("session failures appear before the performance plot with cached errors lab
   assert.match(html, /Stop mining/);
   const cached = renderSession({ error: { message: "Lost contact" } }, { statusUnavailable: true });
   assert.match(cached, /Last reported error: Lost contact/);
+});
+
+test("graph ranges and selected-window statistics are accessible without fabricated data", () => {
+  const history = { ...initialHistory(), samples: [{ time: 1000000, rate: 0, segment: 1 }, { time: 1001000, rate: 200, segment: 1 }], endTime: 1001000 };
+  const html = renderToStaticMarkup(createElement(LivePerformance, { history, live: true }));
+  assert.match(html, /aria-label="Performance time range"/);
+  assert.match(html, /aria-pressed="true">2 min/);
+  assert.match(html, /aria-pressed="false">5 min/);
+  assert.match(html, /aria-pressed="false">15 min/);
+  assert.match(html, /Observed mean <strong>100 H\/s/);
+  assert.match(html, /Observed peak <strong>200 H\/s/);
+  assert.match(html, /Mean line/);
+  assert.match(html, /1s observed span \/ 2m selected/);
+  assert.match(html, /not time-weighted/);
+});
+
+test("Insights keeps configured allocation separate from utilisation and missing result denominators", () => {
+  const render = (accepted, rejected) => {
+    const session = { state: "mining", processId: 42, telemetryFreshness: "fresh", telemetry: { sampleTimeUnixMs: 1000000, shortHashrate: 0, results: { accepted, rejected } } };
+    const history = observeHashrate(initialHistory(), session, { now: 1000000 });
+    return renderToStaticMarkup(createElement(SessionInsights, { history, session, setup, windowMs: 900000, live: true, delayed: false }));
+  };
+  const empty = render(0, 0);
+  assert.match(empty, /No submissions reported yet/);
+  assert.match(empty, /Acceptance ratio unavailable/);
+  assert.doesNotMatch(empty, /100.0%/);
+  assert.match(empty, /4 of 16 logical processors configured/);
+  assert.match(empty, /not CPU utilisation/);
+  assert.match(empty, /Active thread count is not reported/);
+  assert.match(empty, /0s<\/b> connected intervals/);
+  assert.match(render(0, 2), /0.0%/);
+  assert.match(render(3, 1), /75.0%/);
+  assert.match(render(null, 0), /Both response counts are required/);
+});
+
+test("stopped Home retains rate, statistics and process results when backend clears telemetry", () => {
+  const snapshot = { state: "mining", processId: 42, sessionDurationSeconds: 65, telemetryFreshness: "fresh", telemetry: { sampleTimeUnixMs: 1000000, shortHashrate: 0, results: { accepted: 3, rejected: 1 } } };
+  let history = observeHashrate(initialHistory(), snapshot, { now: 1000000 });
+  const stopped = { ...snapshot, state: "stopped", processId: null, telemetry: null };
+  history = observeHashrate(history, stopped, { now: 1005000 });
+  const html = renderToStaticMarkup(createElement(MiningSessionTelemetry, { session: stopped, setup, history, onStart() {} }));
+  assert.match(html, /Session stopped/);
+  assert.match(html, /Last reported: 0 H\/s · no live hashrate/);
+  assert.match(html, /Observed mean <strong>0 H\/s/);
+  assert.match(html, /Observed peak <strong>0 H\/s/);
+  assert.match(html, /Recent session · historical/);
+  assert.match(html, /Historical · no live readings/);
+  assert.match(html, /75.0%/);
+  assert.match(html, /3 accepted · 1 rejected/);
+  assert.match(html, /Last accepted<\/span><strong>3/);
+  assert.match(html, /Last rejected<\/span><strong>1/);
+  assert.match(html, /Start mining/);
+  assert.doesNotMatch(html, />Live telemetry</);
+});
+
+test("fresh result and connection evidence remains distinct from missing rate and failed polling", () => {
+  const snapshot = { state: "mining", processId: 42, telemetryFreshness: "fresh", telemetry: { sampleTimeUnixMs: 1000000, shortHashrate: null, results: { accepted: 0, rejected: 1 }, poolConnection: { state: "connected" } } };
+  const history = observeHashrate(initialHistory(), snapshot, { now: 1000000 });
+  const props = { session: snapshot, setup, history, windowMs: 120000, live: true, delayed: true };
+  const html = renderToStaticMarkup(createElement(SessionInsights, props));
+  assert.match(html, /Rate missing · snapshot received/);
+  assert.match(html, /<strong>Connected<\/strong>/);
+  assert.match(html, /0.0%/);
+  const failed = renderToStaticMarkup(createElement(SessionInsights, { ...props, statusUnavailable: true }));
+  assert.match(failed, /Interrupted · readings unconfirmed/);
+  assert.match(failed, /Last reported · Connected/);
+  assert.doesNotMatch(failed, /Fresh engine snapshot|Rate missing · snapshot received/);
 });

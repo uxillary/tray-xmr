@@ -40,7 +40,15 @@ npm run build
 npm run verify:production-origin
 ```
 
-For local verification without a real domain, use `SITE_URL=https://ember-m12b0-audit.invalid` and `SITE_INDEXING=noindex`. The verification checks all 21 published routes, canonical and Open Graph URLs, PNG social image, JSON-LD URLs, sitemap locations, robots, indexing metadata/header rules and trailing slashes. A separate noindex `404.html` prevents the Pages default SPA fallback; it is excluded from published-route/sitemap counts. A successful local build does not confirm live redirects, TLS, DNS, robots access, or indexing. No production domain, release link, analytics or backend is configured in this checkout. See [owner onboarding](docs/m13a-search-console-onboarding.md) before hosting or search submission.
+For local verification without a real domain, use `SITE_URL=https://ember-m12b0-audit.invalid` and `SITE_INDEXING=noindex`. The verification checks all 21 published routes, canonical and Open Graph URLs, PNG social image, JSON-LD URLs, sitemap locations, robots, ILC verification/RSL, Google Tag Manager, indexing metadata/header rules and trailing slashes. A separate noindex `404.html` prevents the Pages default SPA fallback; it is excluded from published-route/sitemap counts. A successful local build does not confirm live redirects, TLS, DNS, robots access, or indexing. The requested public origin is `https://tray-xmr.pages.dev`; builds still require an explicit `SITE_URL`. See [owner onboarding](docs/m13a-search-console-onboarding.md) before hosting or search submission.
+
+## ILC verification and website analytics
+
+The shared layout includes `<meta name="ilc-site-verification" content="ILC-ANXAFW">`. `public/rsl.xml` uses the [ILC's whole-site declaration](https://internetcollective.org/docs/publishers/rsl), making website content available for AI licensing under the ILC License. The generated `robots.txt` advertises `${SITE_URL}/rsl.xml` before the first `User-agent` entry, preserving the existing crawl and sitemap rules. This declaration does not replace the repository's software license.
+
+Google Tag Manager container `GTM-WP6VXWCB` is installed in the shared page head using [Google's current web snippet](https://support.google.com/tagmanager/answer/14847097). It loads only in production builds with `SITE_INDEXING=index`; local development, noindex previews and the static 404 page do not load it. Google Analytics requires a Google tag configured and published inside that container; a GTM container ID alone does not identify a GA4 property. No calculator values or pasted logs are explicitly sent to the data layer by this integration; additional collection is controlled by tags published in GTM.
+
+For the requested production host, set `SITE_URL=https://tray-xmr.pages.dev` and `SITE_INDEXING=index` in Cloudflare Pages, rebuild and deploy `website/dist/`. After deployment, confirm the homepage verification meta tag, `/robots.txt` License line and `/rsl.xml` are publicly accessible, then select **Verify website** / **Recheck website** in the ILC publisher dashboard. Confirm the published analytics tag with Google Tag Assistant. Source changes and a passing local check do not complete either dashboard check.
 
 ## Desktop app separation
 

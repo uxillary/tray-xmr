@@ -74,6 +74,23 @@ for (const file of htmlFiles) {
   const ogImage = metadata(html, 'og:image');
   const twitterImage = metadata(html, 'twitter:image');
   const robots = metadata(html, 'robots');
+  if (metadata(html, 'ilc-site-verification') !== 'ILC-ANXAFW') failures.push(`${file}: missing or incorrect ILC ownership verification`);
+  const gtmScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(([, attrs]) => /\bid="google-tag-manager-(?:loader|init)"/.test(attrs));
+  if (indexing === 'index') {
+    const loader = gtmScripts.find(([, attrs]) => /\bid="google-tag-manager-loader"/.test(attrs));
+    const init = gtmScripts.find(([, attrs]) => /\bid="google-tag-manager-init"/.test(attrs));
+    if (gtmScripts.length !== 2 || !loader || !init
+      || !/\basync(?:\s|=|$)/.test(loader[1])
+      || !loader[1].includes('src="https://www.googletagmanager.com/gtm.js?id=GTM-WP6VXWCB"')
+      || !init[2].includes('window.dataLayer = window.dataLayer || []')
+      || !init[2].includes("gtag('js', new Date())")
+      || html.indexOf('</head>') < (init?.index ?? Infinity)) {
+      failures.push(`${file}: incomplete Google Tag Manager installation`);
+    }
+  } else if (/googletagmanager\.com|google-tag-manager-/.test(html)) {
+    failures.push(`${file}: protected builds must not load Google Tag Manager`);
+  }
   if (indexing === 'noindex' ? robots !== 'noindex, follow' : robots !== undefined) {
     failures.push(`${file}: robots metadata disagrees with SITE_INDEXING=${indexing}`);
   }
@@ -119,8 +136,13 @@ else {
 
 const sitemapPath = join(dist, 'sitemap.xml');
 const robotsPath = join(dist, 'robots.txt');
+const rslPath = join(dist, 'rsl.xml');
 if (!existsSync(sitemapPath)) failures.push('sitemap.xml is missing');
 if (!existsSync(robotsPath)) failures.push('robots.txt is missing');
+if (!existsSync(rslPath)) failures.push('rsl.xml is missing');
+else if (readFileSync(rslPath, 'utf8') !== readFileSync(new URL('../public/rsl.xml', import.meta.url), 'utf8')) {
+  failures.push('rsl.xml must match the published ILC declaration');
+}
 
 if (existsSync(sitemapPath)) {
   const sitemap = readFileSync(sitemapPath, 'utf8');
@@ -140,6 +162,10 @@ if (existsSync(sitemapPath)) {
 
 if (existsSync(robotsPath)) {
   const robots = readFileSync(robotsPath, 'utf8');
+  const licenseLine = `License: ${origin}/rsl.xml`;
+  if (!robots.split(/\r?\n/).includes(licenseLine) || robots.indexOf(licenseLine) > robots.indexOf('User-agent:')) {
+    failures.push('robots.txt must link to the RSL declaration before the first User-agent entry');
+  }
   if (!robots.split(/\r?\n/).includes(`Sitemap: ${origin}/sitemap.xml`)) failures.push('robots.txt sitemap URL does not match the configured production origin');
   if (absolutePlaceholder.test(robots) || localAbsoluteUrl.test(robots)) failures.push('robots.txt contains a placeholder or localhost URL');
 }
@@ -148,5 +174,5 @@ if (failures.length) {
   console.error(failures.join('\n'));
   process.exitCode = 1;
 } else {
-  console.log(`Verified ${htmlFiles.length} static routes against ${origin}: canonical, Open Graph, PNG social image, JSON-LD, sitemap, robots, ${indexing} metadata/headers, slashes, and no example.com or localhost URLs. Local output verification only; live hosting is not checked.`);
+  console.log(`Verified ${htmlFiles.length} static routes against ${origin}: canonical, Open Graph, PNG social image, JSON-LD, sitemap, robots, ILC verification/RSL, Google Tag Manager (${indexing === 'index' ? 'enabled' : 'disabled'}), ${indexing} metadata/headers, slashes, and no example.com or localhost URLs. Local output verification only; live hosting is not checked.`);
 }

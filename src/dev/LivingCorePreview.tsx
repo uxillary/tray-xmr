@@ -6,12 +6,13 @@ import { checkStreamScrolling } from "./checkStreamScrolling";
 import { checkLivingCoreLifecycle } from "./checkLivingCoreLifecycle";
 import { checkLivePerformance } from "./checkLivePerformance";
 import { checkDiagnostics } from "./checkDiagnostics";
+import { checkInsights } from "./checkInsights";
 import type { MiningReadiness, MiningSessionStatus } from "../components/MiningSetup";
 import type { EmberEvent } from "../emberStream.mjs";
 import "./LivingCorePreview.css";
 
 const choices = [
-  ["series", "Mining · simulated sample series"], ["gaps", "Mining · simulated missing-data gaps"], ["retained", "Stopped · retained simulated observations"], ["newSession", "New session · empty history"],
+  ["series", "Mining · partial range (under 2 min)"], ["longSeries", "Mining · 14 minutes of observations"], ["zeroResults", "Mining · zero submissions"], ["processReset", "Mining · process resets after 6 seconds"], ["gaps", "Mining · simulated missing-data gaps"], ["retained", "Stopped · retained simulated observations"], ["newSession", "New session · empty history"],
   ["notConfigured", "Not configured"], ["ready", "Ready"], ["starting", "Starting"],
   ["mining", "Mining"], ["paused", "Paused"], ["stopping", "Stopping"], ["stopped", "Stopped"],
   ["error", "Error"], ["unavailable", "Unavailable"], ["stale", "Mining · stale telemetry"],
@@ -38,14 +39,14 @@ const previewEvents: EmberEvent[] = Array.from({ length: 36 }, (_, index) => ({
 }));
 
 function fixture(choice: Choice): MiningSessionStatus {
-  const state = ["stale", "missing", "zero", "missingRate", "failed", "series", "gaps"].includes(choice) ? "mining" : choice === "retained" ? "stopped" : choice === "newSession" ? "starting" : choice as MiningSessionStatus["state"];
+  const state = ["stale", "missing", "zero", "missingRate", "failed", "series", "longSeries", "zeroResults", "processReset", "gaps"].includes(choice) ? "mining" : choice === "retained" ? "stopped" : choice === "newSession" ? "starting" : choice as MiningSessionStatus["state"];
   return {
     state, processId: ["mining", "starting", "stopping", "paused"].includes(state) ? 42 : null, sessionDurationSeconds: state === "mining" ? 125 : null,
     telemetryFreshness: choice === "stale" ? "stale" : choice === "missing" || state !== "mining" ? "unavailable" : "fresh",
     telemetry: choice === "missing" || state !== "mining" ? null : {
       engineVersion: "6.26.0", uptimeSeconds: 125, paused: false, supportedAlgorithms: ["rx/0"],
       shortHashrate: choice === "zero" ? 0 : choice === "missingRate" ? null : 128,
-      mediumHashrate: 125, longHashrate: null, results: { accepted: 12, rejected: 0, total: 12, currentJobDifficulty: 10000, acceptedDifficultyTotal: 120000 }, poolConnection: { state: "connected", endpoint: "pool.example:3333", uptimeSeconds: 120, failures: 0, pingMs: 38, tlsVersion: "TLSv1.3", algorithm: "rx/0", currentJobDifficulty: 10000 }, cpuHugePages: { allocated: 4, total: 4 }, sampleTimeUnixMs: Date.now(),
+      mediumHashrate: 125, longHashrate: null, results: { accepted: choice === "zeroResults" ? 0 : 12, rejected: choice === "longSeries" ? 1 : 0, total: choice === "zeroResults" ? 0 : choice === "longSeries" ? 13 : 12, currentJobDifficulty: 10000, acceptedDifficultyTotal: 120000 }, poolConnection: { state: "connected", endpoint: "pool.example:3333", uptimeSeconds: 120, failures: 0, pingMs: 38, tlsVersion: "TLSv1.3", algorithm: "rx/0", currentJobDifficulty: 10000 }, cpuHugePages: { allocated: 4, total: 4 }, sampleTimeUnixMs: Date.now(),
     },
     error: state === "error" ? { kind: "preview", message: "Development attention pose" } : null,
     diagnostics: Array.from({ length: 60 }, (_, i) => ({ source: "supervisor", message: `Development fixture evidence ${i + 1}: engine ${state === "error" ? "exit observed" : "readiness checked"}. No native process was started.` })), captureHealth: null, startupStage: state === "starting" ? "waitingForMiner" : null,
@@ -77,11 +78,12 @@ export default function LivingCorePreview() {
     clearTransition();
     seriesStart.current = Date.now();
     performanceFixture.current = initialHistory();
-    if (["series", "gaps", "retained"].includes(next)) {
+    if (["series", "longSeries", "processReset", "gaps", "retained"].includes(next)) {
       const end = Date.now() - 1000;
-      for (let i = 0; i < 57; i++) {
-        const now = end - (56 - i) * 2000;
-        const sample = fixture("mining");
+      const count = next === "longSeries" ? 421 : 57;
+      for (let i = 0; i < count; i++) {
+        const now = end - (count - 1 - i) * 2000;
+        const sample = fixture(next === "longSeries" ? "longSeries" : "mining");
         sample.telemetry!.sampleTimeUnixMs = now;
         sample.telemetry!.shortHashrate = 860 + Math.round(55 * Math.sin(i / 5) + 17 * Math.cos(i / 2));
         if (next === "gaps" && (i >= 17 && i <= 22 || i >= 36 && i <= 39)) sample.telemetry!.shortHashrate = null;
@@ -101,9 +103,9 @@ export default function LivingCorePreview() {
         current.statusReads++;
         if (current.failed && current.statusReads > 1) throw new Error("Preview unavailable");
         const elapsed = Math.floor((Date.now() - seriesStart.current) / 1000);
-        const shaped = ["series", "gaps"].includes(model.current.choice);
+        const shaped = ["series", "longSeries", "processReset", "gaps"].includes(model.current.choice);
         const gap = model.current.choice === "gaps" && elapsed % 30 >= 15 && elapsed % 30 <= 20;
-        return { ...current.session, sessionDurationSeconds: current.session.state === "mining" ? 125 + elapsed : current.session.sessionDurationSeconds,
+        return { ...current.session, processId: current.session.state === "mining" && current.choice === "processReset" && elapsed >= 6 ? 43 : current.session.processId, sessionDurationSeconds: current.session.state === "mining" ? 125 + elapsed : current.session.sessionDurationSeconds,
           telemetry: current.session.telemetry ? { ...current.session.telemetry,
             sampleTimeUnixMs: model.current.choice === "stale" ? Date.now() - 8000 : Date.now(),
             shortHashrate: gap ? null : shaped ? 860 + Math.round(55 * Math.sin((56 + elapsed / 2) / 5) + 17 * Math.cos((56 + elapsed / 2) / 2)) : current.session.telemetry.shortHashrate === 128 ? rateFixture.current : current.session.telemetry.shortHashrate } : null };
@@ -151,7 +153,8 @@ export default function LivingCorePreview() {
       const stream = await checkStreamScrolling(checkHost.current);
       const diagnostics = await checkDiagnostics(checkHost.current, fixture("error"));
       const performance = await checkLivePerformance(checkHost.current, fixture("mining"), readiness);
-      setCheckResult(`${lifecycle} · ${stream} · ${diagnostics} · ${performance}`);
+      const insights = await checkInsights(checkHost.current, fixture("mining"), readiness);
+      setCheckResult(`${lifecycle} · ${stream} · ${diagnostics} · ${performance} · ${insights}`);
     }
     catch (error) { setCheckResult(`FAIL · ${String(error)}`); }
     finally { setChecking(false); }

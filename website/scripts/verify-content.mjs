@@ -85,7 +85,10 @@ for (const file of files) {
     catch { failures.push(`${file}: invalid JSON-LD`); }
   }
   const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-  const clientScripts = scriptTags.filter(([, attrs]) => !/type="application\/ld\+json"/i.test(attrs));
+  // The shared GTM integration is verified separately by verify:production-origin.
+  // Keep the per-route module budgets and unexpected-script checks intact.
+  const clientScripts = scriptTags.filter(([, attrs]) => !/type="application\/ld\+json"/i.test(attrs)
+    && !/\bid="google-tag-manager-(?:loader|init)"/.test(attrs));
   const route = canonical ? new URL(canonical).pathname : '';
   const headings = renderedElements.filter((node) => node.tagName === 'h1');
   if (headings.length !== 1) failures.push(`${file}: expected exactly one H1`);

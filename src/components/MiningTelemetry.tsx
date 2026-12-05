@@ -7,10 +7,11 @@ import { GaugeIcon } from "@phosphor-icons/react/dist/csr/Gauge";
 import { InfoIcon } from "@phosphor-icons/react/dist/csr/Info";
 import { initialHistory, type HashrateHistory } from "../hashrateHistory.mjs";
 import { LivePerformance } from "./LivePerformance";
+import { SessionInsights } from "./SessionInsights";
 import { LivingCore } from "./LivingCore";
 import { initialIntensity, intensityMotion, stepIntensity, telemetryExpiryDelay } from "../workshopIntensity.mjs";
 import { livingCoreState } from "../livingCoreState.mjs";
-import { formatHashrate, miningTelemetryViewModel } from "../miningTelemetry.mjs";
+import { formatHashrate, formatSessionDuration, miningTelemetryViewModel } from "../miningTelemetry.mjs";
 import type { MiningReadiness, MiningSessionStatus } from "./MiningSetup";
 import "./MiningTelemetry.css";
 
@@ -18,6 +19,7 @@ type Props = { session: MiningSessionStatus | null; setup: MiningReadiness | nul
 type SessionProps = Props & { history?: HashrateHistory; controlsOnly?: boolean; onStop?: () => void; stopping?: boolean; reducedMotion?: boolean; inspectFrame?: number; onStart?: () => void; startDisabled?: boolean; starting?: boolean };
 
 export function MiningSessionTelemetry({ history, session, setup, statusUnavailable = false, onStop, stopping = false, reducedMotion = false, inspectFrame, onStart, startDisabled = false, starting: startPending = false, controlsOnly = false }: SessionProps) {
+  const [windowMs, setWindowMs] = useState(120000);
   const [expiredSample, setExpiredSample] = useState<MiningSessionStatus | null>(null);
   const observedSession = useMemo(() => {
     const stamp = session?.telemetry?.sampleTimeUnixMs;
@@ -41,9 +43,17 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
   const starting = core.lifecycle === "starting";
   const resting = !statusUnavailable && !session?.error && ["stopped", "ready", "notConfigured"].includes(core.lifecycle);
   const poolState = resting ? "idle" : statusUnavailable || view.freshness !== "fresh" ? "unknown" : view.poolState ?? "unavailable";
-  const accepted = formatCount(view.accepted, starting || resting);
-  const rejected = formatCount(view.rejected, starting || resting);
+  const stoppedReport = resting && core.lifecycle === "stopped" ? history?.report : null;
+  const acceptedValue = view.accepted ?? stoppedReport?.telemetry.results?.accepted ?? null;
+  const rejectedValue = view.rejected ?? stoppedReport?.telemetry.results?.rejected ?? null;
+  const sessionDuration = view.sessionDuration ?? formatSessionDuration(stoppedReport?.duration ?? null);
+  const accepted = formatCount(acceptedValue, starting || resting);
+  const rejected = formatCount(rejectedValue, starting || resting);
   const lastReported = statusUnavailable || view.freshness !== "fresh" || !["mining", "paused"].includes(core.lifecycle);
+  const historicalRate = formatHashrate(history?.samples[history.samples.length - 1]?.rate ?? null) ?? view.hashrate;
+  const performanceHistory = history ?? initialHistory();
+  const live = session?.state === "mining" && !session.startupStage;
+  const delayed = statusUnavailable || view.freshness !== "fresh" || !!history?.breakPending;
 
   return (
     <>
@@ -64,7 +74,7 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
             <span className="operation-kicker">{core.lifecycle === "stopped" ? "AT REST" : "YOUR WORKSPACE"}</span>
             <strong>{core.lifecycle === "stopped" ? "Session stopped" : core.lifecycle === "ready" ? "Ready to begin" : "A little setup first"}</strong>
             <p>{core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "Your setup is ready. Start when it suits you." : "Choose a wallet, pool and CPU profile to get ready."}</p>
-            {view.hashrate !== null && <span className="operation-last-rate">Last reported: {view.hashrate} · no live hashrate</span>}
+            {historicalRate !== null && <span className="operation-last-rate">Last reported: {historicalRate} · no live hashrate</span>}
           </div> : <><div className={`operation-rate${lastReported ? " is-stale" : ""}`}>
               <span>Current hashrate</span><strong>{formatRate(starting ? "—" : view.hashrate ?? view.hashrateLabel)}</strong>
               <span className="operation-rate-context">{lastReported && view.hashrate !== null ? "Last reported · 10-second average" : "10-second average"}</span>
@@ -74,7 +84,7 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
         </div>
       </section>
 
-      <LivePerformance preparing={starting} history={history ?? initialHistory()} live={session?.state === "mining" && !session.startupStage} delayed={statusUnavailable || view.freshness !== "fresh" || history?.breakPending} />
+      <LivePerformance preparing={starting} history={performanceHistory} live={live} delayed={delayed} windowMs={windowMs} onRangeChange={setWindowMs} />
 
       <section className="operation-details" aria-label="Current mining session details">
         <PoolRoute state={poolState} label={resting ? "Not connected" : lastReported && view.poolState === "connected" ? "Last connected · unconfirmed" : view.poolLabel} />
@@ -86,17 +96,18 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
           <ThreadCapacity setup={setup} />
         </div>
         <div className="operation-time">
-          <span className="operational-label"><ClockIcon aria-hidden="true" /> {resting && view.sessionDuration ? "Last session" : "Session"}</span>
-          <strong>{view.sessionDuration ?? (resting ? "Not running" : starting ? "—" : "Unavailable")}</strong>
+          <span className="operational-label" title="Backend-reported active time; may span contribution slots and explicit starts"><ClockIcon aria-hidden="true" /> {resting && sessionDuration ? "Last session" : "Session"}</span>
+          <strong>{sessionDuration ?? (resting ? "Not running" : starting ? "—" : "Unavailable")}</strong>
         </div>
         <div className="operation-work" aria-label={`Accepted results: ${accepted}; rejected results: ${rejected}`}>
-          <span><span><CheckCircleIcon aria-hidden="true" /> {resting && view.accepted !== null ? "Last accepted" : "Accepted"}</span><strong>{accepted}</strong></span>
-          <span className={view.rejected !== null && view.rejected > 0 ? "has-rejections" : ""}><span>{resting && view.rejected !== null ? "Last rejected" : "Rejected"}</span><strong>{rejected}</strong></span>
+          <span><span><CheckCircleIcon aria-hidden="true" /> {resting && acceptedValue !== null ? "Last accepted" : "Accepted"}</span><strong>{accepted}</strong></span>
+          <span className={rejectedValue !== null && rejectedValue > 0 ? "has-rejections" : ""}><span>{resting && rejectedValue !== null ? "Last rejected" : "Rejected"}</span><strong>{rejected}</strong></span>
         </div>
 
       </section>
 
       {session?.contribution?.active && <p className="workspace-fee">5% developer fee · {session.contribution.developerSlot ? "Developer wallet active" : "Your saved wallet active"} · next switch in {formatSwitchTime(session.contribution.secondsToSwitch)} <span>Details below</span></p>}
+      <SessionInsights history={performanceHistory} session={observedSession} setup={setup} windowMs={windowMs} live={live} delayed={delayed} statusUnavailable={statusUnavailable} />
       <details className="mining-advanced-details">
         <summary>Details</summary>
         <p className="details-reading-status"><span className={`freshness-mark${lastReported ? " is-historical" : ""}`} aria-hidden="true" />{!session?.telemetry ? resting ? "No session readings yet. Missing measurements appear as Unavailable." : "No telemetry received. Missing measurements appear as Unavailable." : lastReported ? "Last reported measurements · current activity unconfirmed" : "Live engine readings · XMRig local API"}</p>
