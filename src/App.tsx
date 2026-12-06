@@ -1,7 +1,8 @@
-import { CpuIcon } from "@phosphor-icons/react/dist/csr/Cpu";
+import { ChartLineIcon } from "@phosphor-icons/react/dist/csr/ChartLine";
+import { TerminalWindowIcon } from "@phosphor-icons/react/dist/csr/TerminalWindow";
+import { SlidersHorizontalIcon } from "@phosphor-icons/react/dist/csr/SlidersHorizontal";
 import { GearSixIcon } from "@phosphor-icons/react/dist/csr/GearSix";
 import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
-import { LightningIcon } from "@phosphor-icons/react/dist/csr/Lightning";
 import { WalletIcon } from "@phosphor-icons/react/dist/csr/Wallet";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -13,15 +14,14 @@ import { MiningSetup, type MiningReadiness, type MiningSessionStatus } from "./c
 import type { EmberEvent } from "./emberStream.mjs";
 import { SystemOverview } from "./components/SystemOverview";
 import type { SystemSnapshot } from "./types/system";
+import { livingCoreState } from "./livingCoreState.mjs";
 import "./App.css";
 
-export type Section = "home" | "settings";
+import { workspaceDestination, type Section } from "./navigation";
+export { workspaceDestination } from "./navigation";
+export type { Section } from "./navigation";
+import "./D04C.css";
 
-/** Old destinations intentionally converge on the same everyday workspace. */
-export function workspaceDestination(path: string, hash = ""): Section {
-  const destination = (hash.replace(/^#\/?/, "") || path.replace(/^\//, "")).replace(/\/$/, "").toLowerCase();
-  return destination === "settings" ? "settings" : "home";
-}
 type TestMark = "notRun" | "running" | "passed" | "failed" | "cancelled";
 type IntegrationTestStatus = {
   running: boolean;
@@ -36,12 +36,14 @@ type IntegrationTestStatus = {
 
 const sections: { id: Section; label: string; icon: ReactNode }[] = [
   { id: "home", label: "Home", icon: <HouseIcon weight="regular" /> },
+  { id: "statistics", label: "Statistics", icon: <ChartLineIcon /> },
+  { id: "activity", label: "Activity", icon: <TerminalWindowIcon /> },
+  { id: "setup", label: "Mining setup", icon: <SlidersHorizontalIcon /> },
   { id: "settings", label: "Settings", icon: <GearSixIcon weight="regular" /> },
 ];
 
 function App({ reducedMotion = false, invokeCommand = invoke, initialPerformanceHistory }: { reducedMotion?: boolean; invokeCommand?: typeof invoke; initialPerformanceHistory?: HashrateHistory }) {
   const [section, setSection] = useState<Section>(() => workspaceDestination(window.location.pathname, window.location.hash));
-  const [setupRequested, setSetupRequested] = useState(false);
   const [nativeState, setNativeState] = useState<string | null>(null);
   const systemSnapshot = useSystemSnapshot(invokeCommand);
   const [setup, setSetup] = useState<MiningReadiness | null>(null);
@@ -57,7 +59,7 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   const [integrationTestError, setIntegrationTestError] = useState<string | null>(null);
 
   function navigate(next: Section) {
-    window.history.replaceState(null, "", `#/${next}`);
+    window.history.pushState(null, "", `#/${next}`);
     setSection(next);
   }
 
@@ -67,6 +69,11 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
     window.addEventListener("popstate", update);
     return () => { window.removeEventListener("hashchange", update); window.removeEventListener("popstate", update); };
   }, []);
+
+  useEffect(() => {
+    document.querySelector<HTMLElement>(".page-heading h1")?.focus({ preventScroll: true });
+    document.querySelector(".workspace")?.scrollTo(0, 0);
+  }, [section]);
 
   function changeDiagnosticsMode(enabled: boolean) {
     setDiagnosticsMode(enabled);
@@ -159,7 +166,7 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
 
   useEffect(() => {
     void refreshSetup();
-  }, [section]);
+  }, [invokeCommand]);
 
   useEffect(() => {
     let cancelled = false;
@@ -173,7 +180,6 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   }, [refreshSession]);
 
   useEffect(() => {
-    if (section !== "home") return;
     let cancelled = false;
     let timer = 0;
     const refresh = async () => {
@@ -182,7 +188,7 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
     };
     void refresh();
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [section, refreshMiningEvents]);
+  }, [refreshMiningEvents]);
 
   useEffect(() => {
     if (!diagnosticsMode) return;
@@ -192,8 +198,8 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   }, [diagnosticsMode]);
 
   useEffect(() => {
-    if (section === "home" && (session?.state === "error" || session?.state === "stopped")) void refreshSetup();
-  }, [section, session?.state]);
+    if (session?.state === "error" || session?.state === "stopped") void refreshSetup();
+  }, [session?.state]);
 
   const current = sections.find((item) => item.id === section)!;
 
@@ -212,6 +218,7 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
               key={item.id}
               type="button"
               aria-current={section === item.id ? "page" : undefined}
+              title={item.label}
               onClick={() => navigate(item.id)}
             >
               <span className="nav-icon" aria-hidden="true">{item.icon}</span>
@@ -226,12 +233,13 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
         </div>
       </aside>
 
+      <a className="skip-link" href="#page-title" onClick={(event) => { event.preventDefault(); document.getElementById("page-title")?.focus(); }}>Skip to content</a>
       <main className={`workspace workspace--${section}`}>
         <div className="page-content">
-          <header className="page-heading"><h1>{current.label}</h1></header>
+          <header className="page-heading"><p className="eyebrow">EMBER / YOUR WORKSHOP</p><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1><span className={`page-status page-status--${sessionStatusUnavailable ? "unavailable" : session?.state ?? "unavailable"}`} role="status">{livingCoreState({ session, readiness: setup, statusUnavailable: sessionStatusUnavailable }).label}</span></div><p>{({ home: "A little work, on your terms.", statistics: "Understand the work your computer has observed.", activity: "The operational journal for this app run.", setup: "Your address. Your pool. Your choice of power.", settings: "Application preferences and system information." })[section]}</p></header>
 
-          <MiningSetup history={history} controlsOnly={section !== "home"} setupRequested={setupRequested} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
-          {section === "settings" && <SettingsPage systemSnapshot={systemSnapshot} setup={setup} editSetup={() => { setSetupRequested(true); navigate("home"); }} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={() => void copyIntegrationReport()} />}
+          <MiningSetup history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
+          {section === "settings" && <SettingsPage systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={() => void copyIntegrationReport()} />}
         </div>
       </main>
     </div>
@@ -241,13 +249,11 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
 function SettingsPage({ systemSnapshot, setup, editSetup, diagnosticsMode, setDiagnosticsMode, miningBusy, integrationTest, integrationTestError, startIntegrationTest, stopIntegrationTest, copyIntegrationReport }: { systemSnapshot: SystemSnapshot | null; setup: MiningReadiness | null; editSetup: () => void; diagnosticsMode: boolean; setDiagnosticsMode: (enabled: boolean) => void; miningBusy: boolean; integrationTest: IntegrationTestStatus | null; integrationTestError: string | null; startIntegrationTest: () => void; stopIntegrationTest: () => void; copyIntegrationReport: () => void }) {
   return (
     <>
-      <section className="settings-section" aria-labelledby="settings-mining">
-        <h2 id="settings-mining">Mining setup</h2>
-        <SettingRow icon={<WalletIcon />} label="Public wallet" description={setup?.walletMasked ?? "No receiving address configured."} state="Local only" />
-        <SettingRow icon={<CpuIcon />} label="Pool" description={setup?.pool ? `${setup.pool.host}:${setup.pool.port} · ${setup.pool.tls ? "TLS" : "Unencrypted TCP"}` : "No pool selected."} state="Untested" />
-        <SettingRow icon={<LightningIcon />} label="Resource profile" description={setup?.profile ? `${setup.profile} · ${setup.threads} CPU threads` : "No profile selected."} state="Static" />
-        <button className="setup-engine-button" type="button" onClick={editSetup}>Edit wallet, pool and resources</button>
-        <p className="info-detail settings-note">Changes require a fresh acknowledgement on Home.</p>
+      <section className="settings-section" aria-labelledby="settings-application">
+        <h2 id="settings-application">Application</h2>
+        <SettingRow icon={<WalletIcon />} label="Mining configuration" description={setup?.ready ? "Your wallet, pool and power profile are saved on this device." : "Finish your wallet, pool and power profile to get started."} state={setup?.ready ? "Ready" : "Setup needed"} />
+        <button className="setup-engine-button secondary" type="button" onClick={editSetup}>Open Mining setup →</button>
+        <p className="field-help">Ember starts mining only when you choose Start. Closing the window keeps Ember in the tray; use Quit to exit.</p>
       </section>
       <details className="settings-section"><summary>Device information</summary><SystemOverview snapshot={systemSnapshot} /></details>
       <section className={`settings-section settings-section--diagnostics${diagnosticsMode ? " is-open" : ""}`} aria-labelledby="settings-diagnostics">
@@ -271,6 +277,7 @@ function SettingsPage({ systemSnapshot, setup, editSetup, diagnosticsMode, setDi
           {integrationTestError && <p className="field-error" role="alert">{integrationTestError}</p>}
         </div>}
       </section>
+      <section className="settings-section about-ember"><img src="/ember-mark.svg" alt="" /><div><h2>About Ember</h2><p>A local, supervised Monero mining workspace.</p><p className="field-help">Ember 0.1.0 · XMRig {setup?.engineVersion ?? "not yet checked"} · Memory-only observations</p></div></section>
     </>
   );
 }

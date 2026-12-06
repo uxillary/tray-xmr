@@ -5,7 +5,7 @@ import "./LivePerformance.css";
 
 const timeLabel = (time: number) => new Date(time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
-export function LivePerformance({ history, live, delayed = false, preparing = false, windowMs = HISTORY_RANGES[0], onRangeChange }: { history: HashrateHistory; live: boolean; delayed?: boolean; preparing?: boolean; windowMs?: number; onRangeChange?: (range: number) => void }) {
+export function LivePerformance({ history, live, delayed = false, preparing = false, windowMs = HISTORY_RANGES[0], onRangeChange, compact = false }: { compact?: boolean; history: HashrateHistory; live: boolean; delayed?: boolean; preparing?: boolean; windowMs?: number; onRangeChange?: (range: number) => void }) {
   const id = useId();
   const plot = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1000);
@@ -37,9 +37,9 @@ export function LivePerformance({ history, live, delayed = false, preparing = fa
     const next = key === "Home" ? 0 : key === "End" ? samples.length - 1 : key === "ArrowLeft" ? Math.max(0, (index < 0 ? samples.length : index) - 1) : Math.min(samples.length - 1, index + 1);
     setSelectedTime(samples[next]?.time ?? null);
   };
-  return <section className="live-performance" aria-labelledby={`${id}-title`} data-history-state={preparing ? "warming" : live ? delayed ? "interrupted" : "live" : "historical"}>
-    <div className="performance-heading"><div><h3 id={`${id}-title`}>Performance <span>10-second average</span></h3><p>{state}</p></div><div className="performance-ranges" role="group" aria-label="Performance time range">{HISTORY_RANGES.map((range) => <button key={range} type="button" aria-pressed={duration === range} onClick={() => { setSelectedTime(null); if (onRangeChange) onRangeChange(range); else setLocalWindow(range); }}>{range / 60000} min</button>)}</div></div>
-    <div className="performance-statline" aria-label="Selected-window statistics"><span title="Arithmetic mean of actual observations; not time-weighted">Observed mean <strong>{formatHashrate(stats.mean) ?? "—"}</strong></span><span>Observed peak <strong>{formatHashrate(stats.peak) ?? "—"}</strong></span><label><input type="checkbox" checked={showMean} onChange={(event) => setShowMean(event.target.checked)} /> Mean line</label></div>
+  return <section className={`live-performance${compact ? " is-compact" : ""}`} aria-labelledby={`${id}-title`} data-history-state={preparing ? "warming" : live ? delayed ? "interrupted" : "live" : "historical"}>
+    <div className="performance-heading"><div><h3 id={`${id}-title`}>Performance <span>10-second average</span></h3><p>{state}</p></div>{!compact && <div className="performance-ranges" role="group" aria-label="Performance time range">{HISTORY_RANGES.map((range) => <button key={range} type="button" aria-pressed={duration === range} onClick={() => { setSelectedTime(null); if (onRangeChange) onRangeChange(range); else setLocalWindow(range); }}>{range / 60000} min</button>)}</div>}</div>
+    {!compact && <div className="performance-statline" aria-label="Selected-window statistics"><span title="Arithmetic mean of actual observations; not time-weighted">Observed mean <strong>{formatHashrate(stats.mean) ?? "—"}</strong></span><span>Observed peak <strong>{formatHashrate(stats.peak) ?? "—"}</strong></span><label><input type="checkbox" checked={showMean} onChange={(event) => setShowMean(event.target.checked)} /> Mean line</label></div>}
     <div ref={plot} className="performance-plot" role="group" aria-label="Hashrate observation inspection" aria-describedby={`${id}-summary ${id}-keys`} tabIndex={samples.length ? 0 : undefined}
       onKeyDown={(event) => { if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) { event.preventDefault(); inspect(event.key); } if (event.key === "Escape") setSelectedTime(null); }}
       onBlur={() => setSelectedTime(null)} onPointerLeave={() => setSelectedTime(null)}

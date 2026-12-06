@@ -6,6 +6,7 @@ import { checkStreamScrolling } from "./checkStreamScrolling";
 import { checkLivingCoreLifecycle } from "./checkLivingCoreLifecycle";
 import { checkLivePerformance } from "./checkLivePerformance";
 import { checkDiagnostics } from "./checkDiagnostics";
+import { checkD04C } from "./checkD04C";
 import { checkInsights } from "./checkInsights";
 import type { MiningReadiness, MiningSessionStatus } from "../components/MiningSetup";
 import type { EmberEvent } from "../emberStream.mjs";
@@ -154,7 +155,8 @@ export default function LivingCorePreview() {
       const diagnostics = await checkDiagnostics(checkHost.current, fixture("error"));
       const performance = await checkLivePerformance(checkHost.current, fixture("mining"), readiness);
       const insights = await checkInsights(checkHost.current, fixture("mining"), readiness);
-      setCheckResult(`${lifecycle} · ${stream} · ${diagnostics} · ${performance} · ${insights}`);
+      const application = await checkD04C(checkHost.current, fixture("mining"), readiness);
+      setCheckResult(`${application} · ${lifecycle} · ${stream} · ${diagnostics} · ${performance} · ${insights}`);
     }
     catch (error) { setCheckResult(`FAIL · ${String(error)}`); }
     finally { setChecking(false); }

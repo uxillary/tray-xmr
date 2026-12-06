@@ -66,7 +66,7 @@ test("mining composition keeps status, pool, configured threads, work and detail
 test("starting reserves metrics, while stale and disconnected values remain truthful", () => {
   const starting = renderSession({ state: "starting", processId: 42, sessionDurationSeconds: null, telemetryFreshness: "unavailable", telemetry: null, startupStage: "waitingForMiner" });
   assert.match(starting, /<h2>Starting<\/h2>/);
-  assert.match(starting, /Current hashrate<\/span><strong>—/);
+  assert.match(starting, /Last reported hashrate<\/span><strong>—/);
   assert.match(starting, /Pool status: —/);
   assert.match(starting, /Accepted<\/span><strong>—/);
   assert.match(starting, /Stop mining/);
@@ -121,7 +121,9 @@ test("unavailable and missing-rate telemetry suppress tending without inventing 
 test("ready setup places Start before editable setup details; active session exposes Stop", () => {
   const callbacks = { onChange() {}, refresh: async () => {}, refreshSession: async () => {}, events: [], eventsUnavailable: false };
   const ready = renderToStaticMarkup(createElement(MiningSetup, { ...callbacks, setup, session: { state: "ready", startupStage: null, processId: null }, sessionStatusUnavailable: false, diagnosticsMode: false, diagnosticRunning: false, copyDiagnostics() {} }));
-  assert.ok(ready.indexOf("Start mining") < ready.indexOf('aria-labelledby="step-wallet"'));
+  assert.match(ready, /Start mining/);
+  assert.doesNotMatch(ready, /aria-labelledby="step-wallet"/);
+  assert.match(ready, /Review setup/);
 
   const active = renderToStaticMarkup(createElement(MiningSetup, { ...callbacks, setup, session: { state: "mining", startupStage: null, processId: 42, sessionDurationSeconds: 1, telemetryFreshness: "fresh", telemetry: null, error: null, contribution: { active: false } }, sessionStatusUnavailable: false, diagnosticsMode: false, diagnosticRunning: false, copyDiagnostics() {} }));
   assert.match(active, /Stop mining/);
@@ -144,8 +146,9 @@ test("terminal scenes preserve setup recovery and unavailable status retains its
   const stopped = { state: "stopped", startupStage: null, processId: null, telemetryFreshness: "unavailable", telemetry: null, error: null, diagnostics: [], startupTimings: [], contribution: { active: false } };
   const html = renderToStaticMarkup(createElement(MiningSetup, { ...props, session: stopped, sessionStatusUnavailable: false }));
   assert.match(html, /data-pose="stopped"/);
-  assert.match(html, /Start mining/);
-  assert.match(html, /aria-labelledby="step-wallet"/);
+  assert.match(html, /Start again/);
+  assert.match(html, /Review setup/);
+  assert.doesNotMatch(html, /aria-labelledby="step-wallet"/);
   assert.doesNotMatch(html, /Stop mining/);
   const failed = renderToStaticMarkup(createElement(MiningSetup, { ...props, session: null, sessionStatusUnavailable: true }));
   assert.match(failed, /data-pose="unavailable"/);
@@ -157,7 +160,7 @@ test("intentional rest is calm, retained readings are historical and failures re
   for (const state of ["stopped", "ready", "notConfigured"]) {
     const html = renderSession({ state, telemetryFreshness: "unavailable", telemetry: null, sessionDurationSeconds: null });
     assert.match(html, /operation-resting/);
-    assert.match(html, state === "stopped" ? /Session stopped/ : state === "ready" ? /Ready to begin/ : /A little setup first/);
+    assert.match(html, state === "stopped" ? /Session stopped/ : state === "ready" ? /Ready to begin/ : /Your workshop starts here/);
     assert.match(html, /Pool status: Not connected/);
     assert.match(html, /Not running/);
     assert.doesNotMatch(html, /<strong>Unavailable<\/strong>|Live telemetry|data-active-work="true"/);
@@ -176,22 +179,27 @@ test("intentional rest is calm, retained readings are historical and failures re
 });
 
 test("Home handles all legacy destinations and Settings remains separate", () => {
-  for (const path of ["/", "/home", "/overview", "/mining", "/activity"]) {
+  for (const path of ["/", "/home", "/overview", "/mining"]) {
     assert.equal(workspaceDestination(path), "home");
     assert.equal(workspaceDestination("/", "#" + path), "home");
   }
+  for (const section of ["statistics", "activity", "setup", "settings"]) {
+    assert.equal(workspaceDestination("/" + section), section);
+    assert.equal(workspaceDestination("/", "#/" + section), section);
+  }
+  assert.equal(workspaceDestination("/mining-setup"), "setup");
   assert.equal(workspaceDestination("/settings"), "settings");
   assert.equal(workspaceDestination("/", "#/settings"), "settings");
 });
 
-test("Home always includes one workshop and a calm empty Stream through setup and recovery", () => {
+test("First-run Home leads with setup and a workshop, with no forms or empty analytics", () => {
   const props = { setup: { ...setup, ready: false, walletMasked: null }, onChange() {}, refresh: async () => {}, refreshSession: async () => {}, events: [], eventsUnavailable: false, diagnosticsMode: false, diagnosticRunning: false, copyDiagnostics() {} };
   for (const state of ["notConfigured", "ready", "stopped", "error"]) {
     const html = renderToStaticMarkup(createElement(MiningSetup, { ...props, session: { state, processId: null, startupStage: null, diagnostics: [], startupTimings: [], telemetry: null, contribution: { active: false } }, sessionStatusUnavailable: false }));
     assert.equal((html.match(/class="living-core /g) ?? []).length, 1);
-    assert.match(html, /aria-label="Setup steps"/);
-    assert.match(html, /Wallet → Pool → Power → Review/);
-    assert.match(html, /All quiet here/);
+    assert.match(html, /Set up Ember/);
+    assert.doesNotMatch(html, /aria-label="Setup steps"|performance-ranges|performance-plot|wallet-address/);
+    assert.match(html, /class="home-journal" hidden/);
     assert.doesNotMatch(html, /class="ember-stream-row /);
   }
 });
@@ -340,4 +348,55 @@ test("fresh result and connection evidence remains distinct from missing rate an
   assert.match(failed, /Interrupted · readings unconfirmed/);
   assert.match(failed, /Last reported · Connected/);
   assert.doesNotMatch(failed, /Fresh engine snapshot|Rate missing · snapshot received/);
+});
+
+
+test("Mining setup directly selects the earliest incomplete stage and retains every disclosure", () => {
+  const base = { setup, section: "setup", onChange() {}, refresh: async () => {}, refreshSession: async () => {}, events: [], eventsUnavailable: false, diagnosticsMode: false, diagnosticRunning: false, copyDiagnostics() {}, session: { state: "ready", processId: null, startupStage: null, telemetry: null }, sessionStatusUnavailable: false };
+  for (const [stage, changes] of [
+    ["wallet", { walletMasked: null, pool: null, profile: null, acknowledged: false }],
+    ["pool", { pool: null, profile: null, acknowledged: false }],
+    ["power", { profile: null, threads: null, acknowledged: false }],
+    ["review", { acknowledged: false }],
+  ]) {
+    const html = renderToStaticMarkup(createElement(MiningSetup, { ...base, setup: { ...setup, ready: false, ...changes } }));
+    assert.match(html, new RegExp(`aria-labelledby="step-${stage}">`));
+    assert.equal((html.match(/aria-labelledby="step-(?:wallet|pool|power|review)" hidden=""/g) ?? []).length, 3);
+    assert.match(html, /Step [1-4] of 4/);
+    assert.match(html, /Previous/);
+    if (stage === "wallet") {
+      assert.match(html, /Public Monero address/);
+      assert.match(html, /recovery phrase, private key or wallet password/);
+    }
+    assert.match(html, /5% developer fee/);
+    assert.match(html, /1% upstream donation/);
+    assert.doesNotMatch(html, /Coming in a future update|Pool suggestions/);
+  }
+});
+
+test("Statistics has a deliberate empty state, then expanded genuine analytics", () => {
+  const empty = renderSession({ state: "ready", processId: null, telemetry: null }, { statisticsOnly: true, history: initialHistory(), onStop: undefined });
+  assert.match(empty, /statistics-empty/);
+  assert.doesNotMatch(empty, /performance-ranges|performance-plot|living-core|Current rate/);
+  let history = initialHistory();
+  const now = Date.now();
+  history = observeHashrate(history, { state: "mining", processId: 42, startupStage: null, telemetryFreshness: "fresh", telemetry: { sampleTimeUnixMs: now, shortHashrate: 873 } }, { now });
+  const populated = renderSession({}, { statisticsOnly: true, history });
+  assert.match(populated, /Current rate/);
+  assert.match(populated, /Observed mean/);
+  assert.match(populated, /Observation coverage/);
+  assert.match(populated, /class="session-insights is-expanded" open=""/);
+  assert.match(populated, /Technical context &amp; contribution/);
+  assert.match(populated, /not a complete session report/);
+  assert.doesNotMatch(populated, /class="living-core|statistics-empty/);
+});
+
+test("Home keeps consent-gated Start disabled and routes incomplete setup without duplicating controls", () => {
+  const props = { onChange() {}, refresh: async () => {}, refreshSession: async () => {}, events: [], eventsUnavailable: false, diagnosticsMode: false, diagnosticRunning: false, copyDiagnostics() {}, session: { state: "ready", processId: null, startupStage: null }, sessionStatusUnavailable: false };
+  const blocked = renderToStaticMarkup(createElement(MiningSetup, { ...props, setup: { ...setup, startAllowed: false, startReason: "Review is required" } }));
+  assert.match(blocked, /disabled="">Start mining/);
+  assert.match(blocked, /Review is required/);
+  const incomplete = renderToStaticMarkup(createElement(MiningSetup, { ...props, setup: { ...setup, ready: false, startAllowed: false, acknowledged: false } }));
+  assert.match(incomplete, /Set up Ember/);
+  assert.doesNotMatch(incomplete, /Start mining|wallet-address|performance-ranges/);
 });

@@ -16,9 +16,9 @@ import type { MiningReadiness, MiningSessionStatus } from "./MiningSetup";
 import "./MiningTelemetry.css";
 
 type Props = { session: MiningSessionStatus | null; setup: MiningReadiness | null; statusUnavailable?: boolean };
-type SessionProps = Props & { history?: HashrateHistory; controlsOnly?: boolean; onStop?: () => void; stopping?: boolean; reducedMotion?: boolean; inspectFrame?: number; onStart?: () => void; startDisabled?: boolean; starting?: boolean };
+type SessionProps = Props & { history?: HashrateHistory; controlsOnly?: boolean; homeOnly?: boolean; statisticsOnly?: boolean; onSetup?: () => void; onStop?: () => void; stopping?: boolean; reducedMotion?: boolean; inspectFrame?: number; onStart?: () => void; startDisabled?: boolean; starting?: boolean };
 
-export function MiningSessionTelemetry({ history, session, setup, statusUnavailable = false, onStop, stopping = false, reducedMotion = false, inspectFrame, onStart, startDisabled = false, starting: startPending = false, controlsOnly = false }: SessionProps) {
+export function MiningSessionTelemetry({ history, session, setup, statusUnavailable = false, onStop, stopping = false, reducedMotion = false, inspectFrame, onStart, startDisabled = false, starting: startPending = false, controlsOnly = false, homeOnly = false, statisticsOnly = false, onSetup }: SessionProps) {
   const [windowMs, setWindowMs] = useState(120000);
   const [expiredSample, setExpiredSample] = useState<MiningSessionStatus | null>(null);
   const observedSession = useMemo(() => {
@@ -55,38 +55,43 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
   const live = session?.state === "mining" && !session.startupStage;
   const delayed = statusUnavailable || view.freshness !== "fresh" || !!history?.breakPending;
 
+  const hasObservations = performanceHistory.samples.length > 0;
+  const firstRun = homeOnly && setup !== null && !setup.ready && !onStop && !session?.error && ["notConfigured", "ready", "stopped"].includes(core.lifecycle);
+
   return (
     <>
-      <header className="workspace-status">
-        <div className="operation-identity" role="status"><h2>{core.label}</h2><p className="operation-status-copy">{resting ? core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "Your workshop is ready." : "Let’s get your workshop ready." : statusUnavailable ? "Check the connection. Stop remains available." : core.lifecycle === "mining" ? core.activeWork ? "A little work, happening right here." : "Waiting for confirmed work." : core.lifecycle === "starting" ? "Waking up the workshop." : core.lifecycle === "stopping" ? "Bringing things to a safe stop." : core.qualifier ?? "Check session details below."}</p></div>
+      {(!controlsOnly && !statisticsOnly || onStop) && <header className="workspace-status">
+        <div className="operation-identity" role="status"><h2>{firstRun ? "Welcome to Ember" : core.label}</h2><p className="operation-status-copy">{firstRun ? "Set up your public address, pool and power profile to begin." : resting ? core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "Your workshop is ready." : "Let’s get your workshop ready." : statusUnavailable ? "Check the connection. Stop remains available." : core.lifecycle === "mining" ? core.activeWork ? "A little work, happening right here." : "Waiting for confirmed work." : core.lifecycle === "starting" ? "Waking up the workshop." : core.lifecycle === "stopping" ? "Bringing things to a safe stop." : core.qualifier ?? "Check session details below."}</p></div>
         <div className="workspace-primary-action">
           {onStop && <button className="setup-engine-button stop-mining-button" type="button" disabled={stopping || session?.state === "stopping"} onClick={onStop}>{stopping || session?.state === "stopping" ? "Stopping…" : "Stop mining"}</button>}
-          {onStart && <button className="setup-engine-button start-mining-button" type="button" disabled={startDisabled} onClick={onStart}>{startPending ? "Starting…" : "Start mining"}</button>}
-          {!onStop && !onStart && core.lifecycle === "notConfigured" && <a className="workspace-setup-link" href="#setup" onClick={(event) => { event.preventDefault(); const details = document.querySelector<HTMLDetailsElement>(".workspace-setup"); if (details) details.open = true; details?.scrollIntoView({ behavior: "instant", block: "start" }); details?.querySelector<HTMLElement>("summary")?.focus(); }}>Set up mining ↓</a>}
+          {onStart && <button className="setup-engine-button start-mining-button" type="button" disabled={startDisabled} onClick={onStart}>{startPending ? "Starting…" : homeOnly && core.lifecycle === "stopped" ? "Start again" : "Start mining"}</button>}
+          {!onStop && !onStart && onSetup && homeOnly && !setup?.ready && <button className="setup-engine-button start-mining-button" onClick={onSetup}>Set up Ember →</button>}
         </div>
-      </header>
+      </header>}
       {!controlsOnly && session?.error && <p className="workspace-session-error" role="alert">{statusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
-    {!controlsOnly && <div className={`mining-operation mining-operation--living mining-operation--${core.lifecycle}`}>
-      <section className="operation-main" aria-label="Mining session status">
+    {!controlsOnly && <div className={`mining-operation mining-operation--living mining-operation--${core.lifecycle}${firstRun ? " is-welcome" : ""}${statisticsOnly ? " is-statistics" : ""}`}>
+      {!statisticsOnly && <section className="operation-main" aria-label="Mining session status">
         <div className="operation-world"><LivingCore view={core} reducedMotion={reducedMotion} inspectFrame={inspectFrame} intensity={motion} /><span className="core-caption">SQUISH’S WORKSHOP <span aria-hidden="true"> / </span><span>{core.activeWork ? "TENDING THE CORE" : core.lifecycle === "starting" ? "GETTING READY" : core.lifecycle === "stopping" ? "HEADING HOME" : "AT REST"}</span></span></div>
         <div className="operation-console">
           {resting ? <div className="operation-resting">
             <span className="operation-kicker">{core.lifecycle === "stopped" ? "AT REST" : "YOUR WORKSPACE"}</span>
-            <strong>{core.lifecycle === "stopped" ? "Session stopped" : core.lifecycle === "ready" ? "Ready to begin" : "A little setup first"}</strong>
-            <p>{core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "Your setup is ready. Start when it suits you." : "Choose a wallet, pool and CPU profile to get ready."}</p>
+            <strong>{core.lifecycle === "stopped" ? "Session stopped" : core.lifecycle === "ready" ? "Ready to begin" : "Your workshop starts here"}</strong>
+            <p>{core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "Your setup is ready. Start when it suits you." : "A small workspace for mining Monero, with you in control."}</p>
             {historicalRate !== null && <span className="operation-last-rate">Last reported: {historicalRate} · no live hashrate</span>}
           </div> : <><div className={`operation-rate${lastReported ? " is-stale" : ""}`}>
-              <span>Current hashrate</span><strong>{formatRate(starting ? "—" : view.hashrate ?? view.hashrateLabel)}</strong>
+              <span>{lastReported ? "Last reported hashrate" : "Current hashrate"}</span><strong>{formatRate(starting ? "—" : view.hashrate ?? view.hashrateLabel)}</strong>
               <span className="operation-rate-context">{lastReported && view.hashrate !== null ? "Last reported · 10-second average" : "10-second average"}</span>
             </div><FreshnessNotice session={observedSession} statusUnavailable={statusUnavailable} /></>}
           {core.qualifier && !["Live telemetry", "Updates delayed", "Telemetry unavailable"].includes(core.qualifier) && <p className="operation-qualifier">{core.qualifier}</p>}
           {starting && <p className="starting-note is-active" aria-live="polite">{startupMessage(session?.startupStage ?? null, session?.startupElapsedMs ?? null)}</p>}
         </div>
-      </section>
+      </section>}
 
-      <LivePerformance preparing={starting} history={performanceHistory} live={live} delayed={delayed} windowMs={windowMs} onRangeChange={setWindowMs} />
+      {statisticsOnly && (hasObservations || live) && <div className="statistics-rate"><span>{live && !delayed ? "Current rate" : "Last observed rate"}</span><strong>{live && !delayed ? view.hashrate ?? "—" : formatHashrate(performanceHistory.samples[performanceHistory.samples.length - 1]?.rate ?? null) ?? "—"}</strong><small>{live && !delayed ? "10-second average" : "Historical observations · no confirmed live rate"}</small></div>}
+      {statisticsOnly && !hasObservations && !live && <section className="statistics-empty"><h2>Your performance story starts here</h2><p>No observations have been collected in this app run. Start a configured session from Home to see real performance, allocation and result evidence here.</p><a className="text-action" href="#/home">Back to Home →</a></section>}
+      {(!statisticsOnly && !homeOnly || hasObservations || statisticsOnly && live) && <LivePerformance compact={homeOnly} preparing={starting} history={performanceHistory} live={live} delayed={delayed} windowMs={windowMs} onRangeChange={setWindowMs} />}
 
-      <section className="operation-details" aria-label="Current mining session details">
+      {(!homeOnly || onStop || hasObservations) && !statisticsOnly && <section className="operation-details" aria-label="Current mining session details">
         <PoolRoute state={poolState} label={resting ? "Not connected" : lastReported && view.poolState === "connected" ? "Last connected · unconfirmed" : view.poolLabel} />
         <div className="operation-profile">
           <div className="operation-profile-heading">
@@ -104,12 +109,12 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
           <span className={rejectedValue !== null && rejectedValue > 0 ? "has-rejections" : ""}><span>{resting && rejectedValue !== null ? "Last rejected" : "Rejected"}</span><strong>{rejected}</strong></span>
         </div>
 
-      </section>
+      </section>}
 
-      {session?.contribution?.active && <p className="workspace-fee">5% developer fee · {session.contribution.developerSlot ? "Developer wallet active" : "Your saved wallet active"} · next switch in {formatSwitchTime(session.contribution.secondsToSwitch)} <span>Details below</span></p>}
-      <SessionInsights history={performanceHistory} session={observedSession} setup={setup} windowMs={windowMs} live={live} delayed={delayed} statusUnavailable={statusUnavailable} />
-      <details className="mining-advanced-details">
-        <summary>Details</summary>
+      {session?.contribution?.active && <p className="workspace-fee">5% developer fee · {session.contribution.developerSlot ? "Developer wallet active" : "Your saved wallet active"} · next switch in {formatSwitchTime(session.contribution.secondsToSwitch)} <span>{homeOnly ? "Full disclosures in Mining setup and Statistics" : "Details below"}</span></p>}
+      {!homeOnly && (!statisticsOnly || hasObservations || live) && <SessionInsights expanded={statisticsOnly} history={performanceHistory} session={observedSession} setup={setup} windowMs={windowMs} live={live} delayed={delayed} statusUnavailable={statusUnavailable} />}
+      {!homeOnly && (!statisticsOnly || hasObservations || live) && <details className="mining-advanced-details">
+        <summary>{statisticsOnly ? "Technical context & contribution" : "Details"}</summary>
         <p className="details-reading-status"><span className={`freshness-mark${lastReported ? " is-historical" : ""}`} aria-hidden="true" />{!session?.telemetry ? resting ? "No session readings yet. Missing measurements appear as Unavailable." : "No telemetry received. Missing measurements appear as Unavailable." : lastReported ? "Last reported measurements · current activity unconfirmed" : "Live engine readings · XMRig local API"}</p>
         {session?.contribution?.active && <div className="operation-contribution" aria-live="polite">
           <span className="operational-label">5% developer fee · active time target</span>
@@ -149,7 +154,7 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
             {lastReported && <Detail label="Last update" value="The displayed values are the last reported sample, not confirmation of current activity." />}
           </dl></section>
         </div>
-      </details>
+      </details>}
     </div>}
     </>
   );

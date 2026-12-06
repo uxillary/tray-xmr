@@ -37,10 +37,11 @@ export async function checkInsights(host: HTMLElement, fixture: MiningSessionSta
     await wait();
     const shortCount = points();
     check(shortCount > 0 && shortCount < 70, "initial 2m window is partial evidence");
+    button("Statistics").click(); await wait();
     button("15 min").click(); await wait();
     check(points() === 421 && button("15 min").getAttribute("aria-pressed") === "true", "15m window exposes retained genuine samples");
     const disclosure = host.querySelector<HTMLDetailsElement>(".session-insights")!;
-    disclosure.querySelector<HTMLElement>("summary")!.click(); await wait();
+
     check(disclosure.open && host.textContent!.includes("Observation coverage"), "Insights disclosure opens");
     check(host.querySelector(".results-proportion")?.getAttribute("aria-label") === "Acceptance ratio unavailable", "zero denominator has no fabricated ratio");
     const checkbox = host.querySelector<HTMLInputElement>(".performance-statline input")!;
@@ -48,14 +49,15 @@ export async function checkInsights(host: HTMLElement, fixture: MiningSessionSta
     check(host.querySelector(".performance-mean") !== null, "optional observed mean reference");
     button("Settings").click(); await wait();
     check(button("Stop mining") !== undefined && !host.querySelector(".live-performance"), "Settings retains owned Stop");
-    button("Home").click(); await wait();
+    button("Statistics").click(); await wait();
     button("15 min").click(); await wait();
     check(points() === 421, "ordinary navigation retains the App-owned series");
+    button("Home").click(); await wait();
     button("Stop mining").click(); await wait();
     check(stops === 1 && host.textContent!.includes("Session stopped") && host.textContent!.includes("Last reported: 840 H/s"), "Stop retains historical rate even when telemetry clears");
-    check(points() === 421 && host.textContent!.includes("Recent session · historical"), "stopped graph retains evidence");
-    check(button("Start mining") !== undefined, "Start remains available after stopping");
-    button("Start mining").click(); await wait();
+    check(points() > 0 && host.textContent!.includes("Recent session · historical"), "stopped graph retains evidence");
+    check(button("Start again") !== undefined, "Start remains available after stopping");
+    button("Start again").click(); await wait();
     check(starts === 1 && points() === 0, "new Starting boundary clears retained process evidence");
     return `PASS · ${count} Insights interaction checks (ranges, disclosure, mean, zero denominator, navigation retention, Start/Stop, historical/reset)`;
   } finally { root.unmount(); window.history.replaceState(null, "", originalUrl); }

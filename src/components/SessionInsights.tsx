@@ -10,8 +10,8 @@ import "./SessionInsights.css";
 const duration = (ms: number) => formatSessionDuration(Math.floor(ms / 1000)) ?? "—";
 const stamp = (time?: number) => time ? new Date(time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) : "None yet";
 
-/** A disclosure within Home: no second poller, event stream or mining controller. */
-export function SessionInsights({ history, session, setup, windowMs, live, delayed, statusUnavailable = false }: { history: HashrateHistory; session: MiningSessionStatus | null; setup: MiningReadiness | null; windowMs: number; live: boolean; delayed: boolean; statusUnavailable?: boolean }) {
+/** Shared observed analytics: no second poller, event store or controller. */
+export function SessionInsights({ history, session, setup, windowMs, live, delayed, statusUnavailable = false, expanded = false }: { expanded?: boolean; history: HashrateHistory; session: MiningSessionStatus | null; setup: MiningReadiness | null; windowMs: number; live: boolean; delayed: boolean; statusUnavailable?: boolean }) {
   const id = useId();
   const samples = windowHistory(history, windowMs);
   const stats = observationStats(samples, windowMs);
@@ -27,8 +27,8 @@ export function SessionInsights({ history, session, setup, windowMs, live, delay
   const allocation = miningTelemetryViewModel(null, setup);
   const pool = telemetry?.poolConnection;
   const freshness = !live ? report ? "Historical · no live readings" : "No observations yet" : current ? telemetry?.shortHashrate == null ? "Rate missing · snapshot received" : "Fresh engine snapshot" : delayed ? "Interrupted · readings unconfirmed" : "Waiting for telemetry";
-  return <details className="session-insights">
-    <summary><ChartLineIcon aria-hidden="true" /><span><strong>Insights</strong><small>Allocation, results & signal</small></span><span className="insights-summary-hint">Explore observations <span aria-hidden="true">↗</span></span></summary>
+  return <details className={`session-insights${expanded ? " is-expanded" : ""}`} open={expanded || undefined}>
+    <summary hidden={expanded}><ChartLineIcon aria-hidden="true" /><span><strong>Insights</strong><small>Allocation, results & signal</small></span><span className="insights-summary-hint">Explore observations <span aria-hidden="true">↗</span></span></summary>
     <div className="insights-body">
       <section className="insights-coverage" aria-labelledby={`${id}-coverage`}>
         <div className="insights-section-heading"><h3 id={`${id}-coverage`}>Observation coverage</h3><span>Selected {windowMs / 60000} min window</span></div>

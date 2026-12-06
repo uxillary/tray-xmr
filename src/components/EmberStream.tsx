@@ -15,7 +15,7 @@ const iconByKind = {
   accepted: CheckCircleIcon,
 };
 
-export function EmberStream({ events, unavailable = false, compact = false, mining = false }: { events: EmberEvent[]; unavailable?: boolean; compact?: boolean; mining?: boolean }) {
+export function EmberStream({ events, unavailable = false, compact = false, mining = false, visible = true }: { visible?: boolean; events: EmberEvent[]; unavailable?: boolean; compact?: boolean; mining?: boolean }) {
   const recent = events.slice(-256);
   const helpId = useId();
   const viewport = useRef<HTMLDivElement>(null);
@@ -27,13 +27,14 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
   const anchor = useRef<{ id: string; offset: number } | null>(null);
   function rememberPosition() {
     const element = viewport.current;
-    if (!element) return;
+    if (!element || element.clientHeight === 0) return;
     const top = element.getBoundingClientRect().top;
     const row = Array.from(element.querySelectorAll<HTMLElement>("li[data-event-id]")).find((item) => item.getBoundingClientRect().bottom > top);
     anchor.current = row ? { id: row.dataset.eventId!, offset: row.getBoundingClientRect().top - top } : null;
   }
   const latest = recent[recent.length - 1]?.id ?? null;
   useLayoutEffect(() => {
+    if (!visible) return;
     const update = streamUpdate(recent, previousId.current, following.current);
     previousId.current = latest;
     if (update.follow && viewport.current) { viewport.current.scrollTop = viewport.current.scrollHeight; setUnread(0); }
@@ -45,7 +46,7 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
       if (element && row && saved) element.scrollTop += row.getBoundingClientRect().top - element.getBoundingClientRect().top - saved.offset;
     }
     rememberPosition();
-  }, [events, latest, verbose]);
+  }, [events, latest, verbose, visible, compact]);
   function returnToLatest() {
     following.current = true;
     if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight;
@@ -56,6 +57,7 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
     const element = viewport.current;
     if (!element || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
+      if (element.clientHeight === 0) return;
       if (following.current) element.scrollTop = element.scrollHeight;
       rememberPosition();
     });
@@ -64,7 +66,7 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
   }, []);
   return <section className={`ember-stream ember-stream--${verbose ? "verbose" : "activity"}${compact ? " ember-stream--compact" : ""}`} aria-label="Ember Stream">
     <header className="ember-stream-heading">
-      <div className="ember-stream-title"><h2>Live activity</h2><span>{unavailable ? "Unavailable" : mining ? "Listening" : "Quiet"}</span></div>
+      <div className="ember-stream-title"><h2>{compact ? "Recent activity" : "Operational journal"}</h2><span>{unavailable ? "Unavailable" : mining ? "Listening" : "Quiet"}</span></div>
       <div className="stream-modes" role="group" aria-label="Stream presentation"><button type="button" aria-pressed={!verbose} onClick={() => { rememberPosition(); setVerbose(false); }}>Activity</button><button type="button" aria-pressed={verbose} onClick={() => { rememberPosition(); setVerbose(true); }}>Verbose</button></div>
     </header>
     {unavailable && <p className="stream-warning" role="status">Activity updates unavailable.{recent.length > 0 ? " Last received events retained." : ""}</p>}
