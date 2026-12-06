@@ -15,6 +15,7 @@ import "./LivingCorePreview.css";
 const choices = [
   ["series", "Mining · partial range (under 2 min)"], ["longSeries", "Mining · 14 minutes of observations"], ["zeroResults", "Mining · zero submissions"], ["processReset", "Mining · process resets after 6 seconds"], ["gaps", "Mining · simulated missing-data gaps"], ["retained", "Stopped · retained simulated observations"], ["newSession", "New session · empty history"],
   ["notConfigured", "Not configured"], ["ready", "Ready"], ["starting", "Starting"],
+  ["engineMissing", "Setup · engine not installed"], ["engineFailure", "Setup · simulated signature failure"],
   ["mining", "Mining"], ["paused", "Paused"], ["stopping", "Stopping"], ["stopped", "Stopped"],
   ["error", "Error"], ["unavailable", "Unavailable"], ["stale", "Mining · stale telemetry"],
   ["missing", "Mining · telemetry unavailable"], ["zero", "Mining · fresh zero hashrate"],
@@ -40,7 +41,7 @@ const previewEvents: EmberEvent[] = Array.from({ length: 36 }, (_, index) => ({
 }));
 
 function fixture(choice: Choice): MiningSessionStatus {
-  const state = ["stale", "missing", "zero", "missingRate", "failed", "series", "longSeries", "zeroResults", "processReset", "gaps"].includes(choice) ? "mining" : choice === "retained" ? "stopped" : choice === "newSession" ? "starting" : choice as MiningSessionStatus["state"];
+  const state = ["engineMissing", "engineFailure"].includes(choice) ? "notConfigured" : ["stale", "missing", "zero", "missingRate", "failed", "series", "longSeries", "zeroResults", "processReset", "gaps"].includes(choice) ? "mining" : choice === "retained" ? "stopped" : choice === "newSession" ? "starting" : choice as MiningSessionStatus["state"];
   return {
     state, processId: ["mining", "starting", "stopping", "paused"].includes(state) ? 42 : null, sessionDurationSeconds: state === "mining" ? 125 : null,
     telemetryFreshness: choice === "stale" ? "stale" : choice === "missing" || state !== "mining" ? "unavailable" : "fresh",
@@ -92,7 +93,7 @@ export default function LivingCorePreview() {
       }
       if (next === "retained") performanceFixture.current = observeHashrate(performanceFixture.current, fixture("stopped"));
     }
-    const setup = next === "notConfigured" ? { ...readiness, ready: false, startAllowed: false, walletMasked: null, pool: null, profile: null, threads: null, acknowledged: false, checks: [{ id: "wallet", label: "Wallet", passed: false }, { id: "pool", label: "Pool", passed: false }, { id: "profile", label: "Power", passed: false }] } : { ...readiness };
+    const setup: MiningReadiness = ["notConfigured", "engineMissing", "engineFailure"].includes(next) ? { ...readiness, engine: next === "notConfigured" ? "ready" : "notInstalled", ready: false, startAllowed: false, walletMasked: null, pool: null, profile: null, threads: null, acknowledged: false, checks: [{ id: "engine", label: "Engine", passed: next === "notConfigured" }, { id: "wallet", label: "Wallet", passed: false }, { id: "pool", label: "Pool", passed: false }, { id: "profile", label: "Power", passed: false }] } : { ...readiness };
     model.current = { session: fixture(next), setup, failed: next === "failed", statusReads: 0, choice: next };
   };
   const [previewInvoke] = useState<typeof invoke>(() => {
@@ -113,6 +114,19 @@ export default function LivingCorePreview() {
       }
       if (command === "mining_events") return eventFixture.current ? previewEvents : [];
       if (command === "system_snapshot") return null;
+      if (command === "provision_xmrig") {
+        // Fixture-only boundary: no native command, network or executable is used.
+        const progress = (args as { onProgress: { onmessage: (stage: { state: string }) => void } }).onProgress;
+        for (const state of ["preparing", "downloading", "verifying"]) {
+          progress.onmessage({ state });
+          await new Promise((resolve) => window.setTimeout(resolve, 350));
+        }
+        if (current.choice === "engineFailure") throw { category: "signature", message: "Simulated signature verification failure. Retry or copy engine diagnostics.", technical: "Development fixture only: no release was downloaded or verified.", retryable: true };
+        progress.onmessage({ state: "installing" });
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+        current.setup = { ...current.setup, engine: "ready", checks: current.setup.checks.map((c) => c.id === "engine" ? { ...c, passed: true } : c) };
+        return { version: "6.26.0" };
+      }
       if (command === "start_mining") {
         clearTransition();
         current.session = fixture("starting");
@@ -133,6 +147,7 @@ export default function LivingCorePreview() {
         if (change.kind === "profile") { current.setup.profile = change.value as MiningReadiness["profile"]; current.setup.threads = 4; }
         current.setup.acknowledged = change.kind === "acknowledge";
         current.setup.checks = [
+          { id: "engine", label: "Engine", passed: current.setup.engine === "ready" },
           { id: "wallet", label: "Wallet", passed: Boolean(current.setup.walletMasked) },
           { id: "pool", label: "Pool", passed: Boolean(current.setup.pool) },
           { id: "profile", label: "Power", passed: Boolean(current.setup.profile) },

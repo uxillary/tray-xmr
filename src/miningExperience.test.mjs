@@ -18,9 +18,28 @@ const { MiningSessionTelemetry } = await vite.ssrLoadModule("/src/components/Min
 const { EmberStream } = await vite.ssrLoadModule("/src/components/EmberStream.tsx");
 const { workspaceDestination } = await vite.ssrLoadModule("/src/App.tsx");
 const { MiningSetup } = await vite.ssrLoadModule("/src/components/MiningSetup.tsx");
+const { EngineSetup, provisioningFailure } = await vite.ssrLoadModule("/src/components/EngineSetup.tsx");
 const { SessionDiagnostics } = await vite.ssrLoadModule("/src/components/SessionDiagnostics.tsx");
 const { SessionInsights } = await vite.ssrLoadModule("/src/components/SessionInsights.tsx");
 after(() => vite.close());
+
+test("provisioning failures expose one actionable category, safe copying and explicit retry", () => {
+  for (const category of ["network", "releaseUnavailable", "signature", "integrity", "extraction", "filesystem", "securitySoftware", "installationMetadata", "internal"]) {
+    const failure = { category, message: `Actionable ${category} recovery`, technical: `Sanitized ${category} boundary`, retryable: true };
+    assert.deepEqual(provisioningFailure(failure), failure);
+    const html = renderToStaticMarkup(createElement(EngineSetup, { setup: { engine: "notInstalled", engineVersion: "6.26.0" }, blocked: false, provisioning: { running: false, progress: { state: "error", detail: failure }, install() {}, recheck() {} } }));
+    assert.match(html, new RegExp(`Actionable ${category} recovery`));
+    assert.equal((html.match(/role="alert"/g) ?? []).length, 1);
+    assert.match(html, /Retry engine setup/);
+    assert.match(html, /Copy engine diagnostics/);
+    assert.doesNotMatch(html, /save that change/);
+  }
+  assert.equal(provisioningFailure("private exception containing credentials").category, "internal");
+  assert.doesNotMatch(JSON.stringify(provisioningFailure({ category: "unknown", message: "private", technical: "secret", retryable: true })), /private|secret/);
+  const unsupported = renderToStaticMarkup(createElement(EngineSetup, { setup: { engine: "unsupported", engineVersion: "6.26.0" }, blocked: false, provisioning: { running: false, progress: null } }));
+  assert.match(unsupported, /Unavailable on this device/);
+  assert.doesNotMatch(unsupported, /Retry engine setup|Set up engine|Repair engine/);
+});
 
 const setup = {
   engine: "ready", engineIssue: null, engineVersion: "6.26.0", walletMasked: "48…ABC", pool: { host: "pool.example", port: 3333, tls: true, worker: null },
@@ -361,8 +380,8 @@ test("Mining setup directly selects the earliest incomplete stage and retains ev
   ]) {
     const html = renderToStaticMarkup(createElement(MiningSetup, { ...base, setup: { ...setup, ready: false, ...changes } }));
     assert.match(html, new RegExp(`aria-labelledby="step-${stage}">`));
-    assert.equal((html.match(/aria-labelledby="step-(?:wallet|pool|power|review)" hidden=""/g) ?? []).length, 3);
-    assert.match(html, /Step [1-4] of 4/);
+    assert.equal((html.match(/aria-labelledby="step-(?:engine|wallet|pool|power|review)" hidden=""/g) ?? []).length, 4);
+    assert.match(html, /Step [1-5] of 5/);
     assert.match(html, /Previous/);
     if (stage === "wallet") {
       assert.match(html, /Public Monero address/);

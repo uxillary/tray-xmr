@@ -8,7 +8,7 @@ import react from "@vitejs/plugin-react";
 
 test("D04C real React setup, consent, navigation, history, journal and control flow", async () => {
   const dom = new JSDOM('<!doctype html><div id="test-host"></div>', { url: "http://localhost:1420/__living-core", pretendToBeVisual: true });
-  for (const name of ["window", "document", "localStorage", "HTMLElement", "HTMLInputElement", "HTMLDialogElement", "Event", "KeyboardEvent", "navigator"]) {
+  for (const name of ["window", "document", "localStorage", "HTMLElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLDialogElement", "Event", "KeyboardEvent", "navigator"]) {
     Object.defineProperty(globalThis, name, { value: dom.window[name], configurable: true });
   }
   window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
@@ -37,6 +37,10 @@ test("D04C real React setup, consent, navigation, history, journal and control f
     const result = await checkD04C(document.getElementById("test-host"), session, setup);
     assert.match(result, /^PASS/);
     console.log(result);
+    const { checkD04D } = await vite.ssrLoadModule("/src/dev/checkD04D.tsx");
+    const guided = await checkD04D(document.getElementById("test-host"), session, setup);
+    assert.match(guided, /^PASS/);
+    console.log(guided);
     const { checkInsights } = await vite.ssrLoadModule("/src/dev/checkInsights.tsx");
     const insights = await checkInsights(document.getElementById("test-host"), session, setup);
     assert.match(insights, /^PASS/);

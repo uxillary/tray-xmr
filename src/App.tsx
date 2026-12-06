@@ -21,6 +21,7 @@ import { workspaceDestination, type Section } from "./navigation";
 export { workspaceDestination } from "./navigation";
 export type { Section } from "./navigation";
 import "./D04C.css";
+import "./D04D.css";
 
 type TestMark = "notRun" | "running" | "passed" | "failed" | "cancelled";
 type IntegrationTestStatus = {
@@ -236,7 +237,7 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
       <a className="skip-link" href="#page-title" onClick={(event) => { event.preventDefault(); document.getElementById("page-title")?.focus(); }}>Skip to content</a>
       <main className={`workspace workspace--${section}`}>
         <div className="page-content">
-          <header className="page-heading"><p className="eyebrow">EMBER / YOUR WORKSHOP</p><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1><span className={`page-status page-status--${sessionStatusUnavailable ? "unavailable" : session?.state ?? "unavailable"}`} role="status">{livingCoreState({ session, readiness: setup, statusUnavailable: sessionStatusUnavailable }).label}</span></div><p>{({ home: "A little work, on your terms.", statistics: "Understand the work your computer has observed.", activity: "The operational journal for this app run.", setup: "Your address. Your pool. Your choice of power.", settings: "Application preferences and system information." })[section]}</p></header>
+          <header className="page-heading"><p className="eyebrow">EMBER / YOUR WORKSHOP</p><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1><span className={`page-status page-status--${sessionStatusUnavailable ? "unavailable" : session?.state ?? "unavailable"}`} role="status">{livingCoreState({ session, readiness: setup, statusUnavailable: sessionStatusUnavailable }).label}</span></div><p>{({ home: "A little work, on your terms.", statistics: "Understand the work your computer has observed.", activity: "The operational journal for this app run.", setup: "Prepare your engine, add your address and choose how Ember works.", settings: "Application preferences and system information." })[section]}</p></header>
 
           <MiningSetup history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
           {section === "settings" && <SettingsPage systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={() => void copyIntegrationReport()} />}
@@ -255,7 +256,7 @@ function SettingsPage({ systemSnapshot, setup, editSetup, diagnosticsMode, setDi
         <button className="setup-engine-button secondary" type="button" onClick={editSetup}>Open Mining setup →</button>
         <p className="field-help">Ember starts mining only when you choose Start. Closing the window keeps Ember in the tray; use Quit to exit.</p>
       </section>
-      <details className="settings-section"><summary>Device information</summary><SystemOverview snapshot={systemSnapshot} /></details>
+      <section className="settings-section" aria-labelledby="settings-device"><h2 id="settings-device">Device information</h2><SystemOverview snapshot={systemSnapshot} /></section>
       <section className={`settings-section settings-section--diagnostics${diagnosticsMode ? " is-open" : ""}`} aria-labelledby="settings-diagnostics">
         <h2 id="settings-diagnostics">Advanced / Diagnostics</h2>
         <label className="diagnostics-toggle"><span><strong>Diagnostics mode</strong><small>Show sanitized startup evidence and enable controlled diagnostic tools.</small></span><input type="checkbox" checked={diagnosticsMode} disabled={integrationTest?.running ?? false} onChange={(event) => setDiagnosticsMode(event.currentTarget.checked)} /></label>

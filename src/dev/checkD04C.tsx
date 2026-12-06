@@ -39,8 +39,8 @@ export async function checkD04C(host: HTMLElement, fixture: MiningSessionStatus,
   const button = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.includes(label))!;
   const visibleStep = () => host.querySelector<HTMLElement>(".setup-step:not([hidden])")?.getAttribute("aria-labelledby");
   const fill = (selector: string, value: string) => {
-    const input = host.querySelector<HTMLInputElement>(selector)!;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+    const input = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
+    Object.getOwnPropertyDescriptor(input.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value")!.set!.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   };
   try {

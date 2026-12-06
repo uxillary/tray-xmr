@@ -1,4 +1,10 @@
 import type { SystemSnapshot } from "../types/system";
+import { CpuIcon } from "@phosphor-icons/react/dist/csr/Cpu";
+import { MemoryIcon } from "@phosphor-icons/react/dist/csr/Memory";
+import { PlugIcon } from "@phosphor-icons/react/dist/csr/Plug";
+import { CursorIcon } from "@phosphor-icons/react/dist/csr/Cursor";
+import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
+import { DesktopIcon } from "@phosphor-icons/react/dist/csr/Desktop";
 
 const GIB = 1024 ** 3;
 
@@ -29,7 +35,7 @@ export function SystemOverview({ snapshot }: { snapshot: SystemSnapshot | null }
   return (
     <section className="system-awareness" aria-labelledby="system-awareness-title">
       <div className="system-heading">
-        <h2 id="system-awareness-title">System awareness</h2>
+        <h3 id="system-awareness-title">Local observations</h3>
         <span>Local device information</span>
       </div>
       <div className="system-grid">
@@ -84,7 +90,8 @@ function activityDetail(snapshot: SystemSnapshot | null, idle: number | null) {
 }
 
 function SystemDetail({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return <article className="system-detail"><h3>{label}</h3><strong title={value}>{value}</strong><p>{detail}</p></article>;
+  const icons = { Processor: <CpuIcon />, Memory: <MemoryIcon />, Power: <PlugIcon />, Activity: <CursorIcon />, "Device uptime": <ClockIcon />, Windows: <DesktopIcon /> };
+  return <article className="system-detail"><h3><span aria-hidden="true">{icons[label as keyof typeof icons]}</span>{label}</h3><strong title={value}>{value}</strong><p>{detail}</p></article>;
 }
 
 export function systemMetric(snapshot: SystemSnapshot | null) {

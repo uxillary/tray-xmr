@@ -158,9 +158,10 @@ fn start_contribution_schedule(app: &tauri::AppHandle) {
                 USER_SLOT
             };
             let mut active_seconds = schedule.slot_elapsed_seconds.load(Ordering::Acquire);
-            schedule
-                .seconds_to_switch
-                .store(target.as_secs().saturating_sub(active_seconds), Ordering::Release);
+            schedule.seconds_to_switch.store(
+                target.as_secs().saturating_sub(active_seconds),
+                Ordering::Release,
+            );
 
             while active_seconds < target.as_secs() && !schedule.cancelled.load(Ordering::Acquire) {
                 std::thread::sleep(tick);
@@ -724,6 +725,15 @@ fn copy_diagnostics(
         report.push_str(&format!("- {}: {}\n", timing.stage, timing.elapsed_ms));
     }
     append_capture_diagnostics(&mut report, &status);
+    if let Ok(provisioning) = app
+        .state::<Mutex<mining::provisioner::ProvisioningState>>()
+        .lock()
+    {
+        // This enum contains fixed allowlisted messages and public pinned metadata only.
+        if let Ok(evidence) = serde_json::to_string(&*provisioning) {
+            report.push_str(&format!("Engine setup (this app run): {evidence}\n"));
+        }
+    }
     report
 }
 
@@ -797,18 +807,18 @@ fn monitor_mining(app: tauri::AppHandle, running: std::sync::Arc<AtomicBool>) {
 #[tauri::command]
 async fn provision_xmrig(
     app: tauri::AppHandle,
-) -> Result<mining::provisioner::InstalledEngine, String> {
+    on_progress: tauri::ipc::Channel<mining::provisioner::ProvisioningState>,
+) -> Result<mining::provisioner::InstalledEngine, mining::provisioner::ProvisioningFailure> {
+    use mining::provisioner::{ProvisioningFailure, ProvisioningState};
     use tauri::Manager;
     let root = app
         .path()
         .local_data_dir()
-        .map_err(|_| "Ember could not access local application storage".to_owned())?
+        .map_err(|_| ProvisioningFailure::storage())?
         .join("Ember");
     tauri::async_runtime::spawn_blocking(move || {
         let setup = app.state::<Mutex<mining::readiness::SetupService>>();
-        let _guard = setup
-            .lock()
-            .map_err(|_| anyhow::anyhow!("Setup state unavailable"))?;
+        let _guard = setup.lock().map_err(|_| ProvisioningFailure::internal())?;
         if app
             .state::<EngineSupervisor>()
             .status()
@@ -818,15 +828,25 @@ async fn provision_xmrig(
                 .state::<mining::integration_diagnostic::IntegrationTestController>()
                 .is_running()
         {
-            anyhow::bail!("Engine is active");
+            return Err(ProvisioningFailure::unavailable());
         }
-        mining::provisioner::repair(&root)
+        let progress = |state: ProvisioningState| {
+            if let Ok(mut latest) = app.state::<Mutex<ProvisioningState>>().lock() {
+                *latest = state.clone();
+            }
+            let _ = on_progress.send(state);
+        };
+        let result = mining::provisioner::repair_with_progress(&root, &progress)
+            .and_then(|_| mining::provisioner::verify_installed(&root))
+            .map_err(|error| ProvisioningFailure::from_error(&error));
+        match &result {
+            Ok(installed) => progress(ProvisioningState::Ready(installed.clone())),
+            Err(failure) => progress(ProvisioningState::Error(failure.clone())),
+        }
+        result
     })
     .await
-    .map_err(|_| "XMRig setup failed unexpectedly. You can retry.".to_owned())?
-    .map_err(|_| {
-        "XMRig setup failed. Check the connection and available storage, then retry.".to_owned()
-    })
+    .map_err(|_| ProvisioningFailure::internal())?
 }
 
 #[cfg(windows)]
@@ -971,6 +991,7 @@ pub fn run() {
                 app.manage(Mutex::new(None::<ActiveSession>));
                 app.manage(ContributionSchedule::default());
                 app.manage(mining::integration_diagnostic::IntegrationTestController::default());
+                app.manage(Mutex::new(mining::provisioner::ProvisioningState::NotInstalled));
                 let ember_data_dir = app.path().local_data_dir()?.join("Ember");
                 // Startup recovery deletes only validated child session directories
                 // after rejecting reparse-point paths beneath the Ember runtime root.

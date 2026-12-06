@@ -32,11 +32,132 @@ const SIGNATURE_FIXTURE: &str = "-----BEGIN PGP SIGNATURE-----\n\niQEzBAABCgAdFi
 #[serde(rename_all = "camelCase", tag = "state", content = "detail")]
 pub enum ProvisioningState {
     NotInstalled,
+    Preparing,
     Downloading,
     Verifying,
     Installing,
     Ready(InstalledEngine),
-    Error(String),
+    Error(ProvisioningFailure),
+}
+
+/// Only fixed, allowlisted evidence crosses IPC or enters copied diagnostics.
+/// Never format an anyhow/reqwest/io error here: those can contain user paths.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProvisioningFailure {
+    pub category: String,
+    pub message: String,
+    pub technical: String,
+    pub retryable: bool,
+}
+
+#[derive(Debug)]
+struct FailureBoundary(&'static str);
+impl std::fmt::Display for FailureBoundary {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+impl std::error::Error for FailureBoundary {}
+
+impl ProvisioningFailure {
+    pub fn internal() -> Self {
+        Self::for_category("internal")
+    }
+    pub fn unavailable() -> Self {
+        Self::for_category("active")
+    }
+    pub fn storage() -> Self {
+        Self::for_category("filesystem")
+    }
+    fn for_category(category: &str) -> Self {
+        let (message, technical, retryable) = match category {
+            "network" => ("The release download did not finish. Check your internet connection and retry.", "HTTPS request or response body failed at the pinned GitHub release.", true),
+            "releaseUnavailable" => ("GitHub did not provide a required release file. Retry later; if it continues, copy the diagnostic information.", "Pinned release artifact returned an unsuccessful HTTP status.", true),
+            "signature" => ("The release signature could not be verified. Nothing was accepted. Check your device date and retry; share diagnostics if this continues.", "Detached SHA256SUMS signature verification against the pinned upstream key failed.", true),
+            "integrity" => ("The release files did not pass integrity checks. Retry; do not use an unverified download.", "Signed manifest, archive digest, bounded download or approved source validation failed.", true),
+            "extraction" => ("The verified archive could not be unpacked safely. Check available storage and retry.", "ZIP extraction, layout, entry integrity or safety validation failed.", true),
+            "securitySoftware" => ("Windows reported that security software blocked an engine file. Review Windows Security protection history, then retry only if the issue is resolved.", "Windows file operation returned ERROR_VIRUS_INFECTED or ERROR_VIRUS_DELETED (225/226).", true),
+            "filesystem" => ("Ember could not access its local engine files. Check available storage and your account’s file permissions, then retry.", "Local engine directory, staging, file access or promotion failed. No security-software cause is inferred.", true),
+            "installationMetadata" => ("Ember could not finish or read the engine verification record. Check local storage and retry.", "Installation metadata persistence or final installed-executable verification failed.", true),
+            "unsupported" => ("This engine requires a supported Windows x64 device.", "Native architecture is unsupported by the pinned release.", false),
+            "active" => ("Stop the active mining session or integration test before setting up the engine.", "Engine setup was blocked by the existing process ownership guard.", true),
+            _ => ("Engine setup stopped unexpectedly. Retry and copy diagnostics if it continues.", "Unexpected internal provisioning failure; no cause has been established.", true),
+        };
+        Self {
+            category: category.into(),
+            message: message.into(),
+            technical: technical.into(),
+            retryable,
+        }
+    }
+
+    pub fn from_error(error: &anyhow::Error) -> Self {
+        // A concrete OS/network error takes precedence over an operation boundary.
+        for cause in error.chain() {
+            if let Some(io) = cause.downcast_ref::<std::io::Error>() {
+                if matches!(io.raw_os_error(), Some(225 | 226)) {
+                    return Self::for_category("securitySoftware");
+                }
+            }
+            if let Some(http) = cause.downcast_ref::<reqwest::Error>() {
+                let mut failure = Self::for_category(if http.status().is_some() {
+                    "releaseUnavailable"
+                } else {
+                    "network"
+                });
+                if let Some(status) = http.status() {
+                    failure
+                        .technical
+                        .push_str(&format!(" HTTP status: {}.", status.as_u16()));
+                } else if http.is_timeout() {
+                    failure.technical.push_str(" Request timed out.");
+                } else if http.is_connect() {
+                    failure
+                        .technical
+                        .push_str(" Connection could not be established.");
+                }
+                return failure;
+            }
+        }
+        if error
+            .downcast_ref::<FailureBoundary>()
+            .is_some_and(|b| b.0 == "network")
+        {
+            return Self::for_category("network");
+        }
+        if let Some(io) = error
+            .chain()
+            .find_map(|cause| cause.downcast_ref::<std::io::Error>())
+        {
+            let category = if io.kind() == std::io::ErrorKind::InvalidData
+                && error
+                    .downcast_ref::<FailureBoundary>()
+                    .is_some_and(|b| b.0 == "extraction")
+            {
+                "extraction"
+            } else {
+                "filesystem"
+            };
+            let mut failure = Self::for_category(category);
+            if let Some(code) = io.raw_os_error() {
+                failure
+                    .technical
+                    .push_str(&format!(" Windows error code: {code}."));
+            }
+            return failure;
+        }
+        if error
+            .chain()
+            .any(|cause| cause.downcast_ref::<VerificationIssue>().is_some())
+        {
+            return Self::for_category("installationMetadata");
+        }
+        if let Some(boundary) = error.downcast_ref::<FailureBoundary>() {
+            return Self::for_category(boundary.0);
+        }
+        Self::internal()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -149,7 +270,14 @@ impl VerifiedInstallation {
 }
 
 pub fn provision(root: &Path) -> Result<InstalledEngine> {
-    ensure_supported_architecture()?;
+    provision_with_progress(root, &|_| {})
+}
+
+pub fn provision_with_progress(
+    root: &Path,
+    progress: &dyn Fn(ProvisioningState),
+) -> Result<InstalledEngine> {
+    ensure_supported_architecture().context(FailureBoundary("unsupported"))?;
     let miners = root.join("miners").join("xmrig");
     fs::create_dir_all(&miners).context("Could not create Ember's local engine directory")?;
     verify_install_location(root)?;
@@ -162,7 +290,7 @@ pub fn provision(root: &Path) -> Result<InstalledEngine> {
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let staging = miners.join(format!(".staging-{nonce}"));
     fs::create_dir(&staging).context("Could not create a fresh staging directory")?;
-    let result = provision_staged(&staging, &destination);
+    let result = provision_staged(&staging, &destination, progress);
     if result.is_err() {
         let _ = fs::remove_dir_all(&staging);
     }
@@ -224,14 +352,22 @@ pub fn repair(root: &Path) -> Result<InstalledEngine> {
     repair_with(root, provision)
 }
 
+pub fn repair_with_progress(
+    root: &Path,
+    progress: &dyn Fn(ProvisioningState),
+) -> Result<InstalledEngine> {
+    progress(ProvisioningState::Preparing);
+    repair_with(root, |path| provision_with_progress(path, progress))
+}
+
 fn repair_with(
     root: &Path,
     provision_again: impl FnOnce(&Path) -> Result<InstalledEngine>,
 ) -> Result<InstalledEngine> {
-    ensure_supported_architecture()?;
-    let destination = verify_install_location(root)?;
+    ensure_supported_architecture().context(FailureBoundary("unsupported"))?;
+    let destination = verify_install_location(root).context(FailureBoundary("filesystem"))?;
     if !destination.exists() {
-        return provision(root);
+        return provision_again(root);
     }
     if let Ok(installed) = verify_installed(root) {
         return Ok(installed);
@@ -254,7 +390,11 @@ fn repair_with(
     }
 }
 
-fn provision_staged(staging: &Path, destination: &Path) -> Result<InstalledEngine> {
+fn provision_staged(
+    staging: &Path,
+    destination: &Path,
+    progress: &dyn Fn(ProvisioningState),
+) -> Result<InstalledEngine> {
     let client = reqwest::blocking::Client::builder()
         .connect_timeout(std::time::Duration::from_secs(10))
         .timeout(std::time::Duration::from_secs(90))
@@ -274,27 +414,37 @@ fn provision_staged(staging: &Path, destination: &Path) -> Result<InstalledEngin
         }))
         .build()?;
 
+    progress(ProvisioningState::Downloading);
     let manifest = download_bounded(&client, &format!("{RELEASE_BASE}/SHA256SUMS"), MAX_MANIFEST)?;
     let signature = download_bounded(
         &client,
         &format!("{RELEASE_BASE}/SHA256SUMS.sig"),
         MAX_SIGNATURE,
     )?;
-    verify_signature(&manifest, &signature)?;
-    let digest_from_manifest = parse_manifest(&manifest)?;
+    progress(ProvisioningState::Verifying);
+    verify_signature(&manifest, &signature).context(FailureBoundary("signature"))?;
+    let digest_from_manifest = parse_manifest(&manifest).context(FailureBoundary("integrity"))?;
     if digest_from_manifest != ARCHIVE_SHA256 {
-        bail!("Signed manifest digest does not match reviewed release metadata");
+        return Err(anyhow!(
+            "Signed manifest digest does not match reviewed release metadata"
+        ))
+        .context(FailureBoundary("integrity"));
     }
 
+    progress(ProvisioningState::Downloading);
     let archive = download_bounded(&client, &format!("{RELEASE_BASE}/{ARCHIVE}"), MAX_ARCHIVE)?;
+    progress(ProvisioningState::Verifying);
     let actual_digest = hex::encode(Sha256::digest(&archive));
     if actual_digest != ARCHIVE_SHA256 {
-        bail!("XMRig archive checksum verification failed");
+        return Err(anyhow!("XMRig archive checksum verification failed"))
+            .context(FailureBoundary("integrity"));
     }
 
-    extract_archive(&archive, staging)?;
-    let installed = write_install_verification_metadata(staging, &actual_digest)?;
-    fs::rename(staging, destination).context("Could not atomically promote verified XMRig")?;
+    progress(ProvisioningState::Installing);
+    extract_archive(&archive, staging).context(FailureBoundary("extraction"))?;
+    let installed = write_install_verification_metadata(staging, &actual_digest)
+        .context(FailureBoundary("installationMetadata"))?;
+    fs::rename(staging, destination).context(FailureBoundary("filesystem"))?;
     Ok(installed)
 }
 
@@ -329,22 +479,29 @@ fn download_bounded(client: &reqwest::blocking::Client, url: &str, max: usize) -
     let response = client.get(url).send()?.error_for_status()?;
     let final_url = response.url();
     if final_url.scheme() != "https" {
-        bail!("Upstream redirected to a non-HTTPS URL");
+        return Err(anyhow!("Upstream redirected to a non-HTTPS URL"))
+            .context(FailureBoundary("integrity"));
     }
     let host = final_url.host_str().unwrap_or_default();
     if !(host == "github.com" || host.ends_with(".githubusercontent.com")) {
-        bail!("Upstream redirected outside approved GitHub hosts");
+        return Err(anyhow!("Upstream redirected outside approved GitHub hosts"))
+            .context(FailureBoundary("integrity"));
     }
     if response
         .content_length()
         .is_some_and(|length| length > max as u64)
     {
-        bail!("Upstream artifact exceeded its size limit");
+        return Err(anyhow!("Upstream artifact exceeded its size limit"))
+            .context(FailureBoundary("integrity"));
     }
     let mut bytes = Vec::new();
-    response.take(max as u64 + 1).read_to_end(&mut bytes)?;
+    response
+        .take(max as u64 + 1)
+        .read_to_end(&mut bytes)
+        .context(FailureBoundary("network"))?;
     if bytes.len() > max {
-        bail!("Upstream artifact exceeded its size limit");
+        return Err(anyhow!("Upstream artifact exceeded its size limit"))
+            .context(FailureBoundary("integrity"));
     }
     Ok(bytes)
 }
@@ -662,6 +819,102 @@ pub(crate) fn install_fixture(root: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn provisioning_failures_preserve_categories_without_disclosing_raw_errors() {
+        for category in [
+            "signature",
+            "integrity",
+            "extraction",
+            "installationMetadata",
+            "unsupported",
+            "network",
+        ] {
+            let raw = anyhow!("private C:\\Users\\Owner\\wallet-data authorization: secret")
+                .context(FailureBoundary(category));
+            let failure = ProvisioningFailure::from_error(&raw);
+            assert_eq!(failure.category, category);
+            let serialized = serde_json::to_string(&failure).unwrap();
+            assert!(!serialized.contains("Owner"));
+            assert!(!serialized.contains("secret"));
+            assert!(!serialized.contains("wallet-data"));
+        }
+        for code in [225, 226] {
+            let blocked = anyhow::Error::new(std::io::Error::from_raw_os_error(code))
+                .context(FailureBoundary("extraction"));
+            assert_eq!(
+                ProvisioningFailure::from_error(&blocked).category,
+                "securitySoftware"
+            );
+        }
+        let denied = anyhow::Error::new(std::io::Error::from_raw_os_error(5))
+            .context(FailureBoundary("extraction"));
+        assert_eq!(
+            ProvisioningFailure::from_error(&denied).category,
+            "filesystem"
+        );
+        assert!(ProvisioningFailure::from_error(&denied)
+            .technical
+            .contains("Windows error code: 5"));
+        let invalid_entry =
+            anyhow::Error::new(std::io::Error::from(std::io::ErrorKind::InvalidData))
+                .context(FailureBoundary("extraction"));
+        assert_eq!(
+            ProvisioningFailure::from_error(&invalid_entry).category,
+            "extraction"
+        );
+        let partial_response =
+            anyhow::Error::new(std::io::Error::from(std::io::ErrorKind::UnexpectedEof))
+                .context(FailureBoundary("network"));
+        assert_eq!(
+            ProvisioningFailure::from_error(&partial_response).category,
+            "network"
+        );
+        assert_eq!(
+            ProvisioningFailure::from_error(&anyhow!("unknown private detail")).category,
+            "internal"
+        );
+        assert_eq!(
+            ProvisioningFailure::from_error(&anyhow::Error::new(
+                VerificationIssue::ExecutableMissing
+            ))
+            .category,
+            "installationMetadata"
+        );
+    }
+
+    #[test]
+    fn missing_install_uses_the_progress_aware_provisioning_operation() {
+        let root = scratch_dir("missing-callback");
+        let result = repair_with(&root, |_| {
+            Err(anyhow!("fixture operation invoked").context(FailureBoundary("network")))
+        });
+        assert_eq!(
+            ProvisioningFailure::from_error(&result.unwrap_err()).category,
+            "network"
+        );
+        // The injected closure must run even without an existing install, never a real download.
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn already_verified_engine_reports_preparation_without_downloading() {
+        let root = scratch_dir("progress-ready");
+        install_fixture(&root);
+        let stages = std::cell::RefCell::new(Vec::new());
+        repair_with_progress(&root, &|state| {
+            stages.borrow_mut().push(
+                serde_json::to_value(state).unwrap()["state"]
+                    .as_str()
+                    .unwrap()
+                    .to_string(),
+            )
+        })
+        .unwrap();
+        assert_eq!(*stages.borrow(), ["preparing"]);
+        assert!(verify_installed(&root).is_ok());
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn release_metadata_is_pinned_to_windows_x64() {
