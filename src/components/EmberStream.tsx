@@ -82,7 +82,7 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
       rememberPosition();
       if (following.current) setUnread(0);
     }}>
-      {recent.length === 0 ? <div className="ember-stream-empty"><span aria-hidden="true">—</span><strong>All quiet here.</strong><p>Real session events will appear here when Ember has something to report.</p></div> : <ol className="ember-stream-list">
+      {recent.length === 0 ? <div className="ember-stream-empty"><div className="empty-signal" aria-hidden="true"><img src="/ember-mark.svg" alt="" /></div><strong>All quiet here.</strong><p>Session events appear here as they happen.<br />Nothing recorded in this app run.</p></div> : <ol className="ember-stream-list">
         {recent.map((event) => {
           const presentation = presentEmberEvent(event);
           const Icon = iconByKind[presentation.icon];

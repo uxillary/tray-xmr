@@ -22,6 +22,7 @@ export { workspaceDestination } from "./navigation";
 export type { Section } from "./navigation";
 import "./D04C.css";
 import "./D04D.css";
+import "./D04F.css";
 
 type TestMark = "notRun" | "running" | "passed" | "failed" | "cancelled";
 type IntegrationTestStatus = {
@@ -237,7 +238,7 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
       <a className="skip-link" href="#page-title" onClick={(event) => { event.preventDefault(); document.getElementById("page-title")?.focus(); }}>Skip to content</a>
       <main className={`workspace workspace--${section}`}>
         <div className="page-content">
-          <header className={`page-heading${section === "home" ? " page-heading--home" : ""}`}><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1>{section !== "home" && section !== "setup" && <span className={`page-status page-status--${sessionStatusUnavailable ? "unavailable" : session?.state ?? "unavailable"}`} role="status">{livingCoreState({ session, readiness: setup, statusUnavailable: sessionStatusUnavailable }).label}</span>}</div>{section !== "home" && <p>{({ statistics: "Genuine measurements from this app run.", activity: "Your operational journal for this app run.", setup: "Five steps, on your terms. Your choices are saved on this device.", settings: "Application preferences and this device." })[section]}</p>}</header>
+          <header className={`page-heading${section === "home" ? " page-heading--home" : ""}`}><span className="page-kicker" aria-hidden="true">EMBER / {String(sections.findIndex((item) => item.id === section) + 1).padStart(2, "0")}</span><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1>{section !== "home" && section !== "setup" && <span className={`page-status page-status--${sessionStatusUnavailable ? "unavailable" : session?.state ?? "unavailable"}`} role="status">{livingCoreState({ session, readiness: setup, statusUnavailable: sessionStatusUnavailable }).label}</span>}</div>{section !== "home" && <p>{({ statistics: "Observed performance. This app run only.", activity: "The moments behind your session.", setup: "Make room for a little work.", settings: "Your app. Your device." })[section]}</p>}</header>
 
           <MiningSetup history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
           {section === "settings" && <SettingsPage systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={() => void copyIntegrationReport()} />}

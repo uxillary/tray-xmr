@@ -49,7 +49,19 @@ pub struct ProvisioningFailure {
     pub message: String,
     pub technical: String,
     pub retryable: bool,
+    pub operation: Option<&'static str>,
+    pub path_category: Option<&'static str>,
 }
+
+/// Static operation names and path roles only; never an absolute user path.
+#[derive(Debug)]
+struct FileOperation(&'static str, &'static str);
+impl std::fmt::Display for FileOperation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} ({})", self.0, self.1)
+    }
+}
+impl std::error::Error for FileOperation {}
 
 #[derive(Debug)]
 struct FailureBoundary(&'static str);
@@ -68,7 +80,11 @@ impl ProvisioningFailure {
         Self::for_category("active")
     }
     pub fn storage() -> Self {
-        Self::for_category("filesystem")
+        let mut failure = Self::for_category("filesystem");
+        failure.operation = Some("resolve local data directory");
+        failure.path_category = Some("Windows local application data");
+        failure.technical.push_str(" Operation: resolve local data directory. Path category: Windows local application data.");
+        failure
     }
     fn for_category(category: &str) -> Self {
         let (message, technical, retryable) = match category {
@@ -89,10 +105,30 @@ impl ProvisioningFailure {
             message: message.into(),
             technical: technical.into(),
             retryable,
+            operation: None,
+            path_category: None,
         }
     }
 
     pub fn from_error(error: &anyhow::Error) -> Self {
+        let mut failure = Self::classify(error);
+        if let Some(operation) = error.downcast_ref::<FileOperation>() {
+            failure.operation = Some(operation.0);
+            failure.path_category = Some(operation.1);
+            failure.technical.push_str(&format!(
+                " Operation: {}. Path category: {}.",
+                operation.0, operation.1
+            ));
+        }
+        if let Some(issue) = error.downcast_ref::<VerificationIssue>() {
+            failure
+                .technical
+                .push_str(&format!(" Verification: {}.", issue.diagnostic()));
+        }
+        failure
+    }
+
+    fn classify(error: &anyhow::Error) -> Self {
         // A concrete OS/network error takes precedence over an operation boundary.
         for cause in error.chain() {
             if let Some(io) = cause.downcast_ref::<std::io::Error>() {
@@ -278,8 +314,11 @@ pub fn provision_with_progress(
     progress: &dyn Fn(ProvisioningState),
 ) -> Result<InstalledEngine> {
     ensure_supported_architecture().context(FailureBoundary("unsupported"))?;
+    // Validate existing ancestors before creating anything through them.
+    verify_install_location(root)?;
     let miners = root.join("miners").join("xmrig");
-    fs::create_dir_all(&miners).context("Could not create Ember's local engine directory")?;
+    fs::create_dir_all(&miners)
+        .context(FileOperation("create engine directories", "engine root"))?;
     verify_install_location(root)?;
     let destination = miners.join(VERSION);
     if destination.exists() {
@@ -289,7 +328,7 @@ pub fn provision_with_progress(
 
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let staging = miners.join(format!(".staging-{nonce}"));
-    fs::create_dir(&staging).context("Could not create a fresh staging directory")?;
+    fs::create_dir(&staging).context(FileOperation("create staging directory", "staging"))?;
     let result = provision_staged(&staging, &destination, progress);
     if result.is_err() {
         let _ = fs::remove_dir_all(&staging);
@@ -300,13 +339,20 @@ pub fn provision_with_progress(
 /// Fixed Rust-owned location, checked before any read, rename or extraction.
 pub fn verify_install_location(root: &Path) -> Result<PathBuf> {
     let mut directory = root.to_path_buf();
-    reject_reparse(&directory)?;
-    for component in ["miners", "xmrig", VERSION] {
-        directory.push(component);
+    // A fresh install has no Ember root yet. Check every existing component,
+    // while allowing absent components to be created by provisioning.
+    for component in [None, Some("miners"), Some("xmrig"), Some(VERSION)] {
+        if let Some(component) = component {
+            directory.push(component);
+        }
         match fs::symlink_metadata(&directory) {
-            Ok(_) => reject_reparse(&directory)?,
+            Ok(_) => reject_reparse(&directory)
+                .context(FileOperation("validate install location", "engine root"))?,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error.into()),
+            Err(error) => {
+                return Err(anyhow::Error::new(error)
+                    .context(FileOperation("inspect install location", "engine root")))
+            }
         }
     }
     Ok(directory)
@@ -324,7 +370,10 @@ fn reject_reparse(path: &Path) -> Result<()> {
 pub fn verify_installed(root: &Path) -> Result<InstalledEngine> {
     verify_installation(root)
         .map(|verified| verified.metadata)
-        .map_err(anyhow::Error::new)
+        .map_err(|issue| {
+            anyhow::Error::new(issue)
+                .context(FileOperation("verify installed engine", "installed engine"))
+        })
 }
 
 pub fn verify_installation(
@@ -376,15 +425,20 @@ fn repair_with(
         ".repair-{}",
         SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
     ));
-    fs::rename(&destination, &quarantine)?;
+    fs::rename(&destination, &quarantine).context(FileOperation(
+        "preserve previous installation",
+        "installed engine",
+    ))?;
     match provision_again(root) {
         Ok(installed) => {
             let _ = fs::remove_dir_all(quarantine);
             Ok(installed)
         }
         Err(error) => {
-            fs::rename(&quarantine, &destination)
-                .context("Could not restore previous installation")?;
+            fs::rename(&quarantine, &destination).context(FileOperation(
+                "restore previous installation",
+                "repair backup",
+            ))?;
             Err(error)
         }
     }
@@ -444,7 +498,12 @@ fn provision_staged(
     extract_archive(&archive, staging).context(FailureBoundary("extraction"))?;
     let installed = write_install_verification_metadata(staging, &actual_digest)
         .context(FailureBoundary("installationMetadata"))?;
-    fs::rename(staging, destination).context(FailureBoundary("filesystem"))?;
+    fs::rename(staging, destination)
+        .context(FileOperation(
+            "promote verified installation",
+            "staging to installed engine",
+        ))
+        .context(FailureBoundary("filesystem"))?;
     Ok(installed)
 }
 
@@ -453,7 +512,10 @@ fn write_install_verification_metadata(
     directory: &Path,
     archive_sha256: &str,
 ) -> Result<InstalledEngine> {
-    let executable_sha256 = hash_file(&directory.join("xmrig.exe"))?;
+    let executable_sha256 = hash_file(&directory.join("xmrig.exe")).context(FileOperation(
+        "hash extracted executable",
+        "staged executable",
+    ))?;
     let installed = InstalledEngine {
         engine: "xmrig".into(),
         version: VERSION.into(),
@@ -468,9 +530,19 @@ fn write_install_verification_metadata(
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(directory.join("ember-verification.json"))?;
-    file.write_all(&metadata)?;
-    file.sync_all()?;
+        .open(directory.join("ember-verification.json"))
+        .context(FileOperation(
+            "create verification record",
+            "staged verification metadata",
+        ))?;
+    file.write_all(&metadata).context(FileOperation(
+        "write verification record",
+        "staged verification metadata",
+    ))?;
+    file.sync_all().context(FileOperation(
+        "flush verification record",
+        "staged verification metadata",
+    ))?;
     drop(file);
     Ok(installed)
 }
@@ -676,21 +748,37 @@ fn extract_archive(archive: &[u8], destination: &Path) -> Result<()> {
         }
         let output = destination.join(&inner);
         if entry.is_dir() {
-            fs::create_dir_all(&output)?;
+            fs::create_dir_all(&output).context(FileOperation(
+                "create archive directory",
+                "staged archive entry",
+            ))?;
             continue;
         }
         if let Some(parent) = output.parent() {
-            fs::create_dir_all(parent)?;
+            fs::create_dir_all(parent).context(FileOperation(
+                "create archive parent",
+                "staged archive entry",
+            ))?;
         }
         let mut out = OpenOptions::new()
             .write(true)
             .create_new(true)
-            .open(&output)?;
-        let copied = std::io::copy(&mut entry, &mut out)?;
+            .open(&output)
+            .context(FileOperation(
+                "create extracted file",
+                "staged archive entry",
+            ))?;
+        let copied = std::io::copy(&mut entry, &mut out).context(FileOperation(
+            "extract file contents",
+            "staged archive entry",
+        ))?;
         if copied != entry.size() {
             bail!("Archive entry size did not match its directory record");
         }
-        out.sync_all()?;
+        out.sync_all().context(FileOperation(
+            "flush extracted file",
+            "staged archive entry",
+        ))?;
         if inner == Path::new("xmrig.exe") {
             executable_seen = true;
         }
@@ -894,6 +982,58 @@ mod tests {
             "network"
         );
         // The injected closure must run even without an existing install, never a real download.
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn fresh_device_missing_ember_root_reaches_provisioning() {
+        let parent = scratch_dir("first-run");
+        let root = parent.join("Ember");
+        // Reproduce the old unconditional root check: Windows ERROR_FILE_NOT_FOUND.
+        let old_error = reject_reparse(&root).unwrap_err();
+        assert_eq!(
+            old_error
+                .downcast_ref::<std::io::Error>()
+                .unwrap()
+                .raw_os_error(),
+            Some(2)
+        );
+        assert_eq!(
+            verify_installation(&root).unwrap_err(),
+            VerificationIssue::NotInstalled
+        );
+        let mut called = false;
+        repair_with(&root, |path| {
+            called = true;
+            install_fixture(path);
+            verify_installed(path)
+        })
+        .unwrap();
+        assert!(called);
+        assert!(verify_installed(&root).is_ok());
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn file_operation_diagnostics_identify_missing_file_without_private_paths() {
+        let root = scratch_dir("diagnostic");
+        let error = write_install_verification_metadata(&root, ARCHIVE_SHA256)
+            .unwrap_err()
+            .context(FailureBoundary("installationMetadata"));
+        let failure = ProvisioningFailure::from_error(&error);
+        assert_eq!(failure.operation, Some("hash extracted executable"));
+        assert_eq!(failure.path_category, Some("staged executable"));
+        assert!(failure.technical.contains("Windows error code: 2"));
+        assert!(!serde_json::to_string(&failure)
+            .unwrap()
+            .contains(root.to_str().unwrap()));
+        // Specific Windows security errors keep their category and operation evidence.
+        let blocked = anyhow::Error::new(std::io::Error::from_raw_os_error(225)).context(
+            FileOperation("create extracted file", "staged archive entry"),
+        );
+        let failure = ProvisioningFailure::from_error(&blocked);
+        assert_eq!(failure.category, "securitySoftware");
+        assert_eq!(failure.operation, Some("create extracted file"));
         fs::remove_dir_all(root).unwrap();
     }
 

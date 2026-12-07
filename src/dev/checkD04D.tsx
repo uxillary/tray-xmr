@@ -11,15 +11,17 @@ export async function checkD04D(host: HTMLElement, fixture: MiningSessionStatus,
   const wait = () => new Promise((resolve) => window.setTimeout(resolve, 65));
   let checks = 0, attempts = 0, writes = 0;
   let copied = "";
+  let clipboardUnavailable = false;
   const clipboardBefore = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { copied = text; } } });
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { if (clipboardUnavailable) throw new Error("clipboard unavailable"); copied = text; } } });
   const check = (ok: unknown, label: string) => { if (!ok) throw new Error(`D04D: ${label}`); checks++; };
   let setup: MiningReadiness = { ...configured, engine: "notInstalled", walletMasked: null, pool: null, profile: null, threads: null, acknowledged: false, ready: false, startAllowed: false, checks: [{ id: "engine", label: "Engine", passed: false }] };
   const session = { ...fixture, state: "notConfigured", processId: null, telemetry: null, startupStage: null, error: null };
   let send: (state: { state: string }) => void = () => {};
   let resolveInstall: () => void = () => {};
   let rejectInstall: (failure: unknown) => void = () => {};
-  const failure = { category: "signature", message: "The release signature could not be verified. Nothing was accepted.", technical: "Detached SHA256SUMS signature verification against the pinned upstream key failed.", retryable: true };
+  let resolveReview: () => void = () => {};
+  const failure = { category: "filesystem", message: "Ember could not access its local engine files.", technical: "Windows error code: 2. Operation: hash extracted executable. Path category: staged executable.", operation: "hash extracted executable", pathCategory: "staged executable", retryable: true };
   const mock = (async (command: string, args: { onProgress: { onmessage: typeof send }; change: { kind: string; value: unknown } }) => {
     if (command === "system_snapshot") return null;
     if (command === "mining_readiness") return setup;
@@ -33,6 +35,7 @@ export async function checkD04D(host: HTMLElement, fixture: MiningSessionStatus,
     if (command === "update_mining_setup") {
       writes++;
       const { kind, value } = args.change;
+      if (kind === "acknowledge") await new Promise<void>((resolve) => { resolveReview = resolve; });
       if (kind === "wallet" && value === "invalid-public-address") throw "Enter a valid public receiving address";
       if (kind === "pool" && (value as { host: string }).host === "invalid host") throw "Enter a pool host or IP";
       if (kind === "wallet") setup = { ...setup, walletMasked: "48…saved" };
@@ -64,6 +67,11 @@ export async function checkD04D(host: HTMLElement, fixture: MiningSessionStatus,
     check(!host.querySelector(".setup-stage-content .setup-stage-actions") && !!host.querySelector(".workspace-setup > footer"), "actions remain outside the scrolling content");
     button("Wallet", ".setup-step-nav button").click(); await wait();
     check(document.activeElement?.id === "step-wallet", "stage navigation focuses the visible heading");
+    check(button("Save wallet &").disabled, "empty wallet cannot be saved");
+    button("Review", ".setup-step-nav button").click(); await wait();
+    check(button("Confirm review").disabled && host.querySelector<HTMLInputElement>(".review-checkbox input")?.disabled, "intentional review navigation never implies incomplete setup is ready");
+    check(host.querySelectorAll('.review-summary > div[data-complete="false"]').length === 4 && !host.querySelector(".review-summary")?.textContent?.includes("Settings validated locally"), "incomplete summary names missing requirements without claiming validation");
+    button("Wallet", ".setup-step-nav button").click(); await wait();
     fill("#wallet-address", "  invalid-public-address  "); await wait();
     check(host.querySelector<HTMLTextAreaElement>("#wallet-address")?.value === "invalid-public-address", "pasted whitespace is trimmed");
     button("Save wallet &").click(); await wait();
@@ -88,10 +96,16 @@ export async function checkD04D(host: HTMLElement, fixture: MiningSessionStatus,
     rejectInstall(failure); await wait();
     check(attempts === 1 && !!button("Retry engine setup") && !host.querySelector(".setup-error-banner") && host.querySelectorAll(".engine-failure[role=alert]").length === 1, "failure has one actionable error and no save banner");
     check(document.activeElement === host.querySelector(".engine-failure"), "installation failure receives focus in the stage viewport");
-    check(host.querySelector(".engine-technical")!.textContent!.includes("signature"), "sanitized technical category available");
+    check(host.querySelector(".engine-technical")!.textContent!.includes("filesystem") && host.querySelector(".engine-technical")!.textContent!.includes("hash extracted executable") && host.querySelector(".engine-technical")!.textContent!.includes("staged executable"), "operation and path category are grouped in technical diagnostics");
+    check(!host.querySelector(".engine-failure")!.textContent!.includes("Windows error code") && button("Continue").disabled && !button("Copy engine diagnostics").closest("details"), "failure is concise, blocks Continue and offers direct diagnostic copy");
     host.querySelector<HTMLDetailsElement>(".engine-technical")!.open = true;
     button("Copy engine diagnostics").click(); await wait();
-    check(copied.includes("signature") && !copied.includes("invalid-public-address") && !copied.includes("draft.pool.example") && host.textContent!.includes("Diagnostic information copied"), "engine copy includes safe evidence and excludes configuration drafts");
+    check(copied.includes("filesystem") && copied.includes("hash extracted executable") && copied.includes("Windows error code: 2") && !copied.includes("invalid-public-address") && !copied.includes("draft.pool.example") && host.textContent!.includes("Diagnostic information copied"), "engine copy includes safe operation evidence and excludes configuration drafts");
+    clipboardUnavailable = true;
+    host.querySelector<HTMLDetailsElement>(".engine-technical")!.open = false;
+    button("Copy engine diagnostics").click(); await wait();
+    check(host.querySelector<HTMLDetailsElement>(".engine-technical")!.open && host.textContent!.includes("Clipboard unavailable"), "copy failure exposes selectable technical evidence");
+    clipboardUnavailable = false;
     check(writes === beforeInstallWrites, "provisioning never saves configuration");
     button("Home", ".primary-nav button").click(); await wait();
     check(!!button("Recover engine setup"), "first-run Home preserves installation recovery route");
@@ -113,6 +127,8 @@ export async function checkD04D(host: HTMLElement, fixture: MiningSessionStatus,
     check(step() === "step-review" && button("Confirm review").disabled, "review requires explicit consent");
     check(!!host.querySelector(".review-contribution .developer-wallet") && !host.querySelector("details .developer-wallet") && host.textContent!.includes("not a guaranteed reward share") && host.textContent!.includes("1% upstream donation"), "material contribution terms stay outside technical disclosures");
     host.querySelector<HTMLInputElement>(".review-checkbox input")!.click(); await wait(); button("Confirm review").click(); await wait();
+    check(button("Confirming review").disabled && !setup.ready && host.querySelector(".workspace-setup")?.getAttribute("aria-busy") === "true", "confirmation remains pending and unavailable until native acknowledgement resolves");
+    resolveReview(); await wait();
     check(setup.ready && !!button("Finish setup"), "review completes existing readiness contract");
     button("Finish setup").click(); await wait(); button("Mining setup", ".primary-nav button").click(); await wait();
     check(step() === "step-review" && !!button("Finish setup"), "configured return does not repeat Engine");
