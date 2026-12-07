@@ -34,13 +34,10 @@ export function SystemOverview({ snapshot }: { snapshot: SystemSnapshot | null }
 
   return (
     <section className="system-awareness" aria-labelledby="system-awareness-title">
-      <div className="system-heading">
-        <h3 id="system-awareness-title">Local observations</h3>
-        <span>Local device information</span>
-      </div>
+      <p className="system-heading" id="system-awareness-title">Current local device observations</p>
       <div className="system-grid">
-        <SystemDetail label="Processor" value={snapshot?.cpu.model ?? "Unavailable"} detail={`${countLabel(snapshot?.cpu.logicalProcessors ?? null)} · ${cpuPercent ?? "Usage unavailable"}`} />
-        <SystemDetail label="Memory" value={usedMemory && totalMemory ? `${usedMemory} / ${totalMemory}` : "Unavailable"} detail={memoryPercent !== null ? `${memoryPercent} in use` : "Usage unavailable"} />
+        <SystemDetail label="Processor" value={snapshot?.cpu.model ?? "Unavailable"} detail={`${countLabel(snapshot?.cpu.logicalProcessors ?? null)} · ${cpuPercent ?? "Usage unavailable"}`} usage={snapshot?.cpu.usagePercent} />
+        <SystemDetail label="Memory" value={usedMemory && totalMemory ? `${usedMemory} / ${totalMemory}` : "Unavailable"} detail={memoryPercent !== null ? `${memoryPercent} in use` : "Usage unavailable"} usage={snapshot?.memory.usagePercent} />
         <SystemDetail label="Power" value={powerLabel(snapshot)} detail={batteryLabel(snapshot)} />
         <SystemDetail label="Activity" value={activityLabel(snapshot)} detail={activityDetail(snapshot, idle)} />
         <SystemDetail label="Device uptime" value={formatDuration(snapshot?.uptimeSeconds ?? null) ?? "Unavailable"} detail="Since Windows started" />
@@ -89,9 +86,9 @@ function activityDetail(snapshot: SystemSnapshot | null, idle: number | null) {
   return "Activity status unavailable";
 }
 
-function SystemDetail({ label, value, detail }: { label: string; value: string; detail: string }) {
+function SystemDetail({ label, value, detail, usage }: { label: string; value: string; detail: string; usage?: number | null }) {
   const icons = { Processor: <CpuIcon />, Memory: <MemoryIcon />, Power: <PlugIcon />, Activity: <CursorIcon />, "Device uptime": <ClockIcon />, Windows: <DesktopIcon /> };
-  return <article className="system-detail"><h3><span aria-hidden="true">{icons[label as keyof typeof icons]}</span>{label}</h3><strong title={value}>{value}</strong><p>{detail}</p></article>;
+  return <article className="system-detail"><h3><span aria-hidden="true">{icons[label as keyof typeof icons]}</span>{label}{typeof usage === "number" && Number.isFinite(usage) && usage >= 0 && usage <= 100 && <meter min={0} max={100} value={usage} aria-label={`${label} utilisation`} />}</h3><strong title={value}>{value}</strong><p>{detail}</p></article>;
 }
 
 export function systemMetric(snapshot: SystemSnapshot | null) {

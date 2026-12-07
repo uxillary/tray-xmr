@@ -21,7 +21,18 @@ const { MiningSetup } = await vite.ssrLoadModule("/src/components/MiningSetup.ts
 const { EngineSetup, provisioningFailure } = await vite.ssrLoadModule("/src/components/EngineSetup.tsx");
 const { SessionDiagnostics } = await vite.ssrLoadModule("/src/components/SessionDiagnostics.tsx");
 const { SessionInsights } = await vite.ssrLoadModule("/src/components/SessionInsights.tsx");
+const { SystemOverview } = await vite.ssrLoadModule("/src/components/SystemOverview.tsx");
 after(() => vite.close());
+
+test("device indicators preserve genuine zero readings and omit unavailable measurements", () => {
+  const snapshot = { cpu: { usagePercent: 0, logicalProcessors: 16, model: "Fixture CPU" }, memory: { usagePercent: 37.5, usedBytes: 3 * 1024 ** 3, totalBytes: 8 * 1024 ** 3 }, activity: { state: "unknown" }, power: { source: "unknown" } };
+  const html = renderToStaticMarkup(createElement(SystemOverview, { snapshot }));
+  assert.match(html, /value="0" aria-label="Processor utilisation"/);
+  assert.match(html, /value="37.5" aria-label="Memory utilisation"/);
+  const unavailable = renderToStaticMarkup(createElement(SystemOverview, { snapshot: null }));
+  assert.doesNotMatch(unavailable, /<meter/);
+  assert.match(unavailable, /Usage unavailable/);
+});
 
 test("provisioning failures expose one actionable category, safe copying and explicit retry", () => {
   for (const category of ["network", "releaseUnavailable", "signature", "integrity", "extraction", "filesystem", "securitySoftware", "installationMetadata", "internal"]) {

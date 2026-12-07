@@ -48,6 +48,7 @@ export async function checkD04C(host: HTMLElement, fixture: MiningSessionStatus,
     root.render(<StrictMode><App invokeCommand={mock} reducedMotion /></StrictMode>);
     await wait(180);
     check(host.textContent!.includes("Welcome to Ember") && button("Set up Ember"), "first-run Home action");
+    check(host.querySelectorAll(".workspace-status").length === 1 && !!host.querySelector(".operation-console .workspace-primary-action") && !host.querySelector(".welcome-next"), "resting Home groups one primary action with its introduction");
     check(!host.querySelector(".performance-plot") && !host.querySelector("#wallet-address"), "no empty analytics or forms on Home");
     button("Set up Ember").click(); await wait();
     check(visibleStep() === "step-wallet", "direct route to incomplete wallet");
@@ -67,8 +68,8 @@ export async function checkD04C(host: HTMLElement, fixture: MiningSessionStatus,
     button("Continue").click(); await wait();
     host.querySelector<HTMLInputElement>(".review-checkbox input")!.click(); await wait();
     button("Confirm review").click(); await wait();
-    check(setup.ready && button("Back to Home"), "review confirmation completes setup");
-    button("Back to Home").click(); await wait();
+    check(setup.ready && button("Finish setup"), "review confirmation completes setup");
+    button("Finish setup").click(); await wait();
     check(button("Start mining") && !button("Start mining").disabled && !host.querySelector("#wallet-address"), "Ready Home has Start and profile without forms");
     const readsBefore = reads, eventsBefore = events;
     for (const label of ["Statistics", "Activity", "Mining setup", "Settings", "Home"]) { nav(label).click(); await wait(); check(nav(label).getAttribute("aria-current") === "page", `${label} active navigation`); }

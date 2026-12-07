@@ -34,6 +34,7 @@ export async function checkD04D(host: HTMLElement, fixture: MiningSessionStatus,
       writes++;
       const { kind, value } = args.change;
       if (kind === "wallet" && value === "invalid-public-address") throw "Enter a valid public receiving address";
+      if (kind === "pool" && (value as { host: string }).host === "invalid host") throw "Enter a pool host or IP";
       if (kind === "wallet") setup = { ...setup, walletMasked: "48…saved" };
       if (kind === "pool") setup = { ...setup, pool: value as MiningReadiness["pool"] };
       if (kind === "profile") setup = { ...setup, profile: value as MiningReadiness["profile"], threads: 4 };
@@ -69,7 +70,12 @@ export async function checkD04D(host: HTMLElement, fixture: MiningSessionStatus,
     check(step() === "step-wallet" && document.activeElement?.id === "wallet-address" && host.querySelector("#wallet-address")?.getAttribute("aria-invalid") === "true", "rejected wallet stays in draft with focused validation");
     button("Settings", ".primary-nav button").click(); await wait(); button("Mining setup", ".primary-nav button").click(); await wait();
     check(host.querySelector<HTMLTextAreaElement>("#wallet-address")?.value === "invalid-public-address", "failed wallet draft survives destinations");
+    const viewport = host.querySelector<HTMLElement>(".setup-stage-content")!;
+    viewport.scrollTop = 420;
+    host.querySelector<HTMLDetailsElement>(".setup-details")!.open = true;
     button("Pool", ".setup-step-nav button").click(); await wait();
+    check(viewport.scrollTop === 0 && document.activeElement?.id === "step-pool", "new stage resets central scrolling and focuses its introduction");
+    check(!host.querySelector<HTMLDetailsElement>(".setup-details")!.open, "technical setup details close on stage navigation");
     fill("#pool-address", "draft.pool.example"); fill("#pool-port", "4444"); await wait();
     button("Engine", ".setup-step-nav button").click(); await wait();
     const beforeInstallWrites = writes;
@@ -99,6 +105,10 @@ export async function checkD04D(host: HTMLElement, fixture: MiningSessionStatus,
     check(step() === "step-wallet" && host.querySelector<HTMLTextAreaElement>("#wallet-address")!.value === "invalid-public-address", "engine completion preserves wallet draft");
     fill("#wallet-address", "public-fixture-address"); await wait(); button("Save wallet &").click(); await wait();
     check(step() === "step-pool" && host.querySelector<HTMLInputElement>("#pool-address")!.value === "draft.pool.example", "wallet save advances and pool draft survives");
+    fill("#pool-address", "invalid host"); await wait(); button("Save pool &").click(); await wait();
+    check(step() === "step-pool" && document.activeElement?.id === "pool-address" && host.querySelector("#pool-address")?.getAttribute("aria-invalid") === "true", "pool validation keeps the draft and focuses the rejected field");
+    check(host.querySelector("#pool-address")?.getAttribute("aria-describedby")?.includes("pool-error") && host.querySelector("#pool-error")?.getAttribute("role") === "alert", "pool error is directly associated with its controls");
+    fill("#pool-address", "draft.pool.example"); await wait();
     button("Save pool &").click(); await wait(); button("Quiet").click(); await wait();
     check(step() === "step-review" && button("Confirm review").disabled, "review requires explicit consent");
     check(!!host.querySelector(".review-contribution .developer-wallet") && !host.querySelector("details .developer-wallet") && host.textContent!.includes("not a guaranteed reward share") && host.textContent!.includes("1% upstream donation"), "material contribution terms stay outside technical disclosures");

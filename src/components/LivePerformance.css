@@ -15,9 +15,9 @@
 
 .performance-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
-.performance-plot text { fill: #acb3a9; font: 13px "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.performance-plot text { fill: #c6c5ca; font: 13px "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
 
-.performance-guide { stroke: #34392f; stroke-dasharray: 3 6; vector-effect: non-scaling-stroke; }
+.performance-guide { stroke: #404146; stroke-dasharray: 3 6; vector-effect: non-scaling-stroke; }
 
 .performance-line { fill: none; stroke: #efb875; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 
@@ -25,10 +25,10 @@
 
 .performance-cursor { stroke: #bca88b; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 
-.performance-selection { fill: #111510; stroke: #ffe2ae; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.performance-selection { fill: #141517; stroke: #ffe2ae; stroke-width: 2; vector-effect: non-scaling-stroke; }
 
-.performance-ranges { display: flex; flex: 0 0 auto; gap: 4px; padding: 3px; background: #1b201b; border-radius: 7px; }
-.performance-ranges button { min-height: 38px; padding: 6px 13px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #aeb6a8; font: inherit; font-size: 13px; cursor: pointer; }
+.performance-ranges { display: flex; flex: 0 0 auto; gap: 4px; padding: 3px; background: #202124; border-radius: 7px; }
+.performance-ranges button { min-height: 38px; padding: 6px 13px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #c6c5ca; font: inherit; font-size: 13px; cursor: pointer; }
 .performance-ranges button[aria-pressed="true"] { background: #3b3024; color: #f3d4a6; border-color: #765d40; }
 .performance-ranges button:focus-visible, .performance-statline input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .performance-statline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 28px; margin-top: 16px; font-size: 12px; color: var(--text-secondary); }
@@ -36,7 +36,7 @@
 .performance-statline strong { color: #ead4b2; font-size: 21px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .performance-statline label { display: flex; align-items: center; gap: 6px; margin-left: auto; cursor: pointer; min-height: 32px; }
 .performance-statline input { accent-color: #ddb477; }
-.performance-mean { stroke: #aab295; stroke-width: 1; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+.performance-mean { stroke: #b6b5be; stroke-width: 1; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
 
 .performance-empty { position: absolute; inset: 12px 12% 35px; display: grid; align-content: center; justify-items: center; gap: 8px; text-align: center; background: radial-gradient(ellipse, #101211 35%, #10121100 75%); }
 

@@ -9,7 +9,7 @@ import { ScalesIcon } from "@phosphor-icons/react/dist/csr/Scales";
 import { EngineSetup, useEngineProvisioning } from "./EngineSetup";
 import type { Section } from "../navigation";
 import type { HashrateHistory } from "../hashrateHistory.mjs";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { MiningSessionTelemetry } from "./MiningTelemetry";
 import { SessionDiagnostics } from "./SessionDiagnostics";
@@ -103,14 +103,6 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
   }
 
   useEffect(() => {
-    if (section === "setup") {
-      const heading = setupElement.current?.querySelector<HTMLElement>(".setup-step:not([hidden]) h2");
-      heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView({ block: "nearest" });
-    }
-  }, [section, selectedStep, setup?.walletMasked, setup?.pool, setup?.profile, setup?.acknowledged]);
-
-  useEffect(() => {
     if (section !== "setup" || !error) return;
     const target = setupElement.current?.querySelector<HTMLElement>(error === "wallet" ? "#wallet-address" : error === "pool" ? "#pool-address" : ".setup-error-banner");
     target?.focus({ preventScroll: true });
@@ -179,11 +171,10 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
       startDisabled={!setup?.startAllowed || working || starting || stopping || diagnosticRunning} starting={starting} />
     {section !== "setup" && error && !["wallet", "pool", "review", "storage", "setup"].includes(error) && <p className="field-error" role="alert">{error}</p>}
     {session?.error && !home && !statistics && <p className="workspace-session-error" role="alert">{sessionStatusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
-    {home && setup && !setup.ready && <div className="welcome-next"><span>01 / Engine</span><span>02 / Wallet</span><span>03 / Pool</span><span>04 / Power</span><span>05 / Review</span></div>}
     {home && setup?.ready && <div className="home-configuration"><span><strong>{capitalize(setup.profile ?? "quiet")}</strong> · {setup.threads} CPU threads · {setup.pool?.host}</span><button className="text-action" onClick={() => navigate("setup")}>Review setup →</button></div>}
     {(livingCoreState({ session, statusUnavailable: sessionStatusUnavailable }).lifecycle === "unavailable") && <section className="workspace-recovery" role="status"><p>Session status {sessionStatusUnavailable ? "unavailable" : "not yet confirmed"}. Check before starting.</p><button className="setup-engine-button secondary" onClick={() => void refreshSession()}>Check session status</button></section>}
     {home && !setup && <section className="setup-panel"><h2>Checking your setup</h2><button className="setup-engine-button secondary" onClick={refresh}>Check setup again</button></section>}
-    {home && setup && (setup.storageError || setup.engineIssue && provisioning.progress?.state !== "error") && <p className="setup-problem" role={setup.storageError || setup.engine !== "notInstalled" ? "alert" : "status"}>{setup.storageError ?? setup.engineIssue} <button className="text-action" onClick={() => navigate("setup")}>Open Mining setup →</button></p>}
+    {home && setup && (setup.storageError || setup.engineIssue && setup.engine !== "notInstalled" && provisioning.progress?.state !== "error") && <p className="setup-problem" role="alert">{setup.storageError ?? setup.engineIssue} <button className="text-action" onClick={() => navigate("setup")}>Open Mining setup →</button></p>}
     {home && provisioning.progress?.state === "error" && <p className="setup-problem" role="alert">{provisioning.progress.detail?.message}<button className="text-action" onClick={() => { setSelectedStep("engine"); navigate("setup"); }}>Recover engine setup →</button></p>}
     {(home || section === "activity") && (session?.state === "starting" || session?.error || diagnosticsMode) && session && <SessionDiagnostics session={session} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} />}
     {home && diagnosticRunning && <p className="workspace-recovery">Finish or stop the XMRig integration test in Settings before mining.</p>}
@@ -221,55 +212,54 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
 
     {diagnosticRunning && <p className="ready-note">Finish or stop the XMRig integration test before mining.</p>}
     {session?.state === "error" && <><SessionDiagnostics session={session} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} /></>}
-    {setup.ready && <section className="setup-complete"><CheckCircleIcon aria-hidden="true" /><div><h2>Ember is ready</h2><p>Your choices are saved. Start mining from Home whenever you’re ready.</p></div><button className="setup-engine-button" onClick={() => navigate("home")}>Back to Home →</button></section>}
     <div className="workspace-setup">
-      <nav className="setup-step-nav" aria-label="Setup steps">{steps.map((step, index) => <button key={step} type="button" aria-current={visibleStep === step ? "step" : undefined} aria-pressed={visibleStep === step} disabled={working} onClick={() => { setSelectedStep(step); setError(null); }}><span aria-hidden="true">{stepComplete[step] ? <CheckCircleIcon /> : stepIcons[step]}</span><span className="step-index">{index + 1}.</span> {capitalize(step)}<small>{visibleStep === step ? "Current" : stepComplete[step] ? "Complete" : ""}</small></button>)}</nav>
-    <div className="setup-stage-content">
+      <nav className="setup-step-nav" aria-label="Setup steps">{steps.map((step, index) => <button key={step} type="button" aria-label={`${index + 1}. ${capitalize(step)}${stepComplete[step] ? " · Complete" : ""}`} aria-current={visibleStep === step ? "step" : undefined} aria-pressed={visibleStep === step} disabled={working} onClick={() => { setSelectedStep(step); setError(null); }}><span aria-hidden="true">{stepComplete[step] ? <CheckCircleIcon /> : stepIcons[step]}</span>{capitalize(step)}</button>)}</nav>
+    <SetupViewport stage={visibleStep}>
     <section className={`setup-step setup-step--${stepStatus("engine")}`} aria-labelledby="step-engine" hidden={visibleStep !== "engine"}>
-      <StepHeading number="1" title="Engine" id="step-engine" status={stepStatus("engine")} />
+      <StepHeading title="Prepare your mining engine" id="step-engine" />
       <EngineSetup setup={setup} provisioning={{ ...provisioning, install: installEngine }} blocked={busy || diagnosticRunning} />
     </section>
     <section className={`setup-step setup-step--${stepStatus("wallet")}${stepComplete.wallet ? " setup-step--saved" : ""}`} aria-labelledby="step-wallet" hidden={visibleStep !== "wallet"}>
-      <StepHeading number="2" title="Wallet" id="step-wallet" status={stepStatus("wallet")} />
+      <StepHeading title="Your receiving address" id="step-wallet" />
       {showWalletForm ? <div className="step-body">
         <p className="step-description">Where should your mining rewards be sent?</p>
         <form id="wallet-form" onSubmit={(event) => { event.preventDefault(); void update("wallet", address.trim()); }}>
           <label className="setup-label" htmlFor="wallet-address">Public Monero address</label>
           <textarea id="wallet-address" className="setup-input wallet-input" rows={3} value={address} onChange={(event) => setAddress(event.target.value.trim())} maxLength={106} autoComplete="off" autoCapitalize="none" spellCheck={false} required aria-invalid={error === "wallet"} aria-describedby={`wallet-help${error === "wallet" ? " wallet-error" : ""}`} />
-          <p id="wallet-help" className="field-help">Open your Monero wallet and choose Receive, then copy the public address. Never enter a recovery phrase, private key or wallet password.</p>
           {error === "wallet" && <p id="wallet-error" className="field-error" role="alert">Enter a valid Monero receiving address.</p>}
+          <p id="wallet-help" className="field-help">Open your Monero wallet and choose Receive, then copy the public address. Never enter a recovery phrase, private key or wallet password.</p>
           {editingWallet && <button className="text-action" type="button" disabled={working} onClick={() => { setAddress(""); setEditingWallet(false); setError(null); }}>Cancel change</button>}
         </form>
       </div> : <div className="step-body step-summary"><div><strong>Wallet configured</strong><span>{setup.walletMasked}</span></div><button className="text-action" disabled={busy} onClick={() => { setEditingWallet(true); setError(null); }}>Change</button><button className="text-action remove-action" disabled={busy} onClick={() => update("wallet", null)}>Remove</button></div>}
     </section>
 
     <section className={`setup-step setup-step--${stepStatus("pool")}${stepComplete.pool ? " setup-step--saved" : ""}`} aria-labelledby="step-pool" hidden={visibleStep !== "pool"}>
-      <StepHeading number="3" title="Pool" id="step-pool" status={stepStatus("pool")} />
+      <StepHeading title="Your pool connection" id="step-pool" />
       <div className="step-body">
         <p className="step-description">The pool is where your computer would connect to mine. Ember won’t connect during setup.</p>
         {setup.pool && !editingPool ? <div className="step-summary pool-summary"><div><strong>{setup.pool.host}:{setup.pool.port}</strong><span>{setup.pool.tls ? "Secure connection · TLS" : "Unencrypted connection"}{setup.pool.worker ? ` · Worker ${setup.pool.worker}` : ""}</span></div><button className="text-action" disabled={working} onClick={() => { setHost(setup.pool!.host); setPort(String(setup.pool!.port)); setTls(setup.pool!.tls); setWorker(setup.pool!.worker ?? ""); setEditingPool(true); setError(null); }}>Edit</button><button className="text-action remove-action" disabled={working} onClick={() => update("pool", null)}>Remove</button></div> : showPoolForm && <form id="pool-form" onSubmit={(event) => { event.preventDefault(); void update("pool", { host, port: Number(port), tls, worker: worker || null }); }}>
           <label className="setup-label" htmlFor="pool-address">Pool address</label>
-          <input id="pool-address" className="setup-input" value={host} onChange={(event) => setHost(event.target.value)} maxLength={253} placeholder="pool.example.com" autoComplete="off" required aria-describedby="pool-address-error" />
-          <p className="field-help" id="pool-address-error">Use the host and port published by your chosen pool. Example host: pool.example.com (illustration only). Use the pool’s TLS port when TLS is enabled; saving does not test connectivity.</p>
-          <div className="pool-fields"><label className="setup-label" htmlFor="pool-port">Port<input id="pool-port" className="setup-input" type="number" min={1} max={65535} value={port} onChange={(event) => setPort(event.target.value)} required aria-describedby="pool-address-error" /></label>
+          <input id="pool-address" className="setup-input" value={host} onChange={(event) => setHost(event.target.value)} maxLength={253} placeholder="pool.example.com" autoComplete="off" required aria-invalid={error === "pool"} aria-describedby={`pool-help${error === "pool" ? " pool-error" : ""}`} />
+          {error === "pool" && <p id="pool-error" className="field-error" role="alert">Check the pool address, port and optional worker name.</p>}
+          <p className="field-help" id="pool-help">Use your pool’s published host and port. Example: pool.example.com (illustration only). With TLS, use its TLS port. Saving does not test connectivity.</p>
+          <div className="pool-fields"><label className="setup-label" htmlFor="pool-port">Port<input id="pool-port" className="setup-input" type="number" min={1} max={65535} value={port} onChange={(event) => setPort(event.target.value)} required aria-invalid={error === "pool"} aria-describedby={`pool-help${error === "pool" ? " pool-error" : ""}`} /></label>
             <label className="setup-label worker-label" htmlFor="pool-worker">Worker name <span>Optional</span><input id="pool-worker" className="setup-input" value={worker} onChange={(event) => setWorker(event.target.value)} maxLength={64} autoComplete="off" /></label></div>
           <label className="tls-option"><input type="checkbox" checked={tls} onChange={(event) => setTls(event.target.checked)} /><span><strong>Secure connection (TLS)</strong><small>Encrypts the connection to your pool when supported.</small></span></label>
-          {error === "pool" && <p className="field-error" role="alert">Check the pool address, port and optional worker name.</p>}
           {editingPool && <button type="button" className="text-action" disabled={working} onClick={() => { setEditingPool(false); setError(null); }}>Cancel change</button>}
         </form>}
       </div>
     </section>
 
     <section className={`setup-step setup-step--${stepStatus("power")}${stepComplete.power ? " setup-step--saved" : ""}`} aria-labelledby="step-power" hidden={visibleStep !== "power"}>
-      <StepHeading number="4" title="Power" id="step-power" status={stepStatus("power")} />
+      <StepHeading title="Choose your CPU allocation" id="step-power" />
       <div className="step-body">{setup.profile && setup.threads !== null && !editingPower ? <div className="step-summary"><div><strong>{capitalize(setup.profile)} · {setup.threads} of {setup.logicalProcessors} threads configured</strong><span>Actual CPU use and performance vary.</span></div><button className="text-action" disabled={busy} onClick={() => setEditingPower(true)}>Edit</button></div> : <><p className="step-description">Choose how many of your {setup.logicalProcessors} CPU threads Ember may use while mining.</p>
         <div className="profile-options">{setup.profileOptions.map(({ profile, threads }) => <button key={profile} className={`profile-option${setup.profile === profile ? " selected" : ""}`} aria-pressed={setup.profile === profile} disabled={working || threads === null} onClick={() => update("profile", profile)}><span className="profile-title">{profile === "quiet" ? <LeafIcon aria-hidden="true" /> : profile === "balanced" ? <ScalesIcon aria-hidden="true" /> : <LightningIcon aria-hidden="true" />}<strong>{profile[0].toUpperCase() + profile.slice(1)}</strong>{setup.profile === profile && <CheckCircleIcon aria-label="Selected" />}</span><span>{profileDescription(profile)}</span><span className="profile-allocation" aria-hidden="true"><i style={{ width: `${threads === null ? 0 : threads / setup.logicalProcessors * 100}%` }} /></span><small>{threads === null ? "Unavailable" : `${threads} of ${setup.logicalProcessors} CPU threads`}</small></button>)}</div>
         <p className="field-help">These settings choose mining threads, not a measured CPU utilisation target. Actual CPU use and performance vary. Choose a profile to save it and continue.</p></>}</div>
     </section>
 
     <section className={`setup-step review-step setup-step--${stepStatus("review")}`} aria-labelledby="step-review" hidden={visibleStep !== "review"}>
-      <StepHeading number="5" title="Review" id="step-review" status={stepStatus("review")} />
-      <div className="step-body"><p className="step-description">A few things to know before mining.</p>
+      <StepHeading title={setup.ready ? "Your setup is ready" : "Review & consent"} id="step-review" />
+      <div className="step-body">{setup.ready && <p className="setup-ready-message" role="status"><CheckCircleIcon aria-hidden="true" />Choices saved. Finish setup to return Home; mining starts only when you choose Start.</p>}
         <dl className="review-summary">
           <div><dt><ShieldCheckIcon aria-hidden="true" />Engine readiness</dt><dd>XMRig {setup.engineVersion} · {engineCopy[setup.engine]}</dd></div>
           <div><dt><WalletIcon aria-hidden="true" />Wallet</dt><dd>{setup.walletMasked ?? "Wallet not set"}</dd></div>
@@ -277,10 +267,10 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
           <div><dt><LightningIcon aria-hidden="true" />Power profile</dt><dd>{setup.profile ? `${capitalize(setup.profile)} · ${setup.threads} of ${setup.logicalProcessors} CPU threads` : "Power not set"}<small>Configured allocation; actual CPU utilisation varies.</small></dd></div>
         </dl>
         <section className="review-contribution" aria-labelledby="contribution-title"><h3 id="contribution-title">Contribution & upstream donation</h3>
-          <p>Ember’s 5% developer fee uses active mining time: 19 minutes for your wallet, then 1 minute for this build’s fixed developer wallet.</p>
+          <p>Ember’s 5% developer fee: 19 active mining minutes for your wallet, then 1 for this build’s fixed developer wallet.</p>
           <div className="contribution-time" role="img" aria-label="19 of every 20 active mining minutes use your wallet; 1 uses the developer wallet.">{Array.from({ length: 20 }, (_, i) => <span key={i} className={i === 19 ? "developer-minute" : ""} />)}</div>
           <div className="contribution-key"><span>19 / Your wallet</span><span>1 / Developer wallet</span></div>
-          <p>Time accounting carries across starts until Ember closes; it is not saved as lifetime history. Switching restarts XMRig, so reconnects reduce productive time. This is mining time, not a guaranteed reward share; pool variance means the reward share may differ from 5%.</p>
+          <p>This is mining time, not a guaranteed reward share: pool variance and reconnects can change your actual share. Switching restarts XMRig and reduces productive time. Accounting carries across starts until Ember closes, without lifetime history.</p>
           <p className="developer-wallet"><strong>Developer wallet</strong><code>{setup.developerWallet}</code></p>
           <p>XMRig has a separate 1% upstream donation. Ember verifies the official pinned release before using it.</p>
         </section>
@@ -298,7 +288,7 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
       <ul className="readiness-checks">{setup.checks.map((check) => <li key={check.id}><span className={check.passed ? "check-pass" : "check-pending"}>{check.passed ? "Complete" : "Needs attention"}</span>{detailLabel(check)}</li>)}</ul>
       <p className="field-help">Pool settings are saved locally. Ember has not connected to the pool.</p>
     </div></details>
-    </div>
+    </SetupViewport>
     <footer className="setup-stage-actions" aria-label="Setup actions"><button className="setup-engine-button secondary" disabled={working || visibleStep === "engine"} onClick={() => { setSelectedStep(steps[Math.max(0, steps.indexOf(visibleStep) - 1)]); setError(null); }}>Previous</button><span>Step {steps.indexOf(visibleStep) + 1} of 5</span>
       {visibleStep === "wallet" && showWalletForm ? <button className="setup-engine-button" form="wallet-form" type="submit" disabled={working}>Save wallet & continue →</button>
       : visibleStep === "pool" && showPoolForm ? <button className="setup-engine-button" form="pool-form" type="submit" disabled={working}>Save pool & continue →</button>
@@ -312,9 +302,29 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
 const steps = ["engine", "wallet", "pool", "power", "review"] as const;
 const stepIcons = { engine: <ShieldCheckIcon />, wallet: <WalletIcon />, pool: <PlugsConnectedIcon />, power: <LightningIcon />, review: <CheckCircleIcon /> };
 
-function StepHeading({ number, title, id, status }: { number: string; title: string; id: string; status: "complete" | "current" | "upcoming" }) {
-  const statusLabel = status === "complete" ? "Complete" : status === "current" ? "Current" : "Up next";
-  return <div className="setup-step-heading"><span aria-hidden="true">{stepIcons[steps[Number(number) - 1]]}</span><h2 id={id} tabIndex={-1}>{title}</h2><span className="setup-step-state">{statusLabel}</span></div>;
+function StepHeading({ title, id }: { title: string; id: string }) {
+  return <div className="setup-step-heading"><h2 id={id} tabIndex={-1}>{title}</h2></div>;
+}
+
+function SetupViewport({ stage, children }: { stage: typeof steps[number]; children: ReactNode }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const previousStage = useRef(stage);
+  useLayoutEffect(() => {
+    const content = viewport.current;
+    if (!content) return;
+    // Each stage starts at its introduction; draft inputs stay in the parent.
+    content.scrollTop = 0;
+    content.querySelectorAll<HTMLDetailsElement>("details").forEach((details) => { details.open = false; });
+    // Destination entry belongs to App's page-heading focus; stage changes
+    // belong to this viewport, including under React StrictMode remount checks.
+    if (previousStage.current !== stage) {
+      const heading = content.querySelector<HTMLElement>(".setup-step:not([hidden]) h2");
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "nearest" });
+    }
+    previousStage.current = stage;
+  }, [stage]);
+  return <div className="setup-stage-content" ref={viewport}>{children}</div>;
 }
 
 function classifyError(kind: string, failure: unknown) {

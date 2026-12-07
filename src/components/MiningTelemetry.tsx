@@ -58,22 +58,23 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
   const hasObservations = performanceHistory.samples.length > 0;
   const firstRun = homeOnly && setup !== null && !setup.ready && !onStop && !session?.error && ["notConfigured", "ready", "stopped"].includes(core.lifecycle);
 
-  return (
-    <>
-      {(!controlsOnly && !statisticsOnly || onStop) && <header className="workspace-status">
-        <div className="operation-identity" role="status"><h2>{firstRun ? "Welcome to Ember" : core.label}</h2><p className="operation-status-copy">{firstRun ? "Set up your public address, pool and power profile to begin." : resting ? core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "Your workshop is ready." : "Let’s get your workshop ready." : statusUnavailable ? "Check the connection. Stop remains available." : core.lifecycle === "mining" ? core.activeWork ? "A little work, happening right here." : "Waiting for confirmed work." : core.lifecycle === "starting" ? "Waking up the workshop." : core.lifecycle === "stopping" ? "Bringing things to a safe stop." : core.qualifier ?? "Check session details below."}</p></div>
+  const statusHeader = <header className="workspace-status">
+        <div className="operation-identity" role="status"><h2>{firstRun ? "Welcome to Ember" : homeOnly && resting ? core.lifecycle === "ready" ? "Ready to begin" : core.lifecycle === "stopped" ? "Session stopped" : core.label : core.label}</h2><p className="operation-status-copy">{firstRun ? "Prepare your verified engine, public receiving address, pool and CPU allocation. Mining starts only when you choose Start." : resting ? core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "Your workshop is ready. Start when it suits you." : "Let’s get your workshop ready." : statusUnavailable ? "Check the connection. Stop remains available." : core.lifecycle === "mining" ? core.activeWork ? "A little work, happening right here." : "Waiting for confirmed work." : core.lifecycle === "starting" ? "Waking up the workshop." : core.lifecycle === "stopping" ? "Bringing things to a safe stop." : core.qualifier ?? "Check session details below."}</p></div>
         <div className="workspace-primary-action">
           {onStop && <button className="setup-engine-button stop-mining-button" type="button" disabled={stopping || session?.state === "stopping"} onClick={onStop}>{stopping || session?.state === "stopping" ? "Stopping…" : "Stop mining"}</button>}
           {onStart && <button className="setup-engine-button start-mining-button" type="button" disabled={startDisabled} onClick={onStart}>{startPending ? "Starting…" : homeOnly && core.lifecycle === "stopped" ? "Start again" : "Start mining"}</button>}
           {!onStop && !onStart && onSetup && homeOnly && !setup?.ready && <button className="setup-engine-button start-mining-button" onClick={onSetup}>Set up Ember →</button>}
         </div>
-      </header>}
+      </header>;
+  return (
+    <>
+      {(!controlsOnly && !statisticsOnly || onStop) && !(homeOnly && resting) && statusHeader}
       {!controlsOnly && session?.error && <p className="workspace-session-error" role="alert">{statusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
     {!controlsOnly && <div className={`mining-operation mining-operation--living mining-operation--${core.lifecycle}${firstRun ? " is-welcome" : ""}${statisticsOnly ? " is-statistics" : ""}`}>
       {!statisticsOnly && <section className="operation-main" aria-label="Mining session status">
         <div className="operation-world"><LivingCore view={core} reducedMotion={reducedMotion} inspectFrame={inspectFrame} intensity={motion} /><span className="core-caption">SQUISH’S WORKSHOP <span aria-hidden="true"> / </span><span>{core.activeWork ? "TENDING THE CORE" : core.lifecycle === "starting" ? "GETTING READY" : core.lifecycle === "stopping" ? "HEADING HOME" : "AT REST"}</span></span></div>
         <div className="operation-console">
-          {resting ? <div className="operation-resting">
+          {resting ? homeOnly ? <div className="operation-resting">{statusHeader}{historicalRate !== null && <span className="operation-last-rate">Last reported: {historicalRate} · no live hashrate</span>}</div> : <div className="operation-resting">
             <span className="operation-kicker">{core.lifecycle === "stopped" ? "AT REST" : "YOUR WORKSPACE"}</span>
             <strong>{core.lifecycle === "stopped" ? "Session stopped" : core.lifecycle === "ready" ? "Ready to begin" : "Your workshop starts here"}</strong>
             <p>{core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "Your setup is ready. Start when it suits you." : "A small workspace for mining Monero, with you in control."}</p>
