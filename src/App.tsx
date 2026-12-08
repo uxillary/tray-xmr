@@ -31,6 +31,7 @@ import "./D04F.css";
 import "./D04H.css";
 import "./D04I.css";
 import "./D04J.css";
+import "./T02.css";
 
 type TestMark = "notRun" | "running" | "passed" | "failed" | "cancelled";
 type SettingsView = "general" | "appearance" | "device" | "diagnostics" | "about";
@@ -261,7 +262,7 @@ function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invok
         <div className="page-content">
           <header className={`page-heading${section === "home" ? " page-heading--home" : ""}`}><span className="page-kicker" aria-hidden="true">EMBER / {String(sections.findIndex((item) => item.id === section) + 1).padStart(2, "0")}</span><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1></div></header>
 
-          <MiningSetup workshopVisible={preferences.workshopVisible} setupStatus={setupStatus} toolbarHost={toolbarHost} history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
+          <MiningSetup device={systemSnapshot} workshopVisible={preferences.workshopVisible} setupStatus={setupStatus} toolbarHost={toolbarHost} history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
           {section === "settings" && <SettingsPage preferences={preferences} updatePreferences={updatePreferences} preferencesError={preferencesError} invokeCommand={invokeCommand} setupStatus={setupStatus} view={settingsView} setView={setSettingsView} systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={copyIntegrationReport} />}
         </div>
       </main>
