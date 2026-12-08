@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { createElement } from "react";
+import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
@@ -27,11 +28,11 @@ after(() => vite.close());
 test("device indicators preserve genuine zero readings and omit unavailable measurements", () => {
   const snapshot = { cpu: { usagePercent: 0, logicalProcessors: 16, model: "Fixture CPU" }, memory: { usagePercent: 37.5, usedBytes: 3 * 1024 ** 3, totalBytes: 8 * 1024 ** 3 }, activity: { state: "unknown" }, power: { source: "unknown" } };
   const html = renderToStaticMarkup(createElement(SystemOverview, { snapshot }));
-  assert.match(html, /value="0" aria-label="Processor utilisation"/);
-  assert.match(html, /value="37.5" aria-label="Memory utilisation"/);
+  assert.match(html, /role="meter" aria-label="Processor utilisation"[^>]*aria-valuenow="0"/);
+  assert.match(html, /role="meter" aria-label="Memory utilisation"[^>]*aria-valuenow="37.5"/);
   const unavailable = renderToStaticMarkup(createElement(SystemOverview, { snapshot: null }));
-  assert.doesNotMatch(unavailable, /<meter/);
-  assert.match(unavailable, /Usage unavailable/);
+  assert.doesNotMatch(unavailable, /role="meter"/);
+  assert.equal(new JSDOM(unavailable).window.document.querySelectorAll(".segmented-meter.is-unavailable").length, 2);
 });
 
 test("provisioning failures expose one actionable category, safe copying and explicit retry", () => {
@@ -77,7 +78,7 @@ function renderSession(overrides = {}, props = {}) {
 
 test("mining composition keeps status, pool, configured threads, work and details accessible", () => {
   const html = renderSession();
-  assert.match(html, /<h2>Mining<\/h2>/);
+  assert.equal(new JSDOM(html).window.document.querySelector(".workspace-status h2").textContent, "Mining");
   assert.match(html, /Current hashrate<\/span><strong><span>873<\/span><small>H\/s<\/small>/);
   assert.match(html, /This PC to pool\. Pool status: Connected/);
   assert.match(html, /Quiet, 4 of 16 CPU threads configured/);
@@ -95,7 +96,7 @@ test("mining composition keeps status, pool, configured threads, work and detail
 
 test("starting reserves metrics, while stale and disconnected values remain truthful", () => {
   const starting = renderSession({ state: "starting", processId: 42, sessionDurationSeconds: null, telemetryFreshness: "unavailable", telemetry: null, startupStage: "waitingForMiner" });
-  assert.match(starting, /<h2>Starting<\/h2>/);
+  assert.equal(new JSDOM(starting).window.document.querySelector(".workspace-status h2").textContent, "Starting");
   assert.match(starting, /Last reported hashrate<\/span><strong>—/);
   assert.match(starting, /Pool status: —/);
   assert.match(starting, /Accepted<\/span><strong>—/);
@@ -112,7 +113,7 @@ test("starting reserves metrics, while stale and disconnected values remain trut
 
 test("failed polling overrides cached Mining while preserving Stop and last-known measurements", () => {
   const html = renderSession({}, { statusUnavailable: true });
-  assert.match(html, /<h2>Status unavailable<\/h2>/);
+  assert.equal(new JSDOM(html).window.document.querySelector(".workspace-status h2").textContent, "Status unavailable");
   assert.match(html, /data-pose="unavailable"/);
   assert.match(html, /Status unavailable · last reported readings/);
   assert.match(html, /Last reported · 10-second average/);
@@ -143,7 +144,7 @@ test("unavailable and missing-rate telemetry suppress tending without inventing 
     if (overrides.telemetry === null) assert.doesNotMatch(html, />Live telemetry</);
   }
   const unknown = renderSession({ state: "futureState" });
-  assert.match(unknown, /<h2>Status unavailable<\/h2>/);
+  assert.equal(new JSDOM(unknown).window.document.querySelector(".workspace-status h2").textContent, "Status unavailable");
   assert.match(unknown, /Status unavailable · last reported readings/);
   assert.doesNotMatch(unknown, /No active session|data-active-work="true"/);
 });
@@ -153,7 +154,7 @@ test("ready setup places Start before editable setup details; active session exp
   const ready = renderToStaticMarkup(createElement(MiningSetup, { ...callbacks, setup, session: { state: "ready", startupStage: null, processId: null }, sessionStatusUnavailable: false, diagnosticsMode: false, diagnosticRunning: false, copyDiagnostics() {} }));
   assert.match(ready, /Start mining/);
   assert.doesNotMatch(ready, /aria-labelledby="step-wallet"/);
-  assert.match(ready, /Review setup/);
+  assert.match(ready, /Operational journal/);
 
   const active = renderToStaticMarkup(createElement(MiningSetup, { ...callbacks, setup, session: { state: "mining", startupStage: null, processId: 42, sessionDurationSeconds: 1, telemetryFreshness: "fresh", telemetry: null, error: null, contribution: { active: false } }, sessionStatusUnavailable: false, diagnosticsMode: false, diagnosticRunning: false, copyDiagnostics() {} }));
   assert.match(active, /Stop mining/);
@@ -177,7 +178,7 @@ test("terminal scenes preserve setup recovery and unavailable status retains its
   const html = renderToStaticMarkup(createElement(MiningSetup, { ...props, session: stopped, sessionStatusUnavailable: false }));
   assert.match(html, /data-pose="stopped"/);
   assert.match(html, /Start again/);
-  assert.match(html, /Review setup/);
+  assert.match(html, /Operational journal/);
   assert.doesNotMatch(html, /aria-labelledby="step-wallet"/);
   assert.doesNotMatch(html, /Stop mining/);
   const failed = renderToStaticMarkup(createElement(MiningSetup, { ...props, session: null, sessionStatusUnavailable: true }));
@@ -229,7 +230,8 @@ test("First-run Home leads with setup and a workshop, with no forms or empty ana
     assert.equal((html.match(/class="living-core /g) ?? []).length, 1);
     assert.match(html, /Set up Ember/);
     assert.doesNotMatch(html, /aria-label="Setup steps"|performance-ranges|performance-plot|wallet-address/);
-    assert.match(html, /class="home-journal" hidden/);
+    assert.match(html, /class="home-journal"/);
+    assert.match(html, /Operational journal/);
     assert.doesNotMatch(html, /class="ember-stream-row /);
   }
 });
@@ -255,7 +257,7 @@ test("Activity renders supplied bounded events in backend order with severity an
   assert.match(html, /this app run only/);
   assert.doesNotMatch(html, /Technical detail|emberLifecycle|configuredThreads/);
   const quiet = renderToStaticMarkup(createElement(EmberStream, { events: [] }));
-  assert.doesNotMatch(quiet, /<li/);
+  assert.equal(new JSDOM(quiet).window.document.querySelectorAll("li").length, 0);
   const failed = renderToStaticMarkup(createElement(EmberStream, { events: events.slice(-2), unavailable: true }));
   assert.match(failed, /Last received events retained/);
   assert.equal((failed.match(/class="ember-stream-row /g) ?? []).length, 2);
@@ -419,6 +421,9 @@ test("Statistics has a deliberate empty state, then expanded genuine analytics",
   assert.match(populated, /Technical context &amp; contribution/);
   assert.match(populated, /not a complete session report/);
   assert.doesNotMatch(populated, /class="living-core|statistics-empty/);
+  const historical = renderSession({ state: "stopped", telemetry: null }, { statisticsOnly: true, history, onStop: undefined });
+  assert.match(historical, /performance-plot/);
+  assert.match(historical, /Recent session · historical/);
 });
 
 test("Home keeps consent-gated Start disabled and routes incomplete setup without duplicating controls", () => {

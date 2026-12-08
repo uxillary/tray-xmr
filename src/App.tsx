@@ -14,7 +14,7 @@ import { MiningSetup, type MiningReadiness, type MiningSessionStatus } from "./c
 import type { EmberEvent } from "./emberStream.mjs";
 import { SystemOverview } from "./components/SystemOverview";
 import type { SystemSnapshot } from "./types/system";
-import { livingCoreState } from "./livingCoreState.mjs";
+import { configurationPresentation } from "./operationalWorkspace.mjs";
 import "./App.css";
 
 import { workspaceDestination, type Section } from "./navigation";
@@ -24,6 +24,7 @@ import "./D04C.css";
 import "./D04D.css";
 import "./D04F.css";
 import "./D04H.css";
+import "./D04I.css";
 
 type TestMark = "notRun" | "running" | "passed" | "failed" | "cancelled";
 type SettingsView = "device" | "diagnostics" | "about";
@@ -62,6 +63,7 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   const [integrationTest, setIntegrationTest] = useState<IntegrationTestStatus | null>(null);
   const [integrationTestError, setIntegrationTestError] = useState<string | null>(null);
   const [settingsView, setSettingsView] = useState<SettingsView>("device");
+  const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
 
   function navigate(next: Section) {
     window.history.pushState(null, "", `#/${next}`);
@@ -241,20 +243,24 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
       </aside>
 
       <a className="skip-link" href="#page-title" onClick={(event) => { event.preventDefault(); document.getElementById("page-title")?.focus(); }}>Skip to content</a>
+      <div className="workspace-shell">
+      <div className="mining-toolbar-host" ref={setToolbarHost} />
       <main className={`workspace workspace--${section}`}>
         <div className="page-content">
-          <header className={`page-heading${section === "home" ? " page-heading--home" : ""}`}><span className="page-kicker" aria-hidden="true">EMBER / {String(sections.findIndex((item) => item.id === section) + 1).padStart(2, "0")}</span><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1>{section !== "home" && section !== "setup" && <span className={`page-status page-status--${sessionStatusUnavailable ? "unavailable" : session?.state ?? "unavailable"}`} role="status">{livingCoreState({ session, readiness: setup, statusUnavailable: sessionStatusUnavailable }).label}</span>}</div>{section !== "home" && <p>{({ statistics: "Observed performance. This app run only.", activity: "The moments behind your session.", setup: "Make room for a little work.", settings: "Your app. Your device." })[section]}</p>}</header>
+          <header className={`page-heading${section === "home" ? " page-heading--home" : ""}`}><span className="page-kicker" aria-hidden="true">EMBER / {String(sections.findIndex((item) => item.id === section) + 1).padStart(2, "0")}</span><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1></div></header>
 
-          <MiningSetup history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
+          <MiningSetup toolbarHost={toolbarHost} history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
           {section === "settings" && <SettingsPage view={settingsView} setView={setSettingsView} systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={copyIntegrationReport} />}
         </div>
       </main>
+      </div>
     </div>
   );
 }
 
 function SettingsPage({ view, setView, systemSnapshot, setup, editSetup, diagnosticsMode, setDiagnosticsMode, miningBusy, integrationTest, integrationTestError, startIntegrationTest, stopIntegrationTest, copyIntegrationReport }: { view: SettingsView; setView: (view: SettingsView) => void; systemSnapshot: SystemSnapshot | null; setup: MiningReadiness | null; editSetup: () => void; diagnosticsMode: boolean; setDiagnosticsMode: (enabled: boolean) => void; miningBusy: boolean; integrationTest: IntegrationTestStatus | null; integrationTestError: string | null; startIntegrationTest: () => void; stopIntegrationTest: () => void; copyIntegrationReport: () => Promise<boolean> }) {
   const [reportCopyState, setReportCopyState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
+  const configuration = configurationPresentation(setup, miningBusy);
   useEffect(() => { if (integrationTest?.running) setReportCopyState("idle"); }, [integrationTest?.running]);
   return (
     <>
@@ -263,7 +269,7 @@ function SettingsPage({ view, setView, systemSnapshot, setup, editSetup, diagnos
       <section className="settings-section" aria-labelledby="settings-device"><h2 id="settings-device">Device information</h2><SystemOverview snapshot={systemSnapshot} /></section>
       <section className="settings-section" aria-labelledby="settings-application">
         <h2 id="settings-application">Application</h2>
-        <SettingRow icon={<WalletIcon />} label="Mining configuration" description={setup?.ready ? "Your wallet, pool and power profile are saved on this device." : "Finish your wallet, pool and power profile to get started."} state={setup?.ready ? "Ready" : "Setup needed"} />
+        <SettingRow icon={<WalletIcon />} label="Mining configuration" description={configuration.description} state={configuration.label} />
         <button className="setup-engine-button secondary" type="button" onClick={editSetup}>Open Mining setup →</button>
         <p className="field-help">Ember starts mining only when you choose Start. Closing the window keeps Ember in the tray; use Quit to exit.</p>
       </section>

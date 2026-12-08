@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { MiningToolbar } from "./MiningToolbar";
 import { livingCoreState } from "../livingCoreState.mjs";
 import { InstrumentMotif } from "./InstrumentMotif";
 import { LightningIcon } from "@phosphor-icons/react/dist/csr/Lightning";
@@ -65,7 +67,7 @@ export type MiningSessionStatus = {
   contribution: { active: boolean; developerSlot: boolean; secondsToSwitch: number | null; userActiveSeconds: number; developerActiveSeconds: number; developerWallet: string };
 };
 
-type Props = { history?: HashrateHistory; controlsOnly?: boolean; section?: Section; navigate?: (section: Section) => void; invokeCommand?: typeof invoke; reducedMotion?: boolean; setup: MiningReadiness | null; onChange: (setup: MiningReadiness) => void; refresh: () => Promise<void>; session: MiningSessionStatus | null; refreshSession: () => Promise<void>; sessionStatusUnavailable: boolean; diagnosticsMode: boolean; diagnosticRunning: boolean; copyDiagnostics: () => void | Promise<void>; events: EmberEvent[]; eventsUnavailable: boolean };
+type Props = { toolbarHost?: HTMLElement | null; history?: HashrateHistory; controlsOnly?: boolean; section?: Section; navigate?: (section: Section) => void; invokeCommand?: typeof invoke; reducedMotion?: boolean; setup: MiningReadiness | null; onChange: (setup: MiningReadiness) => void; refresh: () => Promise<void>; session: MiningSessionStatus | null; refreshSession: () => Promise<void>; sessionStatusUnavailable: boolean; diagnosticsMode: boolean; diagnosticRunning: boolean; copyDiagnostics: () => void | Promise<void>; events: EmberEvent[]; eventsUnavailable: boolean };
 
 const engineCopy: Record<MiningReadiness["engine"], string> = {
   notInstalled: "Not installed",
@@ -76,7 +78,7 @@ const engineCopy: Record<MiningReadiness["engine"], string> = {
   error: "Could not check",
 };
 
-export function MiningSetup({ history, controlsOnly = false, section = "home", navigate = () => {}, invokeCommand = invoke, reducedMotion = false, setup, onChange, refresh, session, refreshSession, sessionStatusUnavailable, diagnosticsMode, diagnosticRunning, copyDiagnostics, events, eventsUnavailable }: Props) {
+export function MiningSetup({ toolbarHost, history, controlsOnly = false, section = "home", navigate = () => {}, invokeCommand = invoke, reducedMotion = false, setup, onChange, refresh, session, refreshSession, sessionStatusUnavailable, diagnosticsMode, diagnosticRunning, copyDiagnostics, events, eventsUnavailable }: Props) {
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -161,27 +163,29 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
   const active = session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state) || (session.state === "error" && session.processId !== null));
   const home = section === "home" && !controlsOnly;
   const statistics = section === "statistics" && !controlsOnly;
-  const workspace = (content: React.ReactNode) => <section className={`unified-workspace destination-${section}`} aria-label={`${section} mining workspace`}>
-    <MiningSessionTelemetry history={history} reducedMotion={reducedMotion} session={session} setup={setup} statusUnavailable={sessionStatusUnavailable}
+  const canStart = !active && !starting && setup?.ready && session && !sessionStatusUnavailable && ["ready", "notConfigured", "stopped", "error"].includes(session.state);
+  const toolbar = toolbarHost ? createPortal(<MiningToolbar session={session} setup={setup} unavailable={sessionStatusUnavailable} active={active} starting={starting} stopping={stopping}
+    startDisabled={!canStart || !setup?.startAllowed || working || stopping || diagnosticRunning} onStart={() => void startMining()} onStop={() => void stopMining()} onSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} />, toolbarHost) : null;
+  const workspace = (content: React.ReactNode) => <>{toolbar}<section className={`unified-workspace destination-${section}`} aria-label={`${section} mining workspace`}>
+    {(home || statistics || !toolbarHost) && <MiningSessionTelemetry shellControls={!!toolbarHost} history={history} reducedMotion={reducedMotion} session={session} setup={setup} statusUnavailable={sessionStatusUnavailable}
       controlsOnly={!home && !statistics} statisticsOnly={statistics} homeOnly={home} onSetup={() => navigate("setup")}
       onStop={active ? () => void stopMining() : undefined} stopping={stopping}
       onStart={home && !active && setup?.ready && session && !sessionStatusUnavailable && ["ready", "notConfigured", "stopped", "error"].includes(session.state) ? () => void startMining() : undefined}
-      startDisabled={!setup?.startAllowed || working || starting || stopping || diagnosticRunning} starting={starting} />
+      startDisabled={!setup?.startAllowed || working || starting || stopping || diagnosticRunning} starting={starting} />}
     {section !== "setup" && error && !["wallet", "pool", "review", "storage", "setup"].includes(error) && <p className="field-error" role="alert">{error}</p>}
     {session?.error && !home && !statistics && <p className="workspace-session-error" role="alert">{sessionStatusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
-    {home && setup?.ready && <div className="home-configuration"><span><InstrumentMotif kind="engine" /><strong>{engineCopy[setup.engine]}</strong><span className="configuration-divider" aria-hidden="true">/</span>{capitalize(setup.profile ?? "quiet")} · {setup.threads} threads<span className="configuration-endpoint">{setup.pool?.host}</span></span><button className="text-action" onClick={() => navigate("setup")}>Review setup →</button></div>}
     {(livingCoreState({ session, statusUnavailable: sessionStatusUnavailable }).lifecycle === "unavailable") && <section className="workspace-recovery" role="status"><p>Session status {sessionStatusUnavailable ? "unavailable" : "not yet confirmed"}. Check before starting.</p><button className="setup-engine-button secondary" onClick={() => void refreshSession()}>Check session status</button></section>}
     {home && !setup && <section className="setup-panel"><h2>Checking your setup</h2><button className="setup-engine-button secondary" onClick={refresh}>Check setup again</button></section>}
     {home && setup && (setup.storageError || setup.engineIssue && setup.engine !== "notInstalled" && provisioning.progress?.state !== "error") && <p className="setup-problem" role="alert">{setup.storageError ?? setup.engineIssue} <button className="text-action" onClick={() => navigate("setup")}>Open Mining setup →</button></p>}
     {home && provisioning.progress?.state === "error" && <p className="setup-problem" role="alert">{provisioning.progress.detail?.message}<button className="text-action" onClick={() => { setSelectedStep("engine"); navigate("setup"); }}>Recover engine setup →</button></p>}
-    {(home || section === "activity") && (session?.state === "starting" || session?.error || diagnosticsMode) && session && <SessionDiagnostics session={session} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} />}
+    {!toolbarHost && (home || section === "activity") && (session?.state === "starting" || session?.error || diagnosticsMode) && session && <SessionDiagnostics session={session} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} />}
     {home && diagnosticRunning && <p className="workspace-recovery">Finish or stop the XMRig integration test in Settings before mining.</p>}
     {home && setup?.ready && !setup.startAllowed && !active && <p className="ready-note" role="status">{setup.startReason}</p>}
     {section === "setup" && content}
-    <div className={home ? "home-journal" : "full-journal"} hidden={!(section === "activity" || home && (active || Boolean(history?.samples.length)))}>
-      <EmberStream visible={section === "activity" || home && (active || Boolean(history?.samples.length))} compact={home} events={events} unavailable={eventsUnavailable} mining={session?.state === "mining" && !sessionStatusUnavailable} />
+    <div className={home ? "home-journal" : "full-journal"} hidden={!(section === "activity" || home)}>
+      <EmberStream visible={section === "activity" || home} compact={home} operational={home} events={events} unavailable={eventsUnavailable} mining={session?.state === "mining" && !sessionStatusUnavailable} />
     </div>
-  </section>;
+  </section></>;
   if (controlsOnly) return active ? <div className="settings-mining-controls"><MiningSessionTelemetry controlsOnly session={session} setup={setup} statusUnavailable={sessionStatusUnavailable} onStop={() => void stopMining()} stopping={stopping} />{error && <p className="field-error" role="alert">{error}</p>}</div> : null;
   if (section !== "setup") return workspace(null);
   if (!setup) return workspace(<section className="setup-panel"><h2>Checking your setup</h2><button className="setup-engine-button" onClick={refresh}>Check setup again</button></section>);
@@ -208,7 +212,7 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
     {(setup.storageError || error === "storage") && <section className="setup-problem" role="alert"><div><h3>Saved setup needs attention</h3><p>Ember couldn’t read or save your local mining setup. Check storage and permissions, then retry. Reset only if you want to discard saved settings.</p></div><button className="setup-engine-button secondary" disabled={working} onClick={() => void refresh()}>Check setup again</button><button className="text-action" disabled={working} onClick={() => update("reset")}>Reset setup</button></section>}
 
     {diagnosticRunning && <p className="ready-note">Finish or stop the XMRig integration test before mining.</p>}
-    {session?.state === "error" && <><SessionDiagnostics session={session} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} /></>}
+    {!toolbarHost && session?.state === "error" && <><SessionDiagnostics session={session} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} /></>}
     <div className="workspace-setup" aria-busy={working}>
       <nav className="setup-step-nav" aria-label="Setup steps">{steps.map((step, index) => <button key={step} type="button" aria-label={`${index + 1}. ${capitalize(step)}${stepComplete[step] ? " · Complete" : ""}`} aria-current={visibleStep === step ? "step" : undefined} aria-pressed={visibleStep === step} data-complete={stepComplete[step]} disabled={working} onClick={() => { setSelectedStep(step); setError(null); }}><span className="setup-step-symbol" aria-hidden="true"><InstrumentMotif kind={step} />{stepComplete[step] && <i className="step-completion" />}</span><span>{capitalize(step)}</span><small aria-hidden="true">{String(index + 1).padStart(2, "0")}</small></button>)}</nav>
     <SetupStageContent stage={visibleStep}>

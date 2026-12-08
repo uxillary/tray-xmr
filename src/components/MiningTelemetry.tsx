@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useObservedSession } from "../hooks/useObservedSession";
+import { useEffect, useState } from "react";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { GaugeIcon } from "@phosphor-icons/react/dist/csr/Gauge";
@@ -8,29 +9,18 @@ import { LivePerformance } from "./LivePerformance";
 import { SessionInsights } from "./SessionInsights";
 import { LivingCore } from "./LivingCore";
 import { InstrumentMotif } from "./InstrumentMotif";
-import { initialIntensity, intensityMotion, stepIntensity, telemetryExpiryDelay } from "../workshopIntensity.mjs";
+import { initialIntensity, intensityMotion, stepIntensity } from "../workshopIntensity.mjs";
 import { livingCoreState } from "../livingCoreState.mjs";
 import { formatHashrate, formatSessionDuration, miningTelemetryViewModel } from "../miningTelemetry.mjs";
 import type { MiningReadiness, MiningSessionStatus } from "./MiningSetup";
 import "./MiningTelemetry.css";
 
 type Props = { session: MiningSessionStatus | null; setup: MiningReadiness | null; statusUnavailable?: boolean };
-type SessionProps = Props & { history?: HashrateHistory; controlsOnly?: boolean; homeOnly?: boolean; statisticsOnly?: boolean; onSetup?: () => void; onStop?: () => void; stopping?: boolean; reducedMotion?: boolean; inspectFrame?: number; onStart?: () => void; startDisabled?: boolean; starting?: boolean };
+type SessionProps = Props & { history?: HashrateHistory; shellControls?: boolean; controlsOnly?: boolean; homeOnly?: boolean; statisticsOnly?: boolean; onSetup?: () => void; onStop?: () => void; stopping?: boolean; reducedMotion?: boolean; inspectFrame?: number; onStart?: () => void; startDisabled?: boolean; starting?: boolean };
 
-export function MiningSessionTelemetry({ history, session, setup, statusUnavailable = false, onStop, stopping = false, reducedMotion = false, inspectFrame, onStart, startDisabled = false, starting: startPending = false, controlsOnly = false, homeOnly = false, statisticsOnly = false, onSetup }: SessionProps) {
+export function MiningSessionTelemetry({ shellControls = false, history, session, setup, statusUnavailable = false, onStop, stopping = false, reducedMotion = false, inspectFrame, onStart, startDisabled = false, starting: startPending = false, controlsOnly = false, homeOnly = false, statisticsOnly = false, onSetup }: SessionProps) {
   const [windowMs, setWindowMs] = useState(120000);
-  const [expiredSample, setExpiredSample] = useState<MiningSessionStatus | null>(null);
-  const observedSession = useMemo(() => {
-    const stamp = session?.telemetry?.sampleTimeUnixMs;
-    const invalidStamp = session?.telemetry && (typeof stamp !== "number" || !Number.isFinite(stamp) || stamp <= 0 || stamp > Date.now() || Date.now() - stamp > 5000);
-    return session?.telemetryFreshness === "fresh" && (session === expiredSample || invalidStamp) ? { ...session, telemetryFreshness: "stale" as const } : session;
-  }, [session, expiredSample]);
-  useEffect(() => {
-    const delay = telemetryExpiryDelay(session);
-    if (delay === null || controlsOnly) return;
-    const timer = window.setTimeout(() => setExpiredSample(session), delay);
-    return () => window.clearTimeout(timer);
-  }, [session, controlsOnly]);
+  const observedSession = useObservedSession(session, !controlsOnly);
   const view = miningTelemetryViewModel(observedSession, setup);
   const core = livingCoreState({ session: observedSession, readiness: setup, statusUnavailable });
   const [intensity, setIntensity] = useState(initialIntensity);
@@ -60,14 +50,14 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
   const statusHeader = <header className={`workspace-status${homeOnly ? " is-home-console" : ""}`} data-lifecycle={core.lifecycle}>
         <div className="operation-identity" role="status"><h2><span className="console-status-lamp" aria-hidden="true" />{firstRun ? "Welcome to Ember" : homeOnly && resting ? core.lifecycle === "ready" ? "Ready to begin" : core.lifecycle === "stopped" ? "Session stopped" : core.label : core.label}</h2><p className="operation-status-copy">{firstRun ? "A small workshop. Your device. Your call." : resting ? core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "All checks complete. Start when it suits you." : "Let’s get your workshop ready." : statusUnavailable ? "Check the connection. Stop remains available." : core.lifecycle === "mining" ? core.activeWork ? "Supervised locally. You stay in control." : "Waiting for confirmed work." : core.lifecycle === "starting" ? "Waking up the workshop." : core.lifecycle === "stopping" ? "Bringing things to a safe stop." : core.qualifier ?? "Check session details below."}</p>{firstRun && setup && <ol className="home-setup-progress" aria-label="Saved setup progress">{([["Engine", setup.engine === "ready"], ["Wallet", !!setup.walletMasked], ["Pool", !!setup.pool], ["Power", setup.threads !== null], ["Review", setup.acknowledged]] as const).map(([label, complete]) => <li key={label} className={complete ? "is-complete" : undefined}><InstrumentMotif kind={label.toLowerCase() as "engine" | "wallet" | "pool" | "power" | "review"} />{label}<span className="sr-only">{complete ? " complete" : " needed"}</span></li>)}</ol>}</div>
         <div className="workspace-primary-action">
-          {onStop && <button className="setup-engine-button stop-mining-button" type="button" disabled={stopping || session?.state === "stopping"} onClick={onStop}>{stopping || session?.state === "stopping" ? "Stopping…" : "Stop mining"}</button>}
-          {onStart && <button className="setup-engine-button start-mining-button" type="button" disabled={startDisabled} onClick={onStart}>{startPending ? "Starting…" : homeOnly && core.lifecycle === "stopped" ? "Start again" : "Start mining"}</button>}
+          {!shellControls && onStop && <button className="setup-engine-button stop-mining-button" type="button" disabled={stopping || session?.state === "stopping"} onClick={onStop}>{stopping || session?.state === "stopping" ? "Stopping…" : "Stop mining"}</button>}
+          {!shellControls && onStart && <button className="setup-engine-button start-mining-button" type="button" disabled={startDisabled} onClick={onStart}>{startPending ? "Starting…" : homeOnly && core.lifecycle === "stopped" ? "Start again" : "Start mining"}</button>}
           {!onStop && !onStart && onSetup && homeOnly && !setup?.ready && <button className="setup-engine-button start-mining-button" onClick={onSetup}>Set up Ember →</button>}
         </div>
       </header>;
   return (
     <>
-      {(!controlsOnly && !statisticsOnly || onStop) && !(homeOnly && resting) && statusHeader}
+      {!shellControls && (!controlsOnly && !statisticsOnly || onStop) && !(homeOnly && resting) && statusHeader}
       {!controlsOnly && session?.error && <p className="workspace-session-error" role="alert">{statusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
     {!controlsOnly && <div className={`mining-operation mining-operation--living mining-operation--${core.lifecycle}${firstRun ? " is-welcome" : ""}${statisticsOnly ? " is-statistics" : ""}${homeOnly ? " is-home" : ""}`}>
       {!statisticsOnly && <section className="operation-main" aria-label="Mining session status">
@@ -89,13 +79,13 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
 
       {statisticsOnly && (hasObservations || live) && <div className="statistics-rate"><span>{live && !delayed ? "Current rate" : "Last observed rate"}</span><strong>{live && !delayed ? view.hashrate ?? "—" : formatHashrate(performanceHistory.samples[performanceHistory.samples.length - 1]?.rate ?? null) ?? "—"}</strong><small>{live && !delayed ? "10-second average" : "Historical observations · no confirmed live rate"}</small></div>}
       {statisticsOnly && !hasObservations && !live && <section className="statistics-empty"><div className="empty-signal" aria-hidden="true"><GaugeIcon /></div><span className="stage-kicker">AWAITING OBSERVATIONS</span><h2>Your performance story starts here</h2><p>No measurements in this app run. Start a configured session from Home to see performance, allocation and results.</p><a className="text-action" href="#/home">Back to Home →</a></section>}
-      {(!statisticsOnly && !homeOnly || hasObservations || statisticsOnly && live) && <LivePerformance compact={homeOnly} preparing={starting} history={performanceHistory} live={live} delayed={delayed} windowMs={windowMs} onRangeChange={setWindowMs} />}
+      {(!statisticsOnly && !homeOnly || hasObservations || (homeOnly || statisticsOnly) && live || homeOnly && starting) && <LivePerformance compact={homeOnly} preparing={starting} history={performanceHistory} live={live} delayed={delayed} windowMs={windowMs} onRangeChange={setWindowMs} />}
 
       {(!homeOnly || onStop || hasObservations) && !statisticsOnly && <section className="operation-details" aria-label="Current mining session details">
         <PoolRoute state={poolState} label={resting ? "Not connected" : lastReported && view.poolState === "connected" ? "Last connected · unconfirmed" : view.poolLabel} />
         <div className="operation-profile">
           <div className="operation-profile-heading">
-            <span className="operational-label">CPU effort</span>
+            <span className="operational-label" title="Saved thread allocation, not measured CPU utilisation">CPU allocation</span>
             <strong>{view.profile ? capitalize(view.profile) : "Unavailable"}</strong>
           </div>
           <ThreadCapacity setup={setup} />

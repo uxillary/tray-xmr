@@ -15,7 +15,7 @@ const iconByKind = {
   accepted: CheckCircleIcon,
 };
 
-export function EmberStream({ events, unavailable = false, compact = false, mining = false, visible = true }: { visible?: boolean; events: EmberEvent[]; unavailable?: boolean; compact?: boolean; mining?: boolean }) {
+export function EmberStream({ events, unavailable = false, compact = false, operational = false, mining = false, visible = true }: { operational?: boolean; visible?: boolean; events: EmberEvent[]; unavailable?: boolean; compact?: boolean; mining?: boolean }) {
   const recent = events.slice(-256);
   const helpId = useId();
   const viewport = useRef<HTMLDivElement>(null);
@@ -32,8 +32,9 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
     const row = Array.from(element.querySelectorAll<HTMLElement>("li[data-event-id]")).find((item) => item.getBoundingClientRect().bottom > top);
     anchor.current = row ? { id: row.dataset.eventId!, offset: row.getBoundingClientRect().top - top } : null;
   }
-  const displayed = compact ? recent.slice(-3) : recent;
-  const showVerbose = verbose && !compact;
+  const preview = compact && !operational;
+  const displayed = preview ? recent.slice(-3) : recent;
+  const showVerbose = verbose && !preview;
   const latest = recent[recent.length - 1]?.id ?? null;
   useLayoutEffect(() => {
     if (!visible) return;
@@ -68,11 +69,12 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
   }, []);
   return <section className={`ember-stream ember-stream--${showVerbose ? "verbose" : "activity"}${compact ? " ember-stream--compact" : ""}`} aria-label="Ember Stream">
     <header className="ember-stream-heading">
-      <div className="ember-stream-title"><h2>{compact ? "Recent activity" : "Operational journal"}</h2><span>{unavailable ? "Unavailable" : mining ? "Listening" : "Quiet"}</span></div>
-      {compact ? <a className="text-action journal-link" href="#/activity">Full journal →</a> : <div className="stream-modes" role="group" aria-label="Stream presentation"><button type="button" aria-pressed={!verbose} onClick={() => { rememberPosition(); setVerbose(false); }}>Activity</button><button type="button" aria-pressed={verbose} onClick={() => { rememberPosition(); setVerbose(true); }}>Verbose</button></div>}
+      <div className="ember-stream-title"><h2>{preview ? "Recent activity" : "Operational journal"}</h2><span>{unavailable ? "Unavailable" : mining ? "Listening" : "Quiet"}</span></div>
+      {!preview && <div className="stream-modes" role="group" aria-label="Stream presentation"><button type="button" aria-pressed={!verbose} onClick={() => { rememberPosition(); setVerbose(false); }}>Activity</button><button type="button" aria-pressed={verbose} onClick={() => { rememberPosition(); setVerbose(true); }}>Verbose</button></div>}
+      {compact && <a className="text-action journal-link" href="#/activity">Full journal →</a>}
     </header>
     {unavailable && <p className="stream-warning" role="status">Activity updates unavailable.{recent.length > 0 ? " Last received events retained." : ""}</p>}
-    <div className="stream-viewport" ref={viewport} tabIndex={compact ? undefined : 0} role="region" aria-label={compact ? "Latest three activity events" : "Activity events, oldest to latest"} aria-describedby={compact ? undefined : helpId} onKeyDown={(event) => {
+    <div className="stream-viewport" ref={viewport} tabIndex={preview ? undefined : 0} role="region" aria-label={preview ? "Latest three activity events" : "Activity events, oldest to latest"} aria-describedby={preview ? undefined : helpId} onKeyDown={(event) => {
       if (event.target !== event.currentTarget) return;
       if (event.key === "End") { event.preventDefault(); returnToLatest(); }
       if (event.key === "Home") { event.preventDefault(); following.current = false; setAway(true); event.currentTarget.scrollTop = 0; rememberPosition(); }
@@ -103,8 +105,8 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
         })}
       </ol>}
     </div>
-    <footer className="stream-footer"><span>{compact && recent.length > displayed.length ? `${displayed.length} of ` : ""}{recent.length} buffered {recent.length === 1 ? "event" : "events"} · this app run only</span><span className="stream-follow-state" hidden={compact}>{away ? "Reading older events" : "Following latest"}</span><span role="status" aria-live="polite">{away && <button className="text-action" type="button" onClick={returnToLatest}>{unread > 0 ? `${unread} new · ` : ""}Return to latest ↓</button>}</span></footer>
-    <span id={helpId} className="sr-only" hidden={compact}>Use arrow keys to scroll. Home reads oldest buffered events; End returns to latest. History is limited to 256 events in this app run.</span>
+    <footer className="stream-footer"><span>{preview && recent.length > displayed.length ? `${displayed.length} of ` : ""}{recent.length} buffered {recent.length === 1 ? "event" : "events"} · this app run only</span><span className="stream-follow-state" hidden={preview}>{away ? "Reading older events" : "Following latest"}</span><span role="status" aria-live="polite">{away && <button className="text-action" type="button" onClick={returnToLatest}>{unread > 0 ? `${unread} new · ` : ""}Return to latest ↓</button>}</span></footer>
+    <span id={helpId} className="sr-only" hidden={preview}>Use arrow keys to scroll. Home reads oldest buffered events; End returns to latest. History is limited to 256 events in this app run.</span>
   </section>;
 }
 

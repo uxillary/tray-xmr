@@ -6,7 +6,7 @@ const stageLabels: Record<string, string> = { checkingEngine: "Engine check", pr
 const stageLabel = (stage: string) => stageLabels[stage] ?? stage;
 
 /** Native dialog supplies focus trapping, Escape and focus return to its opener. */
-export function SessionDiagnostics({ session, diagnosticsMode, copyDiagnostics }: { session: MiningSessionStatus; diagnosticsMode: boolean; copyDiagnostics: () => void | Promise<void> }) {
+export function SessionDiagnostics({ session, diagnosticsMode, copyDiagnostics, alwaysAvailable = false }: { session: MiningSessionStatus; diagnosticsMode: boolean; copyDiagnostics: () => void | Promise<void>; alwaysAvailable?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [copyStatus, setCopyStatus] = useState("");
@@ -19,7 +19,7 @@ export function SessionDiagnostics({ session, diagnosticsMode, copyDiagnostics }
   }
   const health = session.captureHealth;
   const notes = diagnosticsMode ? session.diagnostics : session.diagnostics.filter((entry) => entry.source === "supervisor");
-  if (!notes.length && !session.startupTimings.length && !diagnosticsMode && !session.error) return null;
+  if (!alwaysAvailable && !notes.length && !session.startupTimings.length && !diagnosticsMode && !session.error) return null;
   return <div className="session-diagnostics">
     <button ref={opener} type="button" className="diagnostics-open text-action" onClick={() => { setCopyStatus(""); dialog.current?.showModal(); }}><CpuIcon aria-hidden="true" /> Diagnostics{session.error ? " · needs attention" : ""}</button>
     <dialog ref={dialog} className="diagnostics-drawer" aria-labelledby="diagnostics-title" onCancel={(event) => { event.preventDefault(); dialog.current?.close(); }} onClose={() => opener.current?.focus({ preventScroll: true })} onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}>
