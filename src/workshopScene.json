@@ -1,18 +1,324 @@
 {
-  "version": "LW01",
+  "version": "LW02A",
   "basePath": "/living-core/v3/",
   "layers": [
-    { "id": "architecture", "file": "architecture.svg", "width": 320, "height": 144, "frames": 1, "x": 0, "y": 0, "z": 1, "channel": "static" },
-    { "id": "machinery", "file": "machinery.svg", "width": 32, "height": 40, "frames": 8, "x": 244, "y": 39, "z": 2, "channel": "machine" },
-    { "id": "illumination", "file": "illumination.svg", "width": 320, "height": 144, "frames": 4, "x": 0, "y": 0, "z": 2, "channel": "light" },
-    { "id": "atmosphere", "file": "atmosphere.svg", "width": 320, "height": 144, "frames": 4, "x": 0, "y": 0, "z": 4, "channel": "dust" },
-    { "id": "foreground", "file": "foreground.svg", "width": 320, "height": 144, "frames": 1, "x": 0, "y": 0, "z": 5, "channel": "static" }
+    {
+      "id": "machinery",
+      "file": "lw02a-machinery.png",
+      "width": 40,
+      "height": 40,
+      "frames": 6,
+      "x": 239,
+      "y": 33,
+      "z": 2,
+      "channel": "machine"
+    },
+    {
+      "id": "fan",
+      "file": "lw02a-fan.png",
+      "width": 30,
+      "height": 30,
+      "frames": 6,
+      "x": 198,
+      "y": 1,
+      "z": 2,
+      "channel": "machine",
+      "phaseOffset": 0.3333333333
+    },
+    {
+      "id": "piston",
+      "file": "lw02a-piston.png",
+      "width": 26,
+      "height": 32,
+      "frames": 6,
+      "x": 170,
+      "y": 80,
+      "z": 2,
+      "channel": "machine",
+      "phaseOffset": 0.5
+    },
+    {
+      "id": "illumination",
+      "file": "lw02a-illumination.png",
+      "width": 320,
+      "height": 144,
+      "frames": 4,
+      "x": 0,
+      "y": 0,
+      "z": 2,
+      "channel": "light"
+    },
+    {
+      "id": "atmosphere",
+      "file": "atmosphere.svg",
+      "width": 320,
+      "height": 144,
+      "frames": 4,
+      "x": 0,
+      "y": 0,
+      "z": 4,
+      "channel": "dust"
+    },
+    {
+      "id": "foreground",
+      "file": "lw02a-foreground.png",
+      "width": 320,
+      "height": 144,
+      "frames": 1,
+      "x": 0,
+      "y": 0,
+      "z": 5,
+      "channel": "static"
+    }
   ],
   "character": {
-    "defaultClip": "existing",
+    "defaultClip": "idle",
     "clips": {
-      "existing": { "file": "character.png", "width": 32, "height": 32, "frames": 4, "sequence": [0, 1, 2, 3], "pivot": [16, 32], "mode": "pose", "frameMs": 250, "contactFrames": [2] }
+      "existing": {
+        "file": "character.png",
+        "width": 32,
+        "height": 32,
+        "frames": 4,
+        "sequence": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "pivot": [
+          16,
+          32
+        ],
+        "mode": "pose",
+        "frameMs": 250,
+        "contactFrames": [
+          2
+        ]
+      },
+      "idle": {
+        "file": "squish-idle.png",
+        "width": 32,
+        "height": 32,
+        "frames": 5,
+        "sequence": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4,
+          4,
+          3,
+          2,
+          1
+        ],
+        "pivot": [
+          16,
+          32
+        ],
+        "mode": "cycle",
+        "frameMs": 500,
+        "contactFrames": []
+      },
+      "walk": {
+        "file": "squish-walk.png",
+        "width": 32,
+        "height": 32,
+        "frames": 8,
+        "sequence": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "pivot": [
+          16,
+          32
+        ],
+        "mode": "cycle",
+        "frameMs": 250,
+        "contactFrames": []
+      },
+      "tend": {
+        "file": "squish-tend.png",
+        "width": 32,
+        "height": 32,
+        "frames": 6,
+        "sequence": [
+          0,
+          0,
+          1,
+          2,
+          2,
+          3,
+          4,
+          4,
+          5,
+          0,
+          0,
+          0
+        ],
+        "pivot": [
+          16,
+          32
+        ],
+        "mode": "cycle",
+        "frameMs": 250,
+        "contactFrames": [
+          2,
+          3,
+          4
+        ]
+      },
+      "inspect": {
+        "file": "squish-inspect.png",
+        "width": 32,
+        "height": 32,
+        "frames": 3,
+        "sequence": [
+          0,
+          1,
+          2,
+          1,
+          0,
+          0
+        ],
+        "pivot": [
+          16,
+          32
+        ],
+        "mode": "cycle",
+        "frameMs": 500,
+        "contactFrames": []
+      },
+      "rest": {
+        "file": "squish-rest.png",
+        "width": 32,
+        "height": 32,
+        "frames": 1,
+        "sequence": [
+          0
+        ],
+        "pivot": [
+          16,
+          32
+        ],
+        "mode": "cycle",
+        "frameMs": 1000,
+        "contactFrames": []
+      },
+      "notice": {
+        "file": "squish-notice.png",
+        "width": 32,
+        "height": 32,
+        "frames": 2,
+        "sequence": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "pivot": [
+          16,
+          32
+        ],
+        "mode": "cycle",
+        "frameMs": 250,
+        "contactFrames": []
+      },
+      "stretch": {
+        "file": "squish-stretch.png",
+        "width": 32,
+        "height": 32,
+        "frames": 3,
+        "sequence": [
+          0,
+          1,
+          2,
+          1,
+          0
+        ],
+        "pivot": [
+          16,
+          32
+        ],
+        "mode": "cycle",
+        "frameMs": 250,
+        "contactFrames": []
+      },
+      "quiet": {
+        "file": "squish-quiet.png",
+        "width": 32,
+        "height": 32,
+        "frames": 1,
+        "sequence": [
+          0
+        ],
+        "pivot": [
+          16,
+          32
+        ],
+        "mode": "cycle",
+        "frameMs": 1000,
+        "contactFrames": []
+      }
     },
-    "behaviours": { "walk": "existing", "tend": "existing", "inspect": "existing", "look": "existing", "rest": "existing", "stretch": "existing" }
+    "behaviours": {
+      "walk": "walk",
+      "tend": "tend",
+      "inspect": "inspect",
+      "look": "inspect",
+      "rest": "idle",
+      "stretch": "stretch",
+      "notice": "notice",
+      "prepare": "notice",
+      "turn": "idle",
+      "return": "idle",
+      "settle": "rest",
+      "withdraw": "idle"
+    },
+    "poses": {
+      "notConfigured": "idle",
+      "ready": "idle",
+      "starting": "notice",
+      "mining": "tend",
+      "miningQuiet": "quiet",
+      "paused": "rest",
+      "stopping": "idle",
+      "stopped": "rest",
+      "error": "quiet",
+      "unavailable": "quiet"
+    }
+  },
+  "fallback": "lw02a-fallback.png",
+  "baseLayers": [
+    "workshop"
+  ],
+  "baseAssets": {
+    "workshop": {
+      "file": "lw02a-workshop.png",
+      "frames": 1,
+      "cellWidth": 320,
+      "cellHeight": 144
+    },
+    "crystal-dormant": {
+      "file": "lw02a-crystal-dormant.png",
+      "frames": 1,
+      "cellWidth": 320,
+      "cellHeight": 144
+    },
+    "crystal-lit": {
+      "file": "lw02a-crystal-lit.png",
+      "frames": 1,
+      "cellWidth": 320,
+      "cellHeight": 144
+    }
   }
 }

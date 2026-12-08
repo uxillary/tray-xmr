@@ -10,14 +10,6 @@ export function configurationPresentation(setup, miningBusy, status = "unavailab
   return { state: "unconfigured", label: "Needs attention", description: "Review the configuration checks in Mining setup." };
 }
 
-/** Optional preferences must never prevent the workspace from opening. */
-export function readSidebarCollapsed(storage) {
-  try { return (storage ?? globalThis.localStorage)?.getItem("ember.sidebarCollapsed") === "true"; } catch { return false; }
-}
-export function saveSidebarCollapsed(collapsed, storage) {
-  try { (storage ?? globalThis.localStorage)?.setItem("ember.sidebarCollapsed", String(collapsed)); } catch { /* Keep the session preference. */ }
-}
-
 /** A toolbar never presents cached, expired or terminal readings as live. */
 export function liveToolbarRate(session, unavailable, now = Date.now()) {
   const stamp = session?.telemetry?.sampleTimeUnixMs;

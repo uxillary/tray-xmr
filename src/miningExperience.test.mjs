@@ -198,7 +198,7 @@ test("intentional rest is calm, retained readings are historical and failures re
   }
   const stopped = renderSession({ state: "stopped" });
   assert.match(stopped, /Last reported: 873 H\/s · no live hashrate/);
-  assert.match(stopped, /Last session/);
+  assert.match(stopped, /App mining time/);
   assert.match(stopped, /Last accepted/);
   assert.match(stopped, /Last rejected/);
   assert.doesNotMatch(stopped, /Pool status: Connected|Live telemetry/);
@@ -424,6 +424,28 @@ test("Statistics has a deliberate empty state, then expanded genuine analytics",
   const historical = renderSession({ state: "stopped", telemetry: null }, { statisticsOnly: true, history, onStop: undefined });
   assert.match(historical, /performance-plot/);
   assert.match(historical, /Recent session · historical/);
+});
+
+test("T01 distinguishes zero process counters from earlier observed session and app work", () => {
+  const now = Date.now();
+  const observed = { userWallet: { accepted: 7, rejected: 1 }, developerContribution: { accepted: 2, rejected: 0 } };
+  const snapshot = { state: "mining", processId: 42, telemetryFreshness: "fresh", sessionDurationSeconds: 65,
+    telemetryScope: { processRunId: "new-process", miningSessionId: "owner-start", destination: "userWallet", resultCountersReliable: true, sessionObserved: observed, appRunObserved: observed },
+    telemetry: { sampleTimeUnixMs: now, shortHashrate: 2100, results: { accepted: 0, rejected: 0 } } };
+  const history = observeHashrate(initialHistory(), snapshot, { now });
+  const home = renderToStaticMarkup(createElement(MiningSessionTelemetry, { session: snapshot, setup, history, homeOnly: true, onStop() {} }));
+  assert.match(home, /Engine process results · your wallet · resets on restart/);
+  assert.match(home, /App mining time/);
+  assert.match(home, /Accepted<\/span><strong>0/);
+  const insights = renderToStaticMarkup(createElement(SessionInsights, { session: snapshot, setup, history, live: true, delayed: false, windowMs: 120000 }));
+  assert.match(insights, /0 accepted · 0 rejected/);
+  assert.match(insights, /No submissions reported yet/);
+  assert.match(insights, /Session observed increases/);
+  assert.match(insights, /7 \/ 2 accepted · 1 \/ 0 rejected/);
+  assert.doesNotMatch(insights, /100\.0%/);
+  const old = { ...snapshot, telemetryScope: { ...snapshot.telemetryScope, processRunId: "different-process" } };
+  const mismatched = renderToStaticMarkup(createElement(SessionInsights, { session: old, setup, history, live: true, delayed: true, windowMs: 120000 }));
+  assert.doesNotMatch(mismatched, /Fresh engine snapshot/);
 });
 
 test("Home keeps consent-gated Start disabled and routes incomplete setup without duplicating controls", () => {

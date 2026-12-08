@@ -1,6 +1,7 @@
 #[allow(dead_code)] // M03B supervisor APIs are intentionally not exposed as start commands.
 mod mining;
 mod system_observation;
+mod preferences;
 
 use mining::{domain::EngineLifecycleState, EngineSupervisor};
 use std::sync::{
@@ -209,7 +210,7 @@ fn start_contribution_schedule(app: &tauri::AppHandle) {
             schedule
                 .developer_slot
                 .store(!developer_slot, Ordering::Release);
-            match tauri::async_runtime::block_on(start_mining(app.clone())) {
+            match tauri::async_runtime::block_on(start_mining_inner(app.clone(), true)) {
                 Ok(_) => {}
                 Err(_) => {
                     let _ = stop_mining_sync_inner(&app, false, true);
@@ -225,6 +226,11 @@ fn start_contribution_schedule(app: &tauri::AppHandle) {
 #[cfg(windows)]
 #[tauri::command]
 async fn start_mining(app: tauri::AppHandle) -> Result<mining::readiness::MiningReadiness, String> {
+    start_mining_inner(app, false).await
+}
+
+#[cfg(windows)]
+async fn start_mining_inner(app: tauri::AppHandle, contribution_switch: bool) -> Result<mining::readiness::MiningReadiness, String> {
     use mining::{
         diagnostics::RedactionSecrets,
         domain::EngineErrorKind,
@@ -380,6 +386,8 @@ async fn start_mining(app: tauri::AppHandle) -> Result<mining::readiness::Mining
             let secrets = RedactionSecrets::new([token, wallet]);
             let event_session = mining::events::EventSessionContext {
                 session_id: runtime_session_id,
+                continues_mining_session: contribution_switch,
+                destination: if developer_slot { mining::events::WorkDestination::DeveloperContribution } else { mining::events::WorkDestination::UserWallet },
                 profile: match candidate.profile {
                     mining::readiness::ResourceProfile::Quiet => mining::events::MiningProfile::Quiet,
                     mining::readiness::ResourceProfile::Balanced => mining::events::MiningProfile::Balanced,
@@ -608,6 +616,7 @@ struct MiningSessionStatus {
     session_duration_seconds: Option<u64>,
     telemetry: Option<mining::domain::MiningTelemetry>,
     telemetry_freshness: mining::domain::TelemetryFreshness,
+    telemetry_scope: Option<mining::events::TelemetryScope>,
     error: Option<mining::domain::EngineError>,
     diagnostics: Vec<mining::domain::DiagnosticSummary>,
     capture_health: Option<mining::domain::CaptureHealth>,
@@ -628,6 +637,7 @@ fn mining_status(
     let status = supervisor.status();
     let schedule = app.state::<ContributionSchedule>();
     let active = schedule.running.load(Ordering::Acquire);
+    let (telemetry, telemetry_freshness, telemetry_scope) = supervisor.scoped_telemetry();
     let scheduled_seconds = schedule
         .user_active_seconds
         .load(Ordering::Acquire)
@@ -635,11 +645,11 @@ fn mining_status(
     MiningSessionStatus {
         state: status.state,
         process_id: status.process_id,
-        session_duration_seconds: (scheduled_seconds > 0)
-            .then_some(scheduled_seconds)
-            .or_else(|| supervisor.session_duration_seconds()),
-        telemetry: supervisor.telemetry(),
-        telemetry_freshness: supervisor.telemetry_freshness(),
+        // Scheduler-accounted app-run time; never mix it with process wall time.
+        session_duration_seconds: Some(scheduled_seconds),
+        telemetry,
+        telemetry_freshness,
+        telemetry_scope,
         error: status.error,
         // Process output and its sanitized event tail stay in Rust. The normal
         // status IPC returns supervisor-owned progress only.
@@ -955,6 +965,25 @@ fn system_snapshot(
         .map_err(|_| "System observation is temporarily unavailable".to_owned())
 }
 
+#[tauri::command]
+fn quit_application(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Manager;
+    if let Some(window) = app.get_webview_window("main") { preferences::capture(&window.as_ref().window()); }
+    #[cfg(windows)]
+    {
+        let diagnostic = app.state::<mining::integration_diagnostic::IntegrationTestController>();
+        diagnostic.cancel();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+        while diagnostic.is_running() && std::time::Instant::now() < deadline { std::thread::sleep(std::time::Duration::from_millis(25)); }
+        if diagnostic.is_running() { return Err("The diagnostic is still stopping. Try Quit again.".into()); }
+        stop_mining_sync(&app, true).map_err(|_| "Mining could not be stopped. Use Stop, then try Quit again.")?;
+    }
+    #[cfg(not(windows))]
+    app.state::<EngineSupervisor>().stop_for_application_quit().map_err(|_| "Mining could not be stopped")?;
+    app.exit(0);
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     use tauri::menu::{Menu, MenuItem};
@@ -964,6 +993,9 @@ pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(windows)]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        preferences::application_preferences,
+        preferences::update_application_preferences,
+        quit_application,
         shell_status,
         system_snapshot,
         provision_xmrig,
@@ -980,9 +1012,11 @@ pub fn run() {
         copy_xmrig_integration_report
     ]);
     #[cfg(not(windows))]
-    let builder = builder.invoke_handler(tauri::generate_handler![shell_status, system_snapshot]);
+    let builder = builder.invoke_handler(tauri::generate_handler![shell_status, system_snapshot, preferences::application_preferences, preferences::update_application_preferences, quit_application]);
     let app = builder
         .setup(|app| {
+            app.manage(Mutex::new(preferences::Store::load(app.path().app_config_dir()?.join("preferences-v1.json"))));
+            if let Some(window) = app.get_webview_window("main") { preferences::restore(&window); }
             app.manage(Mutex::new(SystemObserver::new()));
             app.manage(EngineSupervisor::new());
             #[cfg(windows)]
@@ -1033,23 +1067,7 @@ pub fn run() {
                         }
                     }
                     "quit" => {
-                        #[cfg(windows)]
-                        let stopped = {
-                            let diagnostic = app.state::<mining::integration_diagnostic::IntegrationTestController>();
-                            diagnostic.cancel();
-                            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
-                            while diagnostic.is_running() && std::time::Instant::now() < deadline {
-                                std::thread::sleep(std::time::Duration::from_millis(25));
-                            }
-                            !diagnostic.is_running() && stop_mining_sync(app, true).is_ok()
-                        };
-                        #[cfg(not(windows))]
-                        let supervisor = app.state::<EngineSupervisor>();
-                        #[cfg(not(windows))]
-                        let stopped = supervisor.stop_for_application_quit().is_ok();
-                        if stopped {
-                            app.exit(0);
-                        }
+                        let _ = quit_application(app.clone());
                     }
                     "stop" => {
                         #[cfg(windows)]
@@ -1070,9 +1088,17 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() != "main" { return; }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                let _ = window.hide();
+                preferences::capture(window);
+                if preferences::behaviour(window.app_handle()).close_behaviour == preferences::CloseBehaviour::Quit {
+                    if quit_application(window.app_handle().clone()).is_err() { let _ = window.show(); }
+                } else { let _ = window.hide(); }
+            }
+            if matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) { preferences::observe_geometry(window); }
+            if let WindowEvent::Resized(_) = event {
+                if window.is_minimized().unwrap_or(false) && preferences::behaviour(window.app_handle()).minimise_to_tray { let _ = window.hide(); }
             }
         })
         .build(tauri::generate_context!())
@@ -1085,6 +1111,7 @@ pub fn run() {
             }
         }
         if let tauri::RunEvent::ExitRequested { api, .. } = event {
+            if let Some(window) = app.get_webview_window("main") { preferences::capture(&window.as_ref().window()); }
             #[cfg(windows)]
             {
                 let diagnostic =

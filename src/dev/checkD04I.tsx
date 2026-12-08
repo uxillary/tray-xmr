@@ -10,6 +10,8 @@ import workshopScene from "../workshopScene.json";
 export async function checkD04I(host: HTMLElement, resize?: (element: HTMLElement) => void) {
   const root = createRoot(host);
   const originalUrl = window.location.href;
+  const originalPreferences = localStorage.getItem("ember.preferences");
+  localStorage.removeItem("ember.preferences");
   const originalSidebar = localStorage.getItem("ember.sidebarCollapsed");
   localStorage.removeItem("ember.sidebarCollapsed");
   const wait = (ms = 60) => new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -57,7 +59,7 @@ export async function checkD04I(host: HTMLElement, resize?: (element: HTMLElemen
     pendingReadiness = false; releaseReadiness!(); await wait(); nav("Home").click(); await wait();
     check(toolbar().querySelector(".toolbar-lifecycle")?.textContent === "Ready" && host.querySelector(".device-status-state")?.textContent === "Ready" && host.textContent?.includes("Ready to begin"), "saved readiness reconciles the supervisor's initial NotConfigured consistently");
     host.querySelector<HTMLButtonElement>('[aria-label="Collapse sidebar"]')!.click(); await wait();
-    check(host.querySelector(".app-shell")?.classList.contains("is-sidebar-collapsed") && localStorage.getItem("ember.sidebarCollapsed") === "true", "compact sidebar preference persists");
+    check(host.querySelector(".app-shell")?.classList.contains("is-sidebar-collapsed") && JSON.parse(localStorage.getItem("ember.preferences")!).sidebar === "compact", "compact sidebar preference persists");
     check(Array.from(host.querySelectorAll(".primary-nav button")).every((button) => button.getAttribute("aria-label") && button.getAttribute("title")) && host.querySelectorAll(".primary-nav button").length === 5, "all five compact destinations retain accessible names and contextual titles");
     check(host.querySelector('[aria-label="Home"]')?.getAttribute("aria-current") === "page" && host.querySelector('[aria-label="Expand sidebar"]')?.getAttribute("aria-expanded") === "false", "compact navigation exposes active destination and restore toggle");
     check(toolbar().parentElement?.parentElement?.className === "workspace-shell" && !toolbar().closest(".workspace"), "toolbar is outside the page scroller");
@@ -88,10 +90,11 @@ export async function checkD04I(host: HTMLElement, resize?: (element: HTMLElemen
     check(scene.style.visibility === "hidden" && host.querySelector(".living-core-static"), "remounted scene hides effects and layers behind a complete fallback");
     let finishDecode: (() => void) | undefined;
     for (const image of scene.querySelectorAll<HTMLImageElement>("img")) {
-      const asset = Object.values(manifest.assets).find((asset) => image.getAttribute("src")?.endsWith(asset.file));
+      const asset = Object.values({ ...manifest.assets, ...workshopScene.baseAssets }).find((asset) => image.getAttribute("src")?.endsWith(asset.file));
       const detail = workshopScene.layers.find((asset) => image.getAttribute("src")?.endsWith(asset.file));
-      Object.defineProperty(image, "naturalWidth", { value: asset ? asset.cellWidth * asset.frames : detail!.width * detail!.frames, configurable: true });
-      Object.defineProperty(image, "naturalHeight", { value: asset ? asset.cellHeight : detail!.height, configurable: true });
+      const sprite = Object.values(workshopScene.character.clips).find((asset) => image.getAttribute("src")?.endsWith(asset.file));
+      Object.defineProperty(image, "naturalWidth", { value: asset ? asset.cellWidth * asset.frames : (detail ?? sprite)!.width * (detail ?? sprite)!.frames, configurable: true });
+      Object.defineProperty(image, "naturalHeight", { value: asset ? asset.cellHeight : (detail ?? sprite)!.height, configurable: true });
       image.decode = image.closest(".living-core-layer--workshop") ? () => new Promise<void>((resolve) => { finishDecode = resolve; }) : () => Promise.resolve();
       image.dispatchEvent(new Event("load"));
     }
@@ -137,7 +140,7 @@ export async function checkD04I(host: HTMLElement, resize?: (element: HTMLElemen
     root.render(<App key="preference-remount" invokeCommand={mock} reducedMotion />); await wait();
     check(host.querySelector(".app-shell")?.classList.contains("is-sidebar-collapsed"), "sidebar preference is restored on application remount");
     host.querySelector<HTMLButtonElement>('[aria-label="Expand sidebar"]')!.click(); await wait();
-    check(!host.querySelector(".app-shell")?.classList.contains("is-sidebar-collapsed") && localStorage.getItem("ember.sidebarCollapsed") === "false", "sidebar expands and persists its restored width");
+    check(!host.querySelector(".app-shell")?.classList.contains("is-sidebar-collapsed") && JSON.parse(localStorage.getItem("ember.preferences")!).sidebar === "expanded", "sidebar expands and persists its restored width");
     unavailable = false;
     session = { ...session, state: "notConfigured" };
     setup.ready = true; setup.startAllowed = true; setup.checks.find((item) => item.id === "process")!.passed = true;
@@ -154,5 +157,5 @@ export async function checkD04I(host: HTMLElement, resize?: (element: HTMLElemen
     Array.from(host.querySelectorAll<HTMLButtonElement>(".workspace-notices button")).find((button) => button.textContent === "Check setup again")!.click(); await wait();
     check(toolbar().querySelector(".toolbar-lifecycle")?.textContent === "Ready" && !action("Start mining").disabled, "explicit readiness retry restores the verified idle presentation");
     return `PASS · ${checks} D04I/J operational interaction checks`;
-  } finally { root.unmount(); window.history.replaceState(null, "", originalUrl); if (originalSidebar === null) localStorage.removeItem("ember.sidebarCollapsed"); else localStorage.setItem("ember.sidebarCollapsed", originalSidebar); }
+  } finally { root.unmount(); if (originalPreferences === null) localStorage.removeItem("ember.preferences"); else localStorage.setItem("ember.preferences", originalPreferences); window.history.replaceState(null, "", originalUrl); if (originalSidebar === null) localStorage.removeItem("ember.sidebarCollapsed"); else localStorage.setItem("ember.sidebarCollapsed", originalSidebar); }
 }

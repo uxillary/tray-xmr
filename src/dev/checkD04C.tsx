@@ -57,11 +57,11 @@ export async function checkD04C(host: HTMLElement, fixture: MiningSessionStatus,
     nav("Settings").click(); await wait();
     const settingsView = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>(".settings-nav button")).find((b) => b.textContent === label)!;
     const panel = (id: string) => host.querySelector<HTMLElement>(`#settings-view-${id}`)!;
-    check(!panel("device").hidden && panel("diagnostics").hidden && panel("about").hidden && panel("device").textContent?.includes("Unavailable"), "Settings opens Device with truthful unavailable readings");
+    check(!panel("general").hidden && panel("device").hidden && panel("diagnostics").hidden && panel("about").hidden && panel("device").textContent?.includes("Unavailable"), "Settings opens General and preserves truthful unavailable device readings");
     settingsView("Diagnostics").click(); await wait();
     check(!panel("diagnostics").hidden && panel("device").hidden && !host.querySelector(".integration-test-panel"), "Diagnostics is a separate opt-in view");
     host.querySelector<HTMLInputElement>(".diagnostics-toggle input")!.click(); await wait();
-    check(!!host.querySelector(".integration-test-panel") && localStorage.getItem("ember.diagnosticsMode") === "true", "Diagnostics retains its functional toggle");
+    check(!!host.querySelector(".integration-test-panel") && JSON.parse(localStorage.getItem("ember.preferences")!).diagnosticsMode === true, "Diagnostics retains its functional toggle");
     settingsView("About").click(); await wait();
     check(!panel("about").hidden && panel("diagnostics").hidden && panel("about").textContent?.includes("Memory-only observations"), "About retains app and engine information");
     nav("Home").click(); await wait(); nav("Settings").click(); await wait();

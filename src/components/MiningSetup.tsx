@@ -42,6 +42,7 @@ export type MiningReadiness = {
 };
 
 export type MiningSessionStatus = {
+  telemetryScope?: import("../telemetryFoundation.mjs").TelemetryScope | null;
   state: "unavailable" | "notConfigured" | "ready" | "starting" | "mining" | "paused" | "stopping" | "stopped" | "error";
   processId: number | null;
   sessionDurationSeconds: number | null;
@@ -68,7 +69,7 @@ export type MiningSessionStatus = {
   contribution: { active: boolean; developerSlot: boolean; secondsToSwitch: number | null; userActiveSeconds: number; developerActiveSeconds: number; developerWallet: string };
 };
 
-type Props = { setupStatus?: ConfigurationStatus; toolbarHost?: HTMLElement | null; history?: HashrateHistory; controlsOnly?: boolean; section?: Section; navigate?: (section: Section) => void; invokeCommand?: typeof invoke; reducedMotion?: boolean; setup: MiningReadiness | null; onChange: (setup: MiningReadiness) => void; refresh: () => Promise<void>; session: MiningSessionStatus | null; refreshSession: () => Promise<void>; sessionStatusUnavailable: boolean; diagnosticsMode: boolean; diagnosticRunning: boolean; copyDiagnostics: () => void | Promise<void>; events: EmberEvent[]; eventsUnavailable: boolean };
+type Props = { workshopVisible?: boolean; setupStatus?: ConfigurationStatus; toolbarHost?: HTMLElement | null; history?: HashrateHistory; controlsOnly?: boolean; section?: Section; navigate?: (section: Section) => void; invokeCommand?: typeof invoke; reducedMotion?: boolean; setup: MiningReadiness | null; onChange: (setup: MiningReadiness) => void; refresh: () => Promise<void>; session: MiningSessionStatus | null; refreshSession: () => Promise<void>; sessionStatusUnavailable: boolean; diagnosticsMode: boolean; diagnosticRunning: boolean; copyDiagnostics: () => void | Promise<void>; events: EmberEvent[]; eventsUnavailable: boolean };
 
 const engineCopy: Record<MiningReadiness["engine"], string> = {
   notInstalled: "Not installed",
@@ -79,7 +80,7 @@ const engineCopy: Record<MiningReadiness["engine"], string> = {
   error: "Could not check",
 };
 
-export function MiningSetup({ setupStatus, toolbarHost, history, controlsOnly = false, section = "home", navigate = () => {}, invokeCommand = invoke, reducedMotion = false, setup, onChange, refresh, session, refreshSession, sessionStatusUnavailable, diagnosticsMode, diagnosticRunning, copyDiagnostics, events, eventsUnavailable }: Props) {
+export function MiningSetup({ workshopVisible = true, setupStatus, toolbarHost, history, controlsOnly = false, section = "home", navigate = () => {}, invokeCommand = invoke, reducedMotion = false, setup, onChange, refresh, session, refreshSession, sessionStatusUnavailable, diagnosticsMode, diagnosticRunning, copyDiagnostics, events, eventsUnavailable }: Props) {
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -168,7 +169,7 @@ export function MiningSetup({ setupStatus, toolbarHost, history, controlsOnly = 
   const toolbar = toolbarHost ? createPortal(<MiningToolbar setupStatus={setupStatus} session={session} setup={setup} unavailable={sessionStatusUnavailable} active={active} starting={starting} stopping={stopping}
     startDisabled={!canStart || !setup?.startAllowed || working || stopping || diagnosticRunning} onStart={() => void startMining()} onStop={() => void stopMining()} onSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} />, toolbarHost) : null;
   const workspace = (content: React.ReactNode) => <>{toolbar}<section className={`unified-workspace destination-${section}`} aria-label={`${section} mining workspace`}>
-    {(home || statistics || !toolbarHost) && <MiningSessionTelemetry setupStatus={setupStatus} shellControls={!!toolbarHost} history={history} reducedMotion={reducedMotion} session={session} setup={setup} statusUnavailable={sessionStatusUnavailable}
+    {(home || statistics || !toolbarHost) && <MiningSessionTelemetry workshopVisible={workshopVisible} setupStatus={setupStatus} shellControls={!!toolbarHost} history={history} reducedMotion={reducedMotion} session={session} setup={setup} statusUnavailable={sessionStatusUnavailable}
       controlsOnly={!home && !statistics} statisticsOnly={statistics} homeOnly={home} onSetup={() => navigate("setup")}
       onStop={active ? () => void stopMining() : undefined} stopping={stopping}
       onStart={home && !active && setup?.ready && session && !sessionStatusUnavailable && ["ready", "notConfigured", "stopped", "error"].includes(session.state) ? () => void startMining() : undefined}

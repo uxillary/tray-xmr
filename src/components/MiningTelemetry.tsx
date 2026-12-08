@@ -17,15 +17,15 @@ import type { MiningReadiness, MiningSessionStatus } from "./MiningSetup";
 import "./MiningTelemetry.css";
 
 type Props = { session: MiningSessionStatus | null; setup: MiningReadiness | null; statusUnavailable?: boolean };
-type SessionProps = Props & { setupStatus?: ConfigurationStatus; history?: HashrateHistory; shellControls?: boolean; controlsOnly?: boolean; homeOnly?: boolean; statisticsOnly?: boolean; onSetup?: () => void; onStop?: () => void; stopping?: boolean; reducedMotion?: boolean; inspectFrame?: number; onStart?: () => void; startDisabled?: boolean; starting?: boolean };
+type SessionProps = Props & { workshopVisible?: boolean; setupStatus?: ConfigurationStatus; history?: HashrateHistory; shellControls?: boolean; controlsOnly?: boolean; homeOnly?: boolean; statisticsOnly?: boolean; onSetup?: () => void; onStop?: () => void; stopping?: boolean; reducedMotion?: boolean; inspectFrame?: number; onStart?: () => void; startDisabled?: boolean; starting?: boolean };
 
-export function MiningSessionTelemetry({ setupStatus, shellControls = false, history, session, setup, statusUnavailable = false, onStop, stopping = false, reducedMotion = false, inspectFrame, onStart, startDisabled = false, starting: startPending = false, controlsOnly = false, homeOnly = false, statisticsOnly = false, onSetup }: SessionProps) {
+export function MiningSessionTelemetry({ workshopVisible = true, setupStatus, shellControls = false, history, session, setup, statusUnavailable = false, onStop, stopping = false, reducedMotion = false, inspectFrame, onStart, startDisabled = false, starting: startPending = false, controlsOnly = false, homeOnly = false, statisticsOnly = false, onSetup }: SessionProps) {
   const [windowMs, setWindowMs] = useState(120000);
   const observedSession = useObservedSession(session, !controlsOnly);
-  const view = miningTelemetryViewModel(observedSession, setup);
+  const view = miningTelemetryViewModel(observedSession, setup, { history, unavailable: statusUnavailable });
   const core = livingCoreState({ session: observedSession, readiness: setup, readinessStatus: setupStatus, statusUnavailable });
   const [intensity, setIntensity] = useState(initialIntensity);
-  const intensityKey = `${session?.processId}:${setup?.profile}:${setup?.threads}`;
+  const intensityKey = `${session?.telemetryScope?.processRunId ?? session?.processId}:${setup?.profile}:${setup?.threads}`;
   useEffect(() => {
     setIntensity((previous) => stepIntensity(previous, { session: observedSession, key: intensityKey, unavailable: statusUnavailable, reducedMotion }));
   }, [observedSession, intensityKey, statusUnavailable, reducedMotion]);
@@ -62,7 +62,7 @@ export function MiningSessionTelemetry({ setupStatus, shellControls = false, his
       {!controlsOnly && !homeOnly && session?.error && <p className="workspace-session-error" role="alert">{statusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
     {!controlsOnly && <div className={`mining-operation mining-operation--living mining-operation--${core.lifecycle}${firstRun ? " is-welcome" : ""}${statisticsOnly ? " is-statistics" : ""}${homeOnly ? " is-home" : ""}`}>
       {!statisticsOnly && <section className="operation-main" aria-label="Mining session status">
-        <div className="operation-world"><LivingCore view={core} reducedMotion={reducedMotion} inspectFrame={inspectFrame} intensity={motion} /><span className="core-caption">SQUISH’S WORKSHOP <span aria-hidden="true"> / </span><span>{core.activeWork ? "TENDING THE CORE" : core.lifecycle === "starting" ? "GETTING READY" : core.lifecycle === "stopping" ? "HEADING HOME" : "AT REST"}</span></span></div>
+        {workshopVisible && <div className="operation-world"><LivingCore view={core} reducedMotion={reducedMotion} inspectFrame={inspectFrame} intensity={motion} /><span className="core-caption">SQUISH’S WORKSHOP <span aria-hidden="true"> / </span><span>{core.activeWork ? "TENDING THE CORE" : core.lifecycle === "starting" ? "GETTING READY" : core.lifecycle === "stopping" ? "HEADING HOME" : "AT REST"}</span></span></div>}
         <div className="operation-console">
           {resting ? homeOnly ? <div className="operation-resting">{statusHeader}{historicalRate !== null && <span className="operation-last-rate">Last reported: {historicalRate} · no live hashrate</span>}</div> : <div className="operation-resting">
             <span className="operation-kicker">{core.lifecycle === "stopped" ? "AT REST" : "YOUR WORKSPACE"}</span>
@@ -92,15 +92,17 @@ export function MiningSessionTelemetry({ setupStatus, shellControls = false, his
           <ThreadCapacity setup={setup} />
         </div>
         <div className="operation-time">
-          <span className="operational-label" title="Backend-reported active time; may span contribution slots and explicit starts"><ClockIcon aria-hidden="true" /> {resting && sessionDuration ? "Last session" : "Session"}</span>
+          <span className="operational-label" title="Scheduler-accounted mining time across starts and contribution slots in this app run"><ClockIcon aria-hidden="true" /> App mining time</span>
           <strong>{sessionDuration ?? (resting ? "Not running" : starting ? "—" : "Unavailable")}</strong>
         </div>
-        <div className="operation-work" aria-label={`Accepted results: ${accepted}; rejected results: ${rejected}`}>
+        <div className="operation-work" title="Current engine process counters reset on restarts, including contribution switches. Activity includes earlier processes." aria-label={`Engine process · Accepted results: ${accepted}; rejected results: ${rejected}`}>
           <span><span><CheckCircleIcon aria-hidden="true" /> {resting && acceptedValue !== null ? "Last accepted" : "Accepted"}</span><strong>{accepted}</strong></span>
           <span className={rejectedValue !== null && rejectedValue > 0 ? "has-rejections" : ""}><span>{resting && rejectedValue !== null ? "Last rejected" : "Rejected"}</span><strong>{rejected}</strong></span>
         </div>
 
       </section>}
+
+      {homeOnly && (live || stoppedReport) && <p className="insights-caption">{resting ? "Last engine process" : "Engine process"} results · {view.foundation.scope?.destination === "developerContribution" ? "developer contribution" : view.foundation.scope?.destination === "userWallet" ? "your wallet" : "destination unavailable"} · resets on restart. Activity includes earlier processes.</p>}
 
       {session?.contribution?.active && <p className="workspace-fee">5% developer fee · {session.contribution.developerSlot ? "Developer wallet active" : "Your saved wallet active"} · next switch in {formatSwitchTime(session.contribution.secondsToSwitch)} <span>{homeOnly ? "Full disclosures in Mining setup and Statistics" : "Details below"}</span></p>}
       {!homeOnly && (!statisticsOnly || hasObservations || live) && <SessionInsights expanded={statisticsOnly} history={performanceHistory} session={observedSession} setup={setup} windowMs={windowMs} live={live} delayed={delayed} statusUnavailable={statusUnavailable} />}
@@ -129,7 +131,7 @@ export function MiningSessionTelemetry({ setupStatus, shellControls = false, his
             <Detail label="Pool TLS" value={session?.telemetry?.poolConnection?.tlsVersion ?? "Unavailable"} />
             <Detail label="Pool algorithm" value={view.algorithm ?? "Unavailable"} />
             <Detail label="Current job difficulty" value={formatNumber(view.currentJobDifficulty)} help="Work target assigned by the pool; not a reward amount." />
-            <Detail label="Accepted difficulty" value={formatNumber(view.acceptedDifficulty)} help="Total difficulty of accepted submissions in this session." />
+            <Detail label="Accepted difficulty" value={formatNumber(view.acceptedDifficulty)} help="Total difficulty of accepted submissions in this engine process; not earnings." />
           </dl></section>
           <section aria-labelledby="details-engine"><h3 id="details-engine"><InstrumentMotif kind="engine" /> Engine</h3><dl>
             <Detail label="Engine version" value={session?.telemetry?.engineVersion || setup?.engineVersion || "Unavailable"} />

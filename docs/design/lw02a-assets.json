@@ -1,0 +1,584 @@
+{
+  "sources": {
+    "chibi-spritesheet.png": "49fb407565808796b1e80e6fadc5168187cb01156a8a77e37e7639585fb213d8",
+    "ember-spritesheet2.png": "e7d5b96dae8c9ca19b85476925f16c8d6a9a39142c762e1e83bcb48ef709b175",
+    "ember-workshop.png": "c4ba48b13a5894dbd5d9f395187c1aef7aa2c1a6985d1c2fbc244c6d99771922",
+    "steampunk-spritesheet.png": "21aafe22d7b857feab2a92bcde455f25f2d079faf12a5c593afe6bf0060e5e6c"
+  },
+  "assets": {
+    "squish-idle.png": {
+      "source": "chibi-spritesheet.png",
+      "sourceCells": [
+        [
+          280,
+          0,
+          445,
+          174
+        ],
+        [
+          450,
+          0,
+          610,
+          174
+        ],
+        [
+          612,
+          0,
+          775,
+          174
+        ],
+        [
+          780,
+          0,
+          940,
+          174
+        ],
+        [
+          945,
+          0,
+          1100,
+          174
+        ]
+      ],
+      "size": [
+        160,
+        32
+      ],
+      "frames": 5,
+      "cell": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        32
+      ]
+    },
+    "squish-walk.png": {
+      "source": "chibi-spritesheet.png",
+      "sourceCells": [
+        [
+          100,
+          174,
+          263,
+          340
+        ],
+        [
+          275,
+          174,
+          435,
+          340
+        ],
+        [
+          450,
+          174,
+          605,
+          340
+        ],
+        [
+          612,
+          174,
+          770,
+          340
+        ],
+        [
+          780,
+          174,
+          935,
+          340
+        ],
+        [
+          950,
+          174,
+          1105,
+          340
+        ],
+        [
+          1110,
+          174,
+          1260,
+          340
+        ],
+        [
+          1284,
+          174,
+          1440,
+          340
+        ]
+      ],
+      "size": [
+        256,
+        32
+      ],
+      "frames": 8,
+      "cell": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        32
+      ]
+    },
+    "squish-tend.png": {
+      "source": "chibi-spritesheet.png",
+      "sourceCells": [
+        [
+          245,
+          844,
+          397,
+          1010
+        ],
+        [
+          432,
+          844,
+          590,
+          1010
+        ],
+        [
+          618,
+          844,
+          775,
+          1010
+        ],
+        [
+          790,
+          844,
+          950,
+          1010
+        ],
+        [
+          985,
+          844,
+          1143,
+          1010
+        ],
+        [
+          1155,
+          844,
+          1316,
+          1010
+        ]
+      ],
+      "size": [
+        192,
+        32
+      ],
+      "frames": 6,
+      "cell": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        32
+      ]
+    },
+    "squish-inspect.png": {
+      "source": "chibi-spritesheet.png",
+      "sourceCells": [
+        [
+          76,
+          672,
+          235,
+          844
+        ],
+        [
+          1132,
+          672,
+          1290,
+          844
+        ],
+        [
+          1308,
+          672,
+          1467,
+          844
+        ]
+      ],
+      "size": [
+        96,
+        32
+      ],
+      "frames": 3,
+      "cell": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        32
+      ]
+    },
+    "squish-rest.png": {
+      "source": "chibi-spritesheet.png",
+      "sourceCells": [
+        [
+          955,
+          672,
+          1110,
+          844
+        ]
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "frames": 1,
+      "cell": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        32
+      ]
+    },
+    "squish-notice.png": {
+      "source": "chibi-spritesheet.png",
+      "sourceCells": [
+        [
+          76,
+          672,
+          235,
+          844
+        ],
+        [
+          263,
+          672,
+          420,
+          844
+        ]
+      ],
+      "size": [
+        64,
+        32
+      ],
+      "frames": 2,
+      "cell": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        32
+      ]
+    },
+    "squish-stretch.png": {
+      "source": "chibi-spritesheet.png",
+      "sourceCells": [
+        [
+          76,
+          672,
+          235,
+          844
+        ],
+        [
+          445,
+          672,
+          600,
+          844
+        ],
+        [
+          618,
+          672,
+          772,
+          844
+        ]
+      ],
+      "size": [
+        96,
+        32
+      ],
+      "frames": 3,
+      "cell": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        32
+      ]
+    },
+    "squish-quiet.png": {
+      "source": "chibi-spritesheet.png",
+      "sourceCells": [
+        [
+          1132,
+          672,
+          1290,
+          844
+        ]
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "frames": 1,
+      "cell": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        32
+      ]
+    },
+    "lw02a-workshop.png": {
+      "source": "ember-workshop.png",
+      "sourceCells": [
+        [
+          0,
+          0,
+          1870,
+          841
+        ]
+      ],
+      "size": [
+        320,
+        144
+      ],
+      "frames": 1,
+      "cell": [
+        320,
+        144
+      ]
+    },
+    "lw02a-crystal-dormant.png": {
+      "source": "ember-workshop.png",
+      "sourceCells": [
+        [
+          1256,
+          374,
+          1363,
+          549
+        ]
+      ],
+      "size": [
+        320,
+        144
+      ],
+      "frames": 1,
+      "cell": [
+        320,
+        144
+      ]
+    },
+    "lw02a-crystal-lit.png": {
+      "source": "ember-workshop.png",
+      "sourceCells": [
+        [
+          1256,
+          374,
+          1363,
+          549
+        ]
+      ],
+      "size": [
+        320,
+        144
+      ],
+      "frames": 1,
+      "cell": [
+        320,
+        144
+      ]
+    },
+    "lw02a-foreground.png": {
+      "source": "ember-workshop.png",
+      "sourceCells": [
+        [
+          0,
+          736,
+          1870,
+          841
+        ]
+      ],
+      "size": [
+        320,
+        144
+      ],
+      "frames": 1,
+      "cell": [
+        320,
+        144
+      ]
+    },
+    "lw02a-machinery.png": {
+      "source": "steampunk-spritesheet.png",
+      "sourceCells": [
+        [
+          12,
+          4,
+          189,
+          186
+        ],
+        [
+          189,
+          4,
+          353,
+          186
+        ],
+        [
+          353,
+          4,
+          518,
+          186
+        ],
+        [
+          518,
+          4,
+          682,
+          186
+        ],
+        [
+          682,
+          4,
+          848,
+          186
+        ],
+        [
+          848,
+          4,
+          1018,
+          186
+        ]
+      ],
+      "size": [
+        240,
+        40
+      ],
+      "frames": 6,
+      "cell": [
+        40,
+        40
+      ]
+    },
+    "lw02a-fan.png": {
+      "source": "steampunk-spritesheet.png",
+      "sourceCells": [
+        [
+          12,
+          202,
+          175,
+          359
+        ],
+        [
+          175,
+          202,
+          337,
+          359
+        ],
+        [
+          337,
+          202,
+          499,
+          359
+        ],
+        [
+          499,
+          202,
+          661,
+          359
+        ],
+        [
+          661,
+          202,
+          822,
+          359
+        ],
+        [
+          822,
+          202,
+          984,
+          359
+        ]
+      ],
+      "size": [
+        180,
+        30
+      ],
+      "frames": 6,
+      "cell": [
+        30,
+        30
+      ]
+    },
+    "lw02a-piston.png": {
+      "source": "steampunk-spritesheet.png",
+      "sourceCells": [
+        [
+          4,
+          367,
+          150,
+          537
+        ],
+        [
+          150,
+          367,
+          296,
+          537
+        ],
+        [
+          296,
+          367,
+          442,
+          537
+        ],
+        [
+          442,
+          367,
+          590,
+          537
+        ],
+        [
+          590,
+          367,
+          736,
+          537
+        ],
+        [
+          736,
+          367,
+          887,
+          537
+        ]
+      ],
+      "size": [
+        156,
+        32
+      ],
+      "frames": 6,
+      "cell": [
+        26,
+        32
+      ]
+    },
+    "lw02a-illumination.png": {
+      "source": "LW01 registered pixel accents",
+      "sourceCells": [],
+      "size": [
+        1280,
+        144
+      ],
+      "frames": 4,
+      "cell": [
+        320,
+        144
+      ]
+    },
+    "lw02a-fallback.png": {
+      "source": "composite of normalized owner artwork",
+      "sourceCells": [],
+      "size": [
+        320,
+        144
+      ],
+      "frames": 1,
+      "cell": [
+        320,
+        144
+      ]
+    }
+  }
+}

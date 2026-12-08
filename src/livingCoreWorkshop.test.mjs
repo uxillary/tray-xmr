@@ -12,10 +12,18 @@ import { livingCoreState } from "./livingCoreState.mjs";
 
 const scene = JSON.parse(readFileSync(new URL("./workshopScene.json", import.meta.url), "utf8"));
 const manifest = JSON.parse(readFileSync(new URL("./livingCoreManifest.json", import.meta.url), "utf8"));
+const baseAssets = { ...manifest.assets, ...scene.baseAssets };
 const view = (state, freshness = "fresh", rate = 100) => livingCoreState({ session: { state, telemetryFreshness: freshness, telemetry: { shortHashrate: rate } } });
 
 test("replaceable pixel plates have exact strip geometry and no animated or external SVG content", () => {
-  for (const layer of scene.layers) {
+  for (const layer of [...scene.layers, ...Object.values(scene.character.clips)]) {
+    if (layer.file.endsWith('.png')) {
+      const bytes = readFileSync(new URL(`../public/living-core/v3/${layer.file}`, import.meta.url));
+      assert.equal(bytes.readUInt32BE(16), layer.width * layer.frames, layer.file);
+      assert.equal(bytes.readUInt32BE(20), layer.height, layer.file);
+      assert.equal(bytes[25], 6, `${layer.file} has RGBA transparency`);
+      continue;
+    }
     const source = readFileSync(new URL(`../public/living-core/v3/${layer.file}`, import.meta.url), "utf8");
     const svg = new JSDOM(source, { contentType: "image/svg+xml" });
     const root = svg.window.document.documentElement;
@@ -79,10 +87,11 @@ test("workshop decodes atomically, gates all channels, cuts stale work, settles 
       let release;
       await act(async () => {
         for (const image of host.querySelectorAll(".living-core-scene img")) {
-          const base = Object.values(manifest.assets).find((asset) => image.src.endsWith(asset.file));
+          const base = Object.values(baseAssets).find((asset) => image.src.endsWith(asset.file));
           const art = scene.layers.find((asset) => image.src.endsWith(asset.file));
-          Object.defineProperty(image, "naturalWidth", { configurable: true, value: base ? base.cellWidth * base.frames : art.width * art.frames });
-          Object.defineProperty(image, "naturalHeight", { configurable: true, value: base ? base.cellHeight : art.height });
+          const sprite = Object.values(scene.character.clips).find((asset) => image.src.endsWith(asset.file));
+          Object.defineProperty(image, "naturalWidth", { configurable: true, value: base ? base.cellWidth * base.frames : (art ?? sprite).width * (art ?? sprite).frames });
+          Object.defineProperty(image, "naturalHeight", { configurable: true, value: base ? base.cellHeight : (art ?? sprite).height });
           image.decode = hold && art?.id === "foreground" ? () => new Promise((resolve) => { release = resolve; }) : () => Promise.resolve();
           image.dispatchEvent(new window.Event("load"));
         }
@@ -99,21 +108,39 @@ test("workshop decodes atomically, gates all channels, cuts stale work, settles 
     await act(async () => release());
     assert.equal(viewport().dataset.assetStatus, "ready");
     assert.equal(pending.size, 1);
+    assert.equal(host.querySelector('.living-core-layer--character').dataset.clip, 'squish-idle.png');
+    const idleFrames = new Set();
+    for (let i = 0; i < 26; i++) { await advance(); idleFrames.add(viewport().dataset.frame); }
+    assert.equal(idleFrames.size, 5, 'real supplied idle sequence advances through all five poses');
     await render("starting");
     assert.equal(viewport().dataset.mode, "starting");
     for (let i = 0; i < 8; i++) await advance();
     assert.ok(Number(viewport().dataset.x) > 78);
+    assert.equal(host.querySelector('.living-core-layer--character').dataset.clip, 'squish-walk.png');
+    const walking = new Set();
+    for (let i = 0; i < 9; i++) { await advance(); walking.add(viewport().dataset.frame); }
+    assert.equal(walking.size, 8, 'walk uses eight actual frames instead of the legacy four poses');
     const x = viewport().dataset.x;
     await render("mining"); await decode();
     assert.equal(viewport().dataset.x, x, "lifecycle retarget keeps position");
     for (let i = 0; i < 12; i++) await advance();
     assert.ok(Number(light().style.opacity) > 0);
     assert.equal(viewport().dataset.mode, "working");
+    assert.equal(host.querySelector('.living-core-layer--character').dataset.clip, 'squish-tend.png');
+    const machines = new Set(), phases = new Set();
+    for (let i = 0; i < 20; i++) {
+      await advance();
+      machines.add(host.querySelector('.workshop-art--machinery').dataset.channelFrame);
+      phases.add([...host.querySelectorAll('[data-channel="machine"]')].map((layer) => layer.dataset.channelFrame).join(':'));
+    }
+    assert.equal(machines.size, 6, 'six-frame machinery follows the existing continuous phase without clipping');
+    assert.ok(phases.size >= 6, 'fan and piston retain phase offsets');
     await render("mining", "stale");
     assert.equal(pending.size, 0);
     assert.equal(light().style.opacity, "0");
     assert.equal(host.querySelector('[data-channel="machine"]').dataset.channelFrame, "0");
     assert.equal(viewport().dataset.mode, "stale");
+    assert.equal(host.querySelector('.living-core-layer--character').dataset.clip, 'squish-quiet.png');
     assert.equal(host.querySelector('[src$="crystal-lit.png"]'), null);
     for (const [state, freshness, rate, mode] of [["mining", "unavailable", 100, "waiting"], ["mining", "fresh", 0, "waiting"], ["error", "fresh", 100, "error"], ["unavailable", "fresh", 100, "unavailable"]]) {
       await render(state, freshness, false, rate);
@@ -141,10 +168,13 @@ test("workshop decodes atomically, gates all channels, cuts stale work, settles 
     while (pending.size) { await advance(); assert.ok(++steps < 35); }
     assert.equal(viewport().dataset.x, "78");
     assert.equal(viewport().dataset.playing, "false");
+    assert.equal(host.querySelector('.living-core-layer--character').dataset.clip, 'squish-rest.png');
     // Broken replacement art restores the neutral existing composition.
-    await act(async () => { host.querySelector('[src$="foreground.svg"]').dispatchEvent(new window.Event("error")); });
+    await act(async () => { host.querySelector('.workshop-art--foreground img').dispatchEvent(new window.Event("error")); });
     assert.equal(viewport().dataset.assetStatus, "fallback");
     assert.ok(host.querySelector(".living-core-static")); assert.equal(pending.size, 0);
+    await act(async () => host.querySelector('.living-core-static').dispatchEvent(new window.Event('error')));
+    assert.ok(host.querySelector('.living-core-static').src.endsWith(manifest.fallback), "original known-good fallback survives replacement failure");
     await act(async () => root.unmount()); unmounted = true;
     assert.equal(pending.size, 0); assert.equal(listeners.size, 0); assert.equal(intersect, null);
   } finally {

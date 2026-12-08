@@ -77,6 +77,7 @@ export function EmberStream({ events, unavailable = false, compact = false, oper
       {compact && <a className="text-action journal-link" href="#/activity">Full journal →</a>}
       {operational && compact && <button className="text-action journal-toggle" type="button" aria-expanded={!collapsed} aria-controls={viewportId} onClick={() => { rememberPosition(); setJournalCollapsed(!journalCollapsed); }}>{collapsed ? "Restore journal" : "Collapse journal"}</button>}
     </header>
+    {!compact && <p className="insights-caption">Recent app-run events across engine processes and contribution slots. Current engine counters may have reset.</p>}
     {unavailable && <p className="stream-warning" role="status">Activity updates unavailable.{recent.length > 0 ? " Last received events retained." : ""}</p>}
     <div id={viewportId} hidden={collapsed} className="stream-viewport" ref={viewport} tabIndex={preview ? undefined : 0} role="region" aria-label={preview ? "Latest three activity events" : "Activity events, oldest to latest"} aria-describedby={preview ? undefined : helpId} onKeyDown={(event) => {
       if (event.target !== event.currentTarget) return;

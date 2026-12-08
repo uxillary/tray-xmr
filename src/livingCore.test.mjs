@@ -33,6 +33,7 @@ after(() => vite.close());
 
 const mining = { state: "mining", startupStage: null, telemetryFreshness: "fresh", telemetry: { shortHashrate: 128, sampleTimeUnixMs: Date.now() } };
 const manifest = JSON.parse(readFileSync(new URL("../public/living-core/v3/manifest.json", import.meta.url), "utf8"));
+const scene = JSON.parse(readFileSync(new URL("./workshopScene.json", import.meta.url), "utf8"));
 
 test("all decorative poses use real local sprite sheets with a neutral static fallback", () => {
   for (const state of ["notConfigured", "ready", "starting", "mining", "paused", "stopping", "stopped", "error", "unavailable"]) {
@@ -40,7 +41,7 @@ test("all decorative poses use real local sprite sheets with a neutral static fa
     assert.match(html, /aria-hidden="true"/);
     assert.match(html, /living-core--still/);
     assert.match(html, new RegExp(`data-lifecycle="${state}"`));
-    assert.match(html, /scene-fallback\.png/);
+    assert.ok(html.includes(scene.fallback));
     assert.match(html, new RegExp(manifest.assets[manifest.clips[state].character].file.replaceAll(".", "\\.")));
     assert.doesNotMatch(html, /<button|<canvas|aria-live/);
   }

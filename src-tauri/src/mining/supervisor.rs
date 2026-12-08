@@ -238,6 +238,27 @@ impl EngineSupervisor {
             .and_then(|inner| inner.telemetry.clone())
     }
 
+    /// Sample and attribution are copied under one lock; a slot switch cannot mix them.
+    pub fn scoped_telemetry(
+        &self,
+    ) -> (
+        Option<MiningTelemetry>,
+        TelemetryFreshness,
+        Option<super::events::TelemetryScope>,
+    ) {
+        self.inner
+            .lock()
+            .map(|inner| {
+                let freshness = match inner.telemetry_received_at {
+                    None => TelemetryFreshness::Unavailable,
+                    Some(at) if at.elapsed() > TELEMETRY_STALE_AFTER => TelemetryFreshness::Stale,
+                    Some(_) => TelemetryFreshness::Fresh,
+                };
+                (inner.telemetry.clone(), freshness, inner.events.scope())
+            })
+            .unwrap_or((None, TelemetryFreshness::Unavailable, None))
+    }
+
     pub fn events(&self) -> Vec<EmberEvent> {
         self.inner
             .lock()
@@ -520,6 +541,7 @@ impl EngineSupervisor {
                         .mining_started(&telemetry, super::events::timestamp_now_ms());
                     inner.mining_started_at = Some(Instant::now());
                     inner.telemetry = Some(telemetry);
+                    inner.telemetry_received_at = Some(Instant::now());
                     if let (Some(stage), Some(started)) =
                         (inner.startup_stage, inner.startup_stage_started)
                     {
@@ -1004,6 +1026,8 @@ mod tests {
     fn test_event_context() -> EventSessionContext {
         EventSessionContext {
             session_id: "test-session".into(),
+            continues_mining_session: false,
+            destination: super::super::events::WorkDestination::UserWallet,
             profile: MiningProfile::Quiet,
             configured_threads: Some(4),
         }
@@ -1184,6 +1208,11 @@ mod tests {
         assert_eq!(supervisor.status().state, EngineLifecycleState::Mining);
         assert!(supervisor.status().process_id.is_some());
         assert_eq!(supervisor.telemetry().unwrap().paused, Some(false));
+        assert_eq!(supervisor.telemetry_freshness(), TelemetryFreshness::Fresh);
+        let (telemetry, freshness, scope) = supervisor.scoped_telemetry();
+        assert_eq!(freshness, TelemetryFreshness::Fresh);
+        assert!(telemetry.is_some());
+        assert_eq!(scope.unwrap().process_run_id, "test-session");
         let timings = supervisor.status().startup_timings;
         let stages = timings
             .iter()

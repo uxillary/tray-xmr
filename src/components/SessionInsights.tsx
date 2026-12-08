@@ -21,8 +21,11 @@ export function SessionInsights({ history, session, setup, windowMs, live, delay
   const report = history.report;
   const telemetry = report?.telemetry;
   // Missing rate interrupts the plot, but does not invalidate fresh pool/result evidence.
-  const current = live && !statusUnavailable && session?.telemetryFreshness === "fresh" && report != null && report.time === session.telemetry?.sampleTimeUnixMs;
+  const sameProcess = !session?.telemetryScope || report?.scope?.processRunId === session.telemetryScope.processRunId;
+  const current = live && sameProcess && !statusUnavailable && session?.telemetryFreshness === "fresh" && report != null && report.time === session.telemetry?.sampleTimeUnixMs;
   const results = telemetry?.results;
+  const scope = report?.scope;
+  const destination = scope?.destination === "userWallet" ? "your wallet" : scope?.destination === "developerContribution" ? "developer contribution" : "destination unavailable";
   const ratio = acceptanceRatio(results?.accepted, results?.rejected);
   const allocation = miningTelemetryViewModel(null, setup);
   const pool = telemetry?.poolConnection;
@@ -51,7 +54,7 @@ export function SessionInsights({ history, session, setup, windowMs, live, delay
           <h3 id={`${id}-results`}><CheckCircleIcon aria-hidden="true" /> Result quality <small>{current ? "Reported" : "Last reported"}</small></h3>
           <div className="results-reading"><strong>{ratio === null ? "—" : `${(ratio * 100).toFixed(1)}%`}</strong><span>accepted responses<b>{results?.accepted?.toLocaleString() ?? "—"} accepted · {results?.rejected?.toLocaleString() ?? "—"} rejected</b></span></div>
           <svg className="results-proportion" viewBox="0 0 1000 12" preserveAspectRatio="none" role="img" aria-label={ratio === null ? "Acceptance ratio unavailable" : `${(ratio * 100).toFixed(1)} percent accepted; ${((1 - ratio) * 100).toFixed(1)} percent rejected`}><rect className="coverage-track" width="1000" height="12" rx="3" />{ratio !== null && <><rect className="results-accepted" width={ratio * 1000} height="12" rx="2" /><rect className="results-rejected" x={ratio * 1000} width={(1 - ratio) * 1000} height="12" rx="2" /></>}</svg>
-          <p className="insights-caption">{ratio === null ? results?.accepted === 0 && results?.rejected === 0 ? "No submissions reported yet." : "Both response counts are required." : "Accepted ÷ (accepted + rejected)."} Engine process counters · not wallet earnings.</p>
+          <p className="insights-caption">{ratio === null ? results?.accepted === 0 && results?.rejected === 0 ? "No submissions reported yet." : "Both response counts are required." : "Accepted ÷ (accepted + rejected)."} Engine process · {destination}. Resets on restart; Activity includes earlier processes. Not earnings.</p>
         </section>
       </div>
 
@@ -61,9 +64,15 @@ export function SessionInsights({ history, session, setup, windowMs, live, delay
         <div><span>Engine · {current ? "reported" : "last reported"}</span><strong>{telemetry?.engineVersion ? `XMRig ${telemetry.engineVersion}` : "Version unavailable"}</strong><small>Huge Pages {telemetry?.cpuHugePages ? `${telemetry.cpuHugePages.allocated} / ${telemetry.cpuHugePages.total} allocated` : "unavailable"}</small></div>
       </section>
       <details className="insights-method"><summary>Scope & measurement notes</summary>
-        <dl><div><dt>Retained process observations</dt><dd>{retained.count} readings · {duration(retained.spanMs)} span · mean {formatHashrate(retained.mean) ?? "—"} · peak {formatHashrate(retained.peak) ?? "—"}</dd></div><div><dt>Selected-window minimum</dt><dd>{formatHashrate(stats.minimum) ?? "Unavailable"}</dd></div><div><dt>Backend active time{current ? "" : " · last reported"}</dt><dd>{formatSessionDuration(report?.duration ?? null) ?? "Unavailable"} · may accumulate across contribution slots and explicit starts</dd></div><div><dt>Snapshot mining destination</dt><dd>{report?.developerSlot === true ? "Developer wallet slot" : report?.developerSlot === false ? "Saved wallet slot" : "Not attributed"} · counters are not wallet accounting</dd></div></dl>
-        <p>Means give every valid 10-second-average observation equal weight, even at irregular intervals. Coverage sums only intervals between neighbouring observations within uninterrupted stretches; it does not fill missing measurements. A single reading has zero duration. Isolated readings appear as a thin mark.</p>
-        <p>Memory only: up to 15 minutes / 1,024 readings from one observed process segment. Process changes clear history, including contribution switches. No reliable full-session identity is available; these are partial observations, not a complete session report.</p>
+        <dl><div><dt>Retained process observations</dt><dd>{retained.count} readings · {duration(retained.spanMs)} span · mean {formatHashrate(retained.mean) ?? "—"} · peak {formatHashrate(retained.peak) ?? "—"}</dd></div><div><dt>Selected-window minimum</dt><dd>{formatHashrate(stats.minimum) ?? "Unavailable"}</dd></div><div><dt>App-run accounted mining time{current ? "" : " · last reported"}</dt><dd>{formatSessionDuration(report?.duration ?? null) ?? "Unavailable"} · across starts and contribution slots</dd></div><div><dt>Snapshot mining destination</dt><dd>{report?.developerSlot === true ? "Developer wallet slot" : report?.developerSlot === false ? "Saved wallet slot" : "Not attributed"} · counters are not wallet accounting</dd></div></dl>
+        <p>Mean and peak use observed 10-second averages. Coverage counts intervals between uninterrupted readings; gaps stay empty. A single reading has zero duration.</p>
+        <p>Memory only: up to 15 minutes / 1,024 readings from one observed process segment. Process changes clear history, including contribution switches. Session and destination IDs accompany new snapshots; retained process observations are not a complete session report.</p>
+        {scope && <dl>
+          <div><dt>Session observed increases · your wallet / developer</dt><dd>{scope.sessionObserved.userWallet.accepted} / {scope.sessionObserved.developerContribution.accepted} accepted · {scope.sessionObserved.userWallet.rejected} / {scope.sessionObserved.developerContribution.rejected} rejected</dd></div>
+          <div><dt>App-run observed increases · your wallet / developer</dt><dd>{scope.appRunObserved.userWallet.accepted} / {scope.appRunObserved.developerContribution.accepted} accepted · {scope.appRunObserved.userWallet.rejected} / {scope.appRunObserved.developerContribution.rejected} rejected</dd></div>
+          {!scope.resultCountersReliable && <div><dt>Result feedback</dt><dd>Counter regression observed; feedback paused until the next engine process.</dd></div>}
+        </dl>}
+        <p>Observed increases exclude initial baselines and unobserved work. They survive journal eviction, but are not complete submission totals. Full-session duration and retained measurements are deferred to T04.</p>
       </details>
     </div>
   </details>;

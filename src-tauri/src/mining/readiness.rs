@@ -542,7 +542,7 @@ fn save_saved(root: &Path, saved: &SavedSetup) -> Result<(), String> {
     result
 }
 
-fn replace_file(source: &Path, destination: &Path) -> Result<(), String> {
+pub(crate) fn replace_file(source: &Path, destination: &Path) -> Result<(), String> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::{
         MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,

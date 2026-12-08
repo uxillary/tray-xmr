@@ -1,3 +1,4 @@
+import { telemetryFoundation } from "./telemetryFoundation.mjs";
 const activeStates = new Set(["mining", "paused"]);
 
 export function formatHashrate(value) {
@@ -35,7 +36,7 @@ export function formatSessionDuration(seconds) {
   return leftoverHours === 0 ? `${days}d` : `${days}d ${leftoverHours}h`;
 }
 
-export function miningTelemetryViewModel(session, setup) {
+export function miningTelemetryViewModel(session, setup, options = {}) {
   const telemetry = session?.telemetry ?? null;
   const freshness = session?.telemetryFreshness ?? "unavailable";
   const state = session?.state ?? "unavailable";
@@ -56,6 +57,8 @@ export function miningTelemetryViewModel(session, setup) {
     : 0;
 
   return {
+    foundation: { ...telemetryFoundation(session, options.history ?? null, options),
+      allocation: { threads, logicalProcessors, measuredUtilisationPercent: null } },
     state,
     stateLabel: state === "notConfigured" ? "Not configured" : state === "unavailable" ? "Status unavailable" : state[0].toUpperCase() + state.slice(1),
     isSessionActive: activeStates.has(state),

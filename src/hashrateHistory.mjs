@@ -7,7 +7,7 @@ const active = new Set(["starting", "mining", "paused"]);
 const known = new Set(["notConfigured", "ready", "starting", "mining", "paused", "stopping", "stopped", "error"]);
 
 export function initialHistory() {
-  return { samples: [], processId: null, lifecycle: null, lastTime: null, segment: 0, breakPending: true, endTime: null, report: null };
+  return { samples: [], processId: null, processRunId: null, lifecycle: null, lastTime: null, segment: 0, breakPending: true, endTime: null, report: null };
 }
 
 export function observeHashrate(previous, session, { unavailable = false, now = Date.now() } = {}) {
@@ -18,11 +18,13 @@ export function observeHashrate(previous, session, { unavailable = false, now = 
     const starting = lifecycle === "starting" && previous.lifecycle !== "starting";
     const resumed = active.has(lifecycle) && previous.lifecycle !== null && !active.has(previous.lifecycle);
     const changedProcess = session.processId != null && previous.processId != null && session.processId !== previous.processId;
-    if (starting || resumed || changedProcess) {
+    const runId = session.telemetryScope?.processRunId ?? null;
+    const changedRun = runId !== null && previous.processRunId != null && runId !== previous.processRunId;
+    if (starting || resumed || changedProcess || changedRun) {
       // Keep the timestamp watermark: a new lifecycle must not reattribute a cached old sample.
       state = { ...initialHistory(), lastTime: Math.max(previous.lastTime ?? 0, previous.report?.time ?? 0) || null, segment: previous.segment + 1 };
     }
-    state = { ...state, lifecycle, processId: session.processId ?? (active.has(lifecycle) ? state.processId : null) };
+    state = { ...state, lifecycle, processRunId: runId ?? state.processRunId, processId: session.processId ?? (active.has(lifecycle) ? state.processId : null) };
   }
   const live = confirmed && lifecycle === "mining" && !session.startupStage;
   const endTime = active.has(lifecycle) ? Math.max(state.endTime ?? now, now) : state.endTime ?? now;
@@ -34,7 +36,7 @@ export function observeHashrate(previous, session, { unavailable = false, now = 
   // One normalized snapshot from this process segment, retained even if Stop clears backend telemetry.
   // Never attach a cached snapshot from before a boundary or replace it on a duplicate timestamp.
   if (fresh && time > (state.report?.time ?? state.lastTime ?? 0)) {
-    state = { ...state, report: { time, telemetry: structuredClone(session.telemetry), duration: session.sessionDurationSeconds ?? null, developerSlot: session.contribution?.active ? session.contribution.developerSlot : null } };
+    state = { ...state, report: { time, telemetry: structuredClone(session.telemetry), scope: structuredClone(session.telemetryScope ?? null), duration: session.sessionDurationSeconds ?? null, developerSlot: session.telemetryScope ? session.telemetryScope.destination === "developerContribution" : null } };
   }
   const valid = fresh && Number.isFinite(rate) && rate >= 0;
   if (!valid) return { ...state, breakPending: true };

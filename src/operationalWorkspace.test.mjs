@@ -5,7 +5,7 @@ import { createServer as createHttpServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
-import { configurationPresentation, liveToolbarRate, readSidebarCollapsed, saveSidebarCollapsed } from "./operationalWorkspace.mjs";
+import { configurationPresentation, liveToolbarRate } from "./operationalWorkspace.mjs";
 import { livingCoreState } from "./livingCoreState.mjs";
 
 test("configuration distinguishes process occupancy, missing checks and unavailable setup", () => {
@@ -38,13 +38,6 @@ test("idle presentation reconciles saved readiness without changing lifecycle ev
   assert.equal(readiness.startAllowed, true);
 });
 
-test("sidebar storage tolerates denied access and malformed preferences", () => {
-  const denied = { getItem() { throw new Error("denied"); }, setItem() { throw new Error("denied"); } };
-  assert.equal(readSidebarCollapsed(denied), false);
-  assert.doesNotThrow(() => saveSidebarCollapsed(true, denied));
-  assert.equal(readSidebarCollapsed({ getItem: () => "unexpected" }), false);
-  assert.equal(readSidebarCollapsed({ getItem: () => "true" }), true);
-});
 
 test("toolbar rate requires fresh timestamped mining evidence, including genuine zero", () => {
   const session = { state: "mining", startupStage: null, telemetryFreshness: "fresh", telemetry: { sampleTimeUnixMs: 10000, shortHashrate: 0 } };
@@ -83,5 +76,8 @@ test("D04I/J actual adaptive controls, journal, state and scene readiness with m
     const { checkD04I } = await vite.ssrLoadModule("/src/dev/checkD04I.tsx");
     const result = await checkD04I(document.getElementById("test-host"), (element) => resizeCallbacks.get(element)?.());
     assert.match(result, /^PASS/); console.log(result);
+    const { checkD05A } = await vite.ssrLoadModule("/src/dev/checkD05A.tsx");
+    const preferences = await checkD05A(document.getElementById("test-host"));
+    assert.match(preferences, /^PASS/); console.log(preferences);
   } finally { await vite.close(); dom.window.close(); }
 });

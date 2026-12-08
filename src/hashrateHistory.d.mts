@@ -1,7 +1,7 @@
 import type { MiningSessionStatus } from "./components/MiningSetup";
 export type HashrateSample = { time: number; rate: number; segment: number };
-export type HistoryReport = { time: number; telemetry: NonNullable<MiningSessionStatus["telemetry"]>; duration: number | null; developerSlot: boolean | null };
-export type HashrateHistory = { samples: HashrateSample[]; processId: number | null; lifecycle: string | null; lastTime: number | null; segment: number; breakPending: boolean; endTime: number | null; report?: HistoryReport | null };
+export type HistoryReport = { time: number; telemetry: NonNullable<MiningSessionStatus["telemetry"]>; scope?: MiningSessionStatus["telemetryScope"]; duration: number | null; developerSlot: boolean | null };
+export type HashrateHistory = { samples: HashrateSample[]; processId: number | null; processRunId?: string | null; lifecycle: string | null; lastTime: number | null; segment: number; breakPending: boolean; endTime: number | null; report?: HistoryReport | null };
 export const HISTORY_WINDOW_MS: number;
 export const HISTORY_MAX_SAMPLES: number;
 export const HISTORY_GAP_MS: number;

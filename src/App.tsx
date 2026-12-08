@@ -10,14 +10,17 @@ import { invoke } from "@tauri-apps/api/core";
 import { ThisDeviceStatus } from "./components/ThisDeviceStatus";
 import type { HashrateHistory } from "./hashrateHistory.mjs";
 import { useHashrateHistory } from "./hooks/useHashrateHistory";
+import { useResultFeedback } from "./hooks/useResultFeedback";
 import { useSystemSnapshot } from "./hooks/useSystemSnapshot";
 import { MiningSetup, type MiningReadiness, type MiningSessionStatus } from "./components/MiningSetup";
 import type { EmberEvent } from "./emberStream.mjs";
 import { SystemOverview } from "./components/SystemOverview";
 import type { SystemSnapshot } from "./types/system";
-import { configurationPresentation, readSidebarCollapsed, saveSidebarCollapsed, type ConfigurationStatus } from "./operationalWorkspace.mjs";
+import { configurationPresentation, type ConfigurationStatus } from "./operationalWorkspace.mjs";
 import { livingCoreState } from "./livingCoreState.mjs";
 import "./App.css";
+import { useAppearancePreferences, AppearancePreferencesPanel, GeneralPreferencesPanel, DEFAULT_PREFERENCES } from "./components/ApplicationPreferences";
+import type { AppearancePreferences } from "./preferences.mjs";
 
 import { workspaceDestination, type Section } from "./navigation";
 export { workspaceDestination } from "./navigation";
@@ -30,7 +33,7 @@ import "./D04I.css";
 import "./D04J.css";
 
 type TestMark = "notRun" | "running" | "passed" | "failed" | "cancelled";
-type SettingsView = "device" | "diagnostics" | "about";
+type SettingsView = "general" | "appearance" | "device" | "diagnostics" | "about";
 type IntegrationTestStatus = {
   running: boolean;
   currentVariant: string | null;
@@ -50,9 +53,10 @@ const sections: { id: Section; label: string; icon: ReactNode }[] = [
   { id: "settings", label: "Settings", icon: <GearSixIcon weight="regular" /> },
 ];
 
-function App({ reducedMotion = false, invokeCommand = invoke, initialPerformanceHistory }: { reducedMotion?: boolean; invokeCommand?: typeof invoke; initialPerformanceHistory?: HashrateHistory }) {
+function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invoke, initialPerformanceHistory }: { reducedMotion?: boolean; invokeCommand?: typeof invoke; initialPerformanceHistory?: HashrateHistory }) {
   const [section, setSection] = useState<Section>(() => workspaceDestination(window.location.pathname, window.location.hash));
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
+  const { preferences, update: updatePreferences, error: preferencesError, reducedMotion } = useAppearancePreferences(forcedReducedMotion);
+  const sidebarCollapsed = preferences.sidebar === "compact";
   const [setupStatus, setSetupStatus] = useState<ConfigurationStatus>("loading");
   const systemSnapshot = useSystemSnapshot(invokeCommand);
   const [setup, setSetup] = useState<MiningReadiness | null>(null);
@@ -62,11 +66,12 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   const sessionRequest = useRef<Promise<void> | null>(null);
   const [miningEvents, setMiningEvents] = useState<EmberEvent[]>([]);
   const [miningEventsUnavailable, setMiningEventsUnavailable] = useState(false);
+  useResultFeedback(miningEvents, session, sessionStatusUnavailable || miningEventsUnavailable);
   const eventsRequest = useRef<Promise<void> | null>(null);
-  const [diagnosticsMode, setDiagnosticsMode] = useState(() => localStorage.getItem("ember.diagnosticsMode") === "true");
+  const diagnosticsMode = preferences.diagnosticsMode;
   const [integrationTest, setIntegrationTest] = useState<IntegrationTestStatus | null>(null);
   const [integrationTestError, setIntegrationTestError] = useState<string | null>(null);
-  const [settingsView, setSettingsView] = useState<SettingsView>("device");
+  const [settingsView, setSettingsView] = useState<SettingsView>("general");
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
 
   function navigate(next: Section) {
@@ -87,8 +92,7 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   }, [section]);
 
   function changeDiagnosticsMode(enabled: boolean) {
-    setDiagnosticsMode(enabled);
-    localStorage.setItem("ember.diagnosticsMode", String(enabled));
+    updatePreferences({ diagnosticsMode: enabled });
   }
 
   async function copyDiagnostics() {
@@ -219,14 +223,14 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   const status = livingCoreState({ session, readiness: setup, readinessStatus: setupStatus, statusUnavailable: sessionStatusUnavailable });
 
   return (
-    <div className={`app-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}${reducedMotion ? " is-reduced-motion" : ""}`}>
+    <div className={`app-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}${reducedMotion ? " is-reduced-motion" : ""}${preferences.density === "compact" ? " is-compact-density" : ""}${!preferences.workshopVisible ? " is-workshop-hidden" : ""}`}>
       <aside className="sidebar">
         <button className="brand-lockup" type="button" onClick={() => navigate("home")} aria-label="Ember home">
           <img className="brand-mark" src="/ember-mark.svg" alt="" />
           <span>ember</span>
         </button>
 
-        <button className="sidebar-toggle" type="button" aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} aria-controls="primary-navigation" onClick={() => { const next = !sidebarCollapsed; setSidebarCollapsed(next); saveSidebarCollapsed(next); }}><SidebarSimpleIcon aria-hidden="true" /><span>{sidebarCollapsed ? "Expand" : "Collapse"}</span></button>
+        <button className="sidebar-toggle" type="button" aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} aria-controls="primary-navigation" onClick={() => { updatePreferences({ sidebar: sidebarCollapsed ? "expanded" : "compact" }); }}><SidebarSimpleIcon aria-hidden="true" /><span>{sidebarCollapsed ? "Expand" : "Collapse"}</span></button>
         <nav id="primary-navigation" className="primary-nav" aria-label="Main navigation">
           {sections.map((item) => (
             <button
@@ -257,8 +261,8 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
         <div className="page-content">
           <header className={`page-heading${section === "home" ? " page-heading--home" : ""}`}><span className="page-kicker" aria-hidden="true">EMBER / {String(sections.findIndex((item) => item.id === section) + 1).padStart(2, "0")}</span><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1></div></header>
 
-          <MiningSetup setupStatus={setupStatus} toolbarHost={toolbarHost} history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
-          {section === "settings" && <SettingsPage setupStatus={setupStatus} view={settingsView} setView={setSettingsView} systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={copyIntegrationReport} />}
+          <MiningSetup workshopVisible={preferences.workshopVisible} setupStatus={setupStatus} toolbarHost={toolbarHost} history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
+          {section === "settings" && <SettingsPage preferences={preferences} updatePreferences={updatePreferences} preferencesError={preferencesError} invokeCommand={invokeCommand} setupStatus={setupStatus} view={settingsView} setView={setSettingsView} systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={copyIntegrationReport} />}
         </div>
       </main>
       </div>
@@ -266,20 +270,22 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   );
 }
 
-function SettingsPage({ setupStatus, view, setView, systemSnapshot, setup, editSetup, diagnosticsMode, setDiagnosticsMode, miningBusy, integrationTest, integrationTestError, startIntegrationTest, stopIntegrationTest, copyIntegrationReport }: { setupStatus: ConfigurationStatus; view: SettingsView; setView: (view: SettingsView) => void; systemSnapshot: SystemSnapshot | null; setup: MiningReadiness | null; editSetup: () => void; diagnosticsMode: boolean; setDiagnosticsMode: (enabled: boolean) => void; miningBusy: boolean; integrationTest: IntegrationTestStatus | null; integrationTestError: string | null; startIntegrationTest: () => void; stopIntegrationTest: () => void; copyIntegrationReport: () => Promise<boolean> }) {
+function SettingsPage({ preferences, updatePreferences, preferencesError, invokeCommand, setupStatus, view, setView, systemSnapshot, setup, editSetup, diagnosticsMode, setDiagnosticsMode, miningBusy, integrationTest, integrationTestError, startIntegrationTest, stopIntegrationTest, copyIntegrationReport }: { preferences: AppearancePreferences; updatePreferences: (patch: Partial<AppearancePreferences>) => void; preferencesError: string | null; invokeCommand: typeof invoke; setupStatus: ConfigurationStatus; view: SettingsView; setView: (view: SettingsView) => void; systemSnapshot: SystemSnapshot | null; setup: MiningReadiness | null; editSetup: () => void; diagnosticsMode: boolean; setDiagnosticsMode: (enabled: boolean) => void; miningBusy: boolean; integrationTest: IntegrationTestStatus | null; integrationTestError: string | null; startIntegrationTest: () => void; stopIntegrationTest: () => void; copyIntegrationReport: () => Promise<boolean> }) {
   const [reportCopyState, setReportCopyState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
   const configuration = configurationPresentation(setup, miningBusy, setupStatus);
   useEffect(() => { if (integrationTest?.running) setReportCopyState("idle"); }, [integrationTest?.running]);
   return (
     <>
-      <nav className="settings-nav" aria-label="Settings views">{(["device", "diagnostics", "about"] as const).map((item) => <button key={item} type="button" aria-current={view === item ? "page" : undefined} aria-controls={`settings-view-${item}`} onClick={() => setView(item)}>{item === "device" ? "Device" : item === "diagnostics" ? "Diagnostics" : "About"}</button>)}</nav>
+      <nav className="settings-nav" aria-label="Settings views">{(["general", "appearance", "device", "diagnostics", "about"] as const).map((item) => <button key={item} type="button" aria-current={view === item ? "page" : undefined} aria-controls={`settings-view-${item}`} onClick={() => setView(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
+      <div id="settings-view-general" hidden={view !== "general"}><GeneralPreferencesPanel invokeCommand={invokeCommand} resetAppearance={() => updatePreferences({ ...DEFAULT_PREFERENCES })} resetDisabled={integrationTest?.running ?? false} />{preferencesError && <p role="status">{preferencesError}</p>}</div>
+      <div id="settings-view-appearance" hidden={view !== "appearance"}><AppearancePreferencesPanel preferences={preferences} update={updatePreferences} error={preferencesError} /></div>
       <div id="settings-view-device" className="settings-device-layout" hidden={view !== "device"}>
       <section className="settings-section" aria-labelledby="settings-device"><h2 id="settings-device">Device information</h2><SystemOverview snapshot={systemSnapshot} /></section>
       <section className="settings-section" aria-labelledby="settings-application">
         <h2 id="settings-application">Application</h2>
         <SettingRow icon={<WalletIcon />} label="Mining configuration" description={configuration.description} state={configuration.label} />
         <button className="setup-engine-button secondary" type="button" onClick={editSetup}>Open Mining setup →</button>
-        <p className="field-help">Ember starts mining only when you choose Start. Closing the window keeps Ember in the tray; use Quit to exit.</p>
+        <p className="field-help">Ember starts mining only when you choose Start. See General for window and close behaviour.</p>
       </section>
       </div>
       <section id="settings-view-diagnostics" hidden={view !== "diagnostics"} className={`settings-section settings-section--diagnostics${diagnosticsMode ? " is-open" : ""}`} aria-labelledby="settings-diagnostics">

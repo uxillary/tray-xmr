@@ -170,7 +170,7 @@ test("acceptance uses both counters, preserves zero and rejects absent denominat
 });
 
 test("retained snapshot belongs only to confirmed process evidence and survives cleared Stop telemetry", () => {
-  const fresh = snapshot(base, 0, { sessionDurationSeconds: 0, contribution: { active: true, developerSlot: true }, telemetry: { sampleTimeUnixMs: base, shortHashrate: 0, results: { accepted: 0, rejected: 0 } } });
+  const fresh = snapshot(base, 0, { sessionDurationSeconds: 0, telemetryScope: { processRunId: "run-1", miningSessionId: "session-1", destination: "developerContribution" }, contribution: { active: true, developerSlot: true }, telemetry: { sampleTimeUnixMs: base, shortHashrate: 0, results: { accepted: 0, rejected: 0 } } });
   const h = observeHashrate(initialHistory(), fresh, { now: base });
   assert.equal(h.report.duration, 0);
   assert.equal(h.report.developerSlot, true);
