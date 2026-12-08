@@ -1,0 +1,128 @@
+/* Dashboard first: one stable instrument surface, with content minima and natural scroll. */
+.session-signal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--text-primary); font: 500 13px/1.5 var(--instrument-font); }
+.session-signal small { color: var(--text-secondary); font: 12px/1.5 var(--instrument-font); margin-left: 4px; }
+.operation-console[data-reading-state="fresh"] .session-signal .console-status-lamp { background: var(--success); }
+.operation-console[data-reading-state="stale"] .session-signal .console-status-lamp { background: var(--warning); }
+.mining-operation--error .session-signal .console-status-lamp { background: var(--danger); }
+.mining-operation--starting .session-signal .console-status-lamp, .mining-operation--stopping .session-signal .console-status-lamp { background: var(--ember); }
+.mining-toolbar[data-working] .console-status-lamp, .operation-console[data-reading-state="fresh"] .session-signal .console-status-lamp { animation: operational-presence 3.6s ease-in-out infinite; }
+.mining-toolbar[data-lifecycle="ready"] .console-status-lamp { background: transparent; border: 1px solid var(--success); }
+.mining-toolbar[data-lifecycle="stopped"] .console-status-lamp { background: var(--text-muted); border-radius: 50%; }
+.mining-toolbar[data-lifecycle="error"] { border-bottom-color: var(--danger); }
+.work-feedback-slot { min-height: 28px; margin-top: 6px; display: flex; align-items: center; }
+.work-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; font: 500 13px/1.5 var(--instrument-font); font-variant-numeric: tabular-nums; animation: work-acknowledgement 1800ms ease-out both; animation-delay: var(--feedback-delay, 0ms); }
+.work-feedback small { color: var(--text-secondary); font-size: 12px; }
+.work-feedback-contact { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+[data-tone="accepted"] { --feedback-color: var(--success); }
+[data-tone="notice"] { --feedback-color: var(--warning); }
+.work-feedback, .observed-increase { color: var(--feedback-color); }
+.submission-counts strong .observed-increase { display: inline-block; padding: 3px 5px; margin-left: 7px; border: 1px solid currentColor; border-radius: 3px; color: var(--feedback-color); font: 500 12px/1.2 var(--instrument-font); letter-spacing: 0; vertical-align: middle; animation: work-acknowledgement 1800ms ease-out both; animation-delay: var(--feedback-delay, 0ms); }
+.submission-counts strong:has(.observed-increase[data-tone="accepted"]) { color: var(--success); text-shadow: 0 0 16px color-mix(in srgb, var(--success) 22%, transparent); }
+.submission-counts strong:has(.observed-increase[data-tone="notice"]) { color: var(--warning); }
+.connection-feedback { fill: none; stroke: var(--feedback-color); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: connection-acknowledgement 1800ms ease-out both; animation-delay: var(--feedback-delay, 0ms); }
+.instrument-health-note { margin: 8px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+
+/* A quieter trace keeps the actual observation under inspection in the foreground. */
+.live-performance .performance-line { stroke: var(--ember); stroke-width: 1.8; }
+.live-performance .performance-point { opacity: .4; }
+.live-performance .performance-point.is-isolated, .live-performance[data-inspecting] .performance-point { opacity: 1; }
+.live-performance .performance-area { color: var(--ember); opacity: 1; }
+.live-performance:not([data-history-state="live"]) .performance-area { color: var(--text-muted); opacity: .5; }
+.performance-inspection-level { stroke: var(--ember); stroke-width: 1; opacity: .25; stroke-dasharray: 2 5; vector-effect: non-scaling-stroke; }
+.live-performance .performance-selection { fill: var(--surface-inset); stroke: var(--ember); }
+.live-performance .performance-cursor { stroke: var(--ember); opacity: .7; }
+.live-performance .performance-plot text { fill: var(--text-secondary); font-family: var(--instrument-font); font-size: 12px; }
+.live-performance .performance-ranges { background: var(--surface-inset); border: 1px solid var(--line-subtle); border-radius: 4px; padding: 2px; }
+.live-performance .performance-ranges button { min-height: 32px; padding: 4px 10px; font-size: 12px; border-radius: 2px; }
+.performance-inspection { border: 1px solid var(--line-strong); border-left: 2px solid var(--ember); border-radius: 3px; box-shadow: 0 4px 14px #0002; }
+.live-performance[data-inspecting] .performance-inspection { background: var(--surface-sidebar); }
+.destination-home .is-home .operation-main { min-height: 164px; }
+.destination-home .operation-console .work-feedback-slot { margin-bottom: 0; }
+
+/* Statistics shares the Home rhythm: overview, graph + link, hardware + health. */
+.mining-operation.is-statistics { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 0 28px; align-items: start; }
+.is-statistics > .telemetry-overview { grid-column: 1 / -1; padding-block: 0 18px; gap: 28px; }
+.is-statistics .telemetry-overview .statistics-rate > strong { font-size: clamp(44px, 5.5vw, 64px); }
+.is-statistics > .live-performance { grid-column: 1; grid-row: 2; align-self: stretch; display: flex; flex-direction: column; padding: 14px 0 18px; }
+.is-statistics .performance-plot { flex: 1 0 180px; min-height: 180px; height: clamp(180px, 24dvh, 240px); }
+.is-statistics > .telemetry-dashboard-detail, .is-statistics .insights-body, .is-statistics .telemetry-health-grid { display: contents; }
+.is-statistics .telemetry-health-grid > .connection-instrument { grid-column: 2; grid-row: 2; border-top: 1px solid var(--line); padding: 16px 0 16px 24px; border-left: 1px solid var(--line-subtle); align-self: stretch; }
+.is-statistics .telemetry-health-grid > .hardware-instrument { grid-column: 1; grid-row: 3; border-left: 0; border-top: 1px solid var(--line); padding: 16px 0; }
+.is-statistics .hardware-instrument { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr); gap: 0 24px; }
+.is-statistics .hardware-instrument > .instrument-heading { grid-column: 1 / -1; }
+.is-statistics .hardware-allocation { grid-column: 1; }
+.is-statistics .hardware-measurements { grid-column: 2; grid-row: 2 / span 2; margin-top: 12px; align-self: center; }
+.is-statistics .instrument-thread-grid { grid-column: 1; }
+.is-statistics .hardware-pages { grid-column: 1 / -1; margin-top: 12px; }
+.is-statistics .hardware-instrument > .instrument-health-note, .is-statistics .hardware-instrument > .instrument-note { grid-column: 1 / -1; }
+.is-statistics .telemetry-operational-strip { grid-column: 2; grid-row: 3; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px 0 16px 24px; border-left: 1px solid var(--line-subtle); align-self: stretch; }
+.is-statistics .telemetry-operational-strip > div { gap: 3px; }
+.is-statistics .insights-method { grid-column: 1 / -1; grid-row: 4; border-top: 1px solid var(--line-subtle); }
+.is-statistics > .mining-advanced-details { grid-column: 1 / -1; grid-row: 5; }
+.is-statistics > .workspace-fee { grid-column: 1 / -1; grid-row: 6; }
+
+/* The console keeps timestamps fixed, while messages and details can wrap freely. */
+.ember-stream .ember-stream-heading { gap: 8px 16px; padding-bottom: 10px; }
+.ember-stream .ember-stream-title h2 { font: 500 15px/1.5 var(--instrument-font); }
+.ember-stream .stream-modes { border-radius: 4px; }
+.ember-stream .stream-modes button { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+.ember-stream .ember-stream-row { grid-template-columns: 68px 70px 18px minmax(0, 1fr); min-height: 42px; gap: 8px 12px; padding-block: 10px; align-items: baseline; border-bottom: 1px solid var(--line-subtle); }
+.ember-stream .ember-stream-row time { grid-column: 1; grid-row: 1; color: var(--text-muted); font: 12px/1.6 var(--instrument-font); }
+.ember-stream .ember-stream-marker { grid-column: 2; grid-row: 1; font-size: 11px; color: var(--text-secondary); }
+.ember-stream .ember-stream-icon { grid-column: 3; grid-row: 1; width: 18px; height: 18px; padding: 0; background: none; align-self: start; margin-top: 1px; }
+.ember-stream .stream-event-body { grid-column: 4; grid-row: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; min-width: 0; }
+.ember-stream .ember-stream-message { font-size: 13px; line-height: 1.6; }
+.ember-stream .stream-explanation { flex-basis: 100%; margin: 0; font-size: 12px; }
+.stream-destination { color: var(--text-muted); font-size: 11px; line-height: 1.6; }
+.ember-stream .stream-event-detail { flex-basis: 100%; font-size: 12px; }
+.ember-stream .stream-event-detail > summary { width: fit-content; min-height: 28px; padding-block: 4px; color: var(--text-secondary); cursor: pointer; }
+.ember-stream .stream-severity { font-size: 11px; text-transform: capitalize; }
+.ember-stream .stream-source { flex-basis: 100%; }
+.journal-feedback { position: absolute; inset: 0; pointer-events: none; border-left: 2px solid var(--feedback-color); background: linear-gradient(90deg, color-mix(in srgb, var(--feedback-color) 12%, transparent), transparent); animation: journal-acknowledgement 1800ms ease-out both; animation-delay: var(--feedback-delay, 0ms); }
+.home-journal .ember-stream .ember-stream-row { grid-template-columns: 64px 18px minmax(0, 1fr); gap: 6px 10px; padding-block: 8px; }
+.home-journal .ember-stream .ember-stream-icon { grid-column: 2; }
+.home-journal .ember-stream .stream-event-body { grid-column: 3; }
+.home-journal .ember-stream .ember-stream-marker { display: none; }
+.home-journal .ember-stream .stream-severity { display: inline; }
+.home-journal .ember-stream .ember-stream-row--informational .stream-severity { display: none; }
+.home-journal .ember-stream .stream-event-detail:not([open]) { flex-basis: auto; margin-left: auto; }
+.home-journal .ember-stream .ember-stream-message { font-size: 12px; }
+.home-journal .ember-stream .stream-destination { font-size: 11px; }
+
+@keyframes operational-presence { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 12%, transparent); } }
+@keyframes work-acknowledgement { 0% { opacity: .6; } 14%, 72% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes connection-acknowledgement { 0% { opacity: .8; transform: scale(.65); } 65%, 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes journal-acknowledgement { 0%, 15% { opacity: 1; } 100% { opacity: 0; } }
+
+@container (max-width: 850px) {
+  .mining-operation.is-statistics { grid-template-columns: minmax(0, 1.4fr) minmax(230px, 1fr); gap: 0 20px; }
+  .is-statistics .hardware-instrument { display: block; }
+  .is-statistics .hardware-measurements { margin-top: 16px; }
+}
+@container (max-width: 680px) {
+  .mining-operation.is-statistics { grid-template-columns: minmax(0, 1fr); }
+  .is-statistics > .live-performance, .is-statistics .telemetry-health-grid > .connection-instrument, .is-statistics .telemetry-health-grid > .hardware-instrument, .is-statistics .telemetry-operational-strip, .is-statistics .insights-method, .is-statistics > .mining-advanced-details, .is-statistics > .workspace-fee { grid-column: 1; grid-row: auto; border-left: 0; padding-left: 0; }
+  .ember-stream .ember-stream-row { grid-template-columns: 64px 18px minmax(0, 1fr); gap: 6px 10px; }
+  .ember-stream .ember-stream-marker { display: none; }
+  .ember-stream .ember-stream-icon { grid-column: 2; }
+  .ember-stream .stream-event-body { grid-column: 3; }
+}
+@container (max-width: 360px) {
+  .ember-stream .ember-stream-row, .home-journal .ember-stream .ember-stream-row { grid-template-columns: 64px minmax(0, 1fr); }
+  .ember-stream .ember-stream-icon { display: none; }
+  .ember-stream .stream-event-body, .home-journal .ember-stream .stream-event-body { grid-column: 2; }
+}
+.app-shell[data-motion-visible="false"] :is(.console-status-lamp, .work-feedback, .observed-increase, .connection-feedback, .journal-feedback) { animation-play-state: paused; }
+.app-shell.is-reduced-motion :is(.console-status-lamp, .work-feedback, .observed-increase, .connection-feedback, .journal-feedback) { animation: none; }
+.app-shell.is-reduced-motion .connection-feedback { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell :is(.console-status-lamp, .work-feedback, .observed-increase, .connection-feedback, .journal-feedback) { animation: none; }
+  .connection-feedback { display: none; }
+}
+@media (forced-colors: active) {
+  .journal-feedback { background: none; border-color: Highlight; }
+  .observed-increase, .work-feedback { color: CanvasText; }
+  .performance-inspection-level { stroke: Highlight; }
+  .performance-inspection { border-color: CanvasText; }
+  .live-performance .performance-line { stroke: CanvasText; }
+}

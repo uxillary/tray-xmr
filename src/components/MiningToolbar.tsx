@@ -13,10 +13,10 @@ export function MiningToolbar({ setupStatus, session, setup, unavailable, active
   onStart: () => void; onStop: () => void; onSetup: () => void;
   diagnosticsMode: boolean; copyDiagnostics: () => void | Promise<void>;
 }) {
-  const core = livingCoreState({ session, readiness: setup, readinessStatus: setupStatus, statusUnavailable: unavailable });
   const observedSession = useObservedSession(session);
+  const core = livingCoreState({ session: observedSession, readiness: setup, readinessStatus: setupStatus, statusUnavailable: unavailable });
   const rate = formatHashrate(liveToolbarRate(observedSession, unavailable));
-  return <section className="mining-toolbar" aria-label="Mining controls" data-lifecycle={core.lifecycle}>
+  return <section className="mining-toolbar" aria-label="Mining controls" data-lifecycle={core.lifecycle} data-working={core.activeWork || undefined}>
     <span className="toolbar-lifecycle" role="status"><span className="console-status-lamp" aria-hidden="true" />{core.label}</span>
     <span className="toolbar-rate" title="Fresh engine hashrate · 10-second average">{rate ?? "—"}<small>{rate ? "Live rate" : unavailable ? "Status unconfirmed" : "No live rate"}</small></span>
     <span className="toolbar-profile" title="Configured power profile; not measured CPU utilisation">{setup?.profile ? setup.profile[0].toUpperCase() + setup.profile.slice(1) : "No profile"}</span>

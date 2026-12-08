@@ -40,9 +40,8 @@ export async function checkInsights(host: HTMLElement, fixture: MiningSessionSta
     button("Statistics").click(); await wait();
     button("15 min").click(); await wait();
     check(points() === 421 && button("15 min").getAttribute("aria-pressed") === "true", "15m window exposes retained genuine samples");
-    const disclosure = host.querySelector<HTMLDetailsElement>(".session-insights")!;
-
-    check(disclosure.open && host.textContent!.includes("Observation coverage"), "Insights disclosure opens");
+    const instruments = host.querySelector("section.session-insights");
+    check(!!instruments && !!host.querySelector(".telemetry-health-grid") && host.textContent!.includes("Observation coverage"), "essential instruments are visible without a disclosure");
     check(host.querySelector(".results-proportion")?.getAttribute("aria-label") === "Acceptance ratio unavailable", "zero denominator has no fabricated ratio");
     const checkbox = host.querySelector<HTMLInputElement>(".performance-statline input")!;
     checkbox.click(); await wait();

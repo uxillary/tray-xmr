@@ -6,6 +6,7 @@ import { StopCircleIcon } from "@phosphor-icons/react/dist/csr/StopCircle";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import type { EmberEvent } from "../emberStream.mjs";
 import { eventContext, eventExplanation, formatEmberEventTime, presentEmberEvent, streamUpdate } from "../emberStream.mjs";
+import { useFeedbackStyle, useSharedFeedback } from "../hooks/useResultFeedback";
 
 const iconByKind = {
   engine: CpuIcon,
@@ -16,6 +17,8 @@ const iconByKind = {
 };
 
 export function EmberStream({ events, unavailable = false, compact = false, operational = false, mining = false, visible = true }: { operational?: boolean; visible?: boolean; events: EmberEvent[]; unavailable?: boolean; compact?: boolean; mining?: boolean }) {
+  const pulse = useSharedFeedback();
+  const style = useFeedbackStyle(pulse);
   const recent = events.slice(-256);
   const helpId = useId();
   const viewportId = useId();
@@ -97,14 +100,17 @@ export function EmberStream({ events, unavailable = false, compact = false, oper
           const Icon = iconByKind[presentation.icon];
           const explanation = eventExplanation(event);
           const date = new Date(event.occurredAtUnixMs);
+          const highlighted = !unavailable && visible && pulse?.events.includes(event.id);
           return <li className={`ember-stream-row ember-stream-row--${event.severity}`} key={event.id} data-event-id={event.id}>
+            {highlighted && pulse && <span key={pulse.id} className="journal-feedback" data-tone={event.kind.type === "resultsRejected" ? "notice" : "accepted"} style={style} aria-hidden="true" />}
             <time title={Number.isNaN(date.getTime()) ? undefined : date.toLocaleString()} dateTime={Number.isNaN(date.getTime()) ? undefined : date.toISOString()}>{formatEmberEventTime(event.occurredAtUnixMs)}</time>
             <span className="ember-stream-marker">{showVerbose ? presentation.marker : event.category === "pool" ? "Connection" : event.category === "result" ? "Results" : "System"}</span>
             <Icon className="ember-stream-icon" weight="regular" aria-hidden="true" />
             <div className="stream-event-body"><span className="ember-stream-message">{presentation.message}</span><span className="stream-severity">{event.severity === "informational" ? "Info" : event.severity}</span>
               {!showVerbose && !compact && explanation && <p className="stream-explanation">{explanation}</p>}
               {showVerbose && <span className="stream-source"><span>{event.source}</span><span>{event.kind.type}</span></span>}
-              {showVerbose && <details className="stream-event-detail" onToggle={() => { if (following.current && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; rememberPosition(); }}><summary aria-label={`Technical detail: ${presentation.message}`}>Technical detail</summary><EventDetail event={event} /></details>}
+              {event.category === "result" && <span className="stream-destination">{event.destination === "userWallet" ? "Your wallet" : event.destination === "developerContribution" ? "Developer contribution" : "Destination unconfirmed"}</span>}
+              {!preview && <details className="stream-event-detail" onToggle={() => { if (following.current && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; rememberPosition(); }}><summary aria-label={`Technical detail: ${presentation.message}`}>{showVerbose ? "Technical detail" : "Details"}</summary><EventDetail event={event} /></details>}
             </div>
           </li>;
         })}

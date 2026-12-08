@@ -18,6 +18,8 @@ Ember aims to make cryptocurrency mining approachable for people with no mining 
 
 The brand direction is premium, dark graphite with a warm Ember accent, confident, calm and technical, with a subtle cyber/crypto influence. Avoid neon cliché and casino-like presentation.
 
+Ember's long-term experience combines that operational dashboard with a living miniature pixel-art workshop, satisfying feedback from genuine mining activity, persistent progression, collectable achievements, character personality, workshop customisation, meaningful session completion and optional original sound. It should feel alive while working, satisfying at verified milestones and rewarding to return to. Rusty's Retirement, Factorio, Dave the Diver and idle-management progression presentation are conceptual references only; Ember needs original assets and interfaces. The owner-approved compact dashboard remains the primary operational surface; decoration must preserve usability, telemetry accuracy and information density.
+
 ## Audiences and experience
 
 - **Beginners:** guided explanations, sensible defaults, clear cost and resource implications, and no need to edit miner configuration by hand.
@@ -40,6 +42,7 @@ The current Mining setup offers verified engine status/repair, public wallet man
 7. **Visible and controllable:** state and controls are explicit; Start, Stop, Pause, autostart and future remote control remain user-controlled.
 8. **Non-custodial and local-first:** use only public receiving information; never request/store seeds or private keys. Core local use should not require an Ember account or cloud.
 9. **Extensible without premature platforms:** begin with Windows, Monero and XMRig behind clear boundaries.
+10. **Dashboard first:** make essential state, measurements and controls visible together. Prefer compact instrument rails, complementary columns, strong numerical hierarchy and meaningful visual evidence across Home, Statistics, Activity, Mining setup and Settings. Disclose secondary technical context; let narrow windows and increased zoom scroll naturally rather than shrinking text or clipping readings.
 
 ## Ember Stream
 
@@ -47,7 +50,11 @@ Ember Stream is a live operational feed, not a terminal emulator or raw XMRig st
 
 ## Progression and rewards
 
-Planned progression may recognize truthful accepted shares, successful/lifetime mining time, Smart Mining time, session/lifetime milestones, personal hashrate records, reliability/uptime and efficient idle mining. Presentation could include achievements, records, an Ember level/XP system or visual Ember Core progression. XP and levels mean application progression only; they are not cryptocurrency, financial value or transferable assets. Prefer consistency, efficiency and Smart Mining. Never reward unsafe temperatures, wasteful electricity use, maximum load for its own sake or unsuitable uptime. Progression must not obscure real mining/economic state or pressure users to continue.
+Future progression must use trustworthy, explicitly scoped records, distinguishing observed work, complete session records, personal records and user-wallet/developer-contribution destinations. Potential milestones include verified work, mining time, Smart Mining activity and efficient idle operation; eligibility must reflect the evidence actually retained. Never fabricate mining results, earnings or progress. XP, levels and cosmetic unlocks have no cryptocurrency or financial value, and cosmetics never alter mining performance.
+
+Stopping remains straightforward and preserves earned progress. No artificial urgency, loss-of-progress penalties, mandatory streaks or incentives to exceed user-defined resource limits. Never reward unsafe temperatures, wasteful electricity use or maximum load for its own sake. Character reactions and achievements must respect these limits and must not obscure electricity costs, uncertainty or poor economics.
+
+The [M08 / P-series roadmap](ROADMAP.md#m08--progression--rewards) coordinates progression with Living Workshop V3, T04 session completion, M11 persistent history, M06 Smart Mining and M07 electricity economics. T03 implements only genuine operational feedback and dashboard improvements. Its reusable feedback/presentation components can later support achievements, records, workshop XP/levels, cosmetic unlocks, character/environmental progression, completion summaries and optional sounds; persistence, reward rules and backend architecture remain future work.
 
 ## Ember Core and visual language
 

@@ -1,5 +1,15 @@
 # D04A — Live performance workspace
 
+## Permanent composition principle — T03 (2026-12-08)
+
+Design dashboard first: keep essential operational readings visible together, use horizontal instrument rails and complementary columns, align numerical typography, and disclose only secondary technical context. Preserve the global toolbar, saved compact/expanded sidebar preference, status beside the miniature workshop, and graph beside journal. Narrow or short windows and accessibility zoom use natural scrolling; content minima take priority over fitting the viewport. Apply this principle to Statistics, Activity, setup and Settings as well as Home; retain their existing guided setup and preference controls.
+
+T03 keeps Home's monitoring composition through ready/starting/stopped/error states, with a concise first-run setup exception. Statistics has rate/submissions above graph/link and hardware/operational health. Its essential instruments are ordinary visible sections. Journal timestamps, categories, severity and destination are aligned, with individual safe technical disclosures in Activity and Verbose. Graph strokes/area and inspection emphasize real observations; gaps, ranges, mean and keyboard access retain T02 semantics.
+
+The App owns a single bounded 1.8-second reaction, consuming T01's authoritative session/process/destination events once. Actual accepted/rejected increases coordinate counters, pool-link contact, journal rows and Home; a caption acknowledgement integrates the workshop without changing V3 art, actors or timing. Polls cannot restart or prolong a cue; remounted consumers resume only its remaining lifetime. Navigation and scope transitions suppress old cues. Hidden, stale, unavailable and ambiguous batches are consumed silently. Reduced motion uses static brief cues; operational presence indicates fresh lifecycle reporting, never individual hashes, packets or earnings. No new polling.
+
+Health: pinned [XMRig v6.26.0 NetworkState](https://github.com/xmrig/xmrig/blob/v6.26.0/src/base/net/stratum/NetworkState.cpp) returns zero when its accepted-response latency sample set is empty, so `0 ms` alone is not confirmed measured latency. Raw telemetry is retained and the UI labels it unmeasured. Ember's `src-tauri/src/mining/config.rs` explicitly sets `huge_pages: false`; `0 / 1172` indicates no allocation and does not establish a Windows privilege failure. No settings are changed. Exact recording circumstances remain unverified. Owner performs native visual acceptance; T04 owns retained full-session measurements. The baseline audit below is historical; T01/T02 supersede its earlier attribution/retention limits.
+
 ## Baseline audit (before chart implementation, 2026-11-19)
 
 - `App.tsx` serially requests `mining_status`, waiting 1 second after each response. Rust independently polls the authenticated XMRig local API. There is no historical-series API.

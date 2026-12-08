@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
 import { ConnectionInstrument, HardwareInstrument, SubmissionInstrument, InstrumentNumber } from "./TelemetryInstruments";
 import { instrumentSnapshot } from "../telemetryInstruments.mjs";
-import type { SystemSnapshot } from "../types/system";
+import { pingReading } from "../telemetryInstruments.mjs";
+import { WorkFeedback, WorkshopCaption } from "./WorkFeedback";
 import { GaugeIcon } from "@phosphor-icons/react/dist/csr/Gauge";
+import type { SystemSnapshot } from "../types/system";
 import { InfoIcon } from "@phosphor-icons/react/dist/csr/Info";
 import { initialHistory, type HashrateHistory } from "../hashrateHistory.mjs";
 import { LivePerformance } from "./LivePerformance";
@@ -42,8 +44,8 @@ export function MiningSessionTelemetry({ device = null, workshopVisible = true, 
   const performanceHistory = history ?? initialHistory();
   const live = session?.state === "mining" && !session.startupStage;
   const delayed = statusUnavailable || view.freshness !== "fresh" || !!history?.breakPending;
-
   const hasObservations = performanceHistory.samples.length > 0;
+
   const firstRun = homeOnly && setup !== null && !setup.ready && !onStop && !session?.error && ["notConfigured", "ready", "stopped"].includes(core.lifecycle);
 
   const statusHeader = <header className={`workspace-status${homeOnly ? " is-home-console" : ""}`} data-lifecycle={core.lifecycle}>
@@ -60,8 +62,9 @@ export function MiningSessionTelemetry({ device = null, workshopVisible = true, 
       {!controlsOnly && !homeOnly && session?.error && <p className="workspace-session-error" role="alert">{statusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
     {!controlsOnly && <div className={`mining-operation mining-operation--living mining-operation--${core.lifecycle}${firstRun ? " is-welcome" : ""}${statisticsOnly ? " is-statistics" : ""}${homeOnly ? " is-home" : ""}`}>
       {!statisticsOnly && <section className="operation-main" aria-label="Mining session status">
-        {workshopVisible && <div className="operation-world"><LivingCore view={core} reducedMotion={reducedMotion} inspectFrame={inspectFrame} intensity={motion} /><span className="core-caption">SQUISH’S WORKSHOP <span aria-hidden="true"> / </span><span>{core.activeWork ? "TENDING THE CORE" : core.lifecycle === "starting" ? "GETTING READY" : core.lifecycle === "stopping" ? "HEADING HOME" : "AT REST"}</span></span></div>}
-        <div className="operation-console">
+        {workshopVisible && <div className="operation-world"><LivingCore view={core} reducedMotion={reducedMotion} inspectFrame={inspectFrame} intensity={motion} /><WorkshopCaption activeWork={core.activeWork} lifecycle={core.lifecycle} /></div>}
+        <div className="operation-console" data-reading-state={snapshot.freshness}>
+          {!resting && <div className="session-signal"><span className="console-status-lamp" aria-hidden="true" /><span>{core.label}</span><small>{snapshot.freshness === "stale" ? "Readings delayed" : snapshot.freshness === "fresh" ? "Engine reporting" : "Awaiting confirmation"}</small></div>}
           {resting ? homeOnly ? <div className="operation-resting">{statusHeader}{historicalRate !== null && <span className="operation-last-rate">Last reported: {historicalRate} · no live hashrate</span>}</div> : <div className="operation-resting">
             <span className="operation-kicker">{core.lifecycle === "stopped" ? "AT REST" : "YOUR WORKSPACE"}</span>
             <strong>{core.lifecycle === "stopped" ? "Session stopped" : core.lifecycle === "ready" ? "Ready to begin" : "Your workshop starts here"}</strong>
@@ -73,17 +76,17 @@ export function MiningSessionTelemetry({ device = null, workshopVisible = true, 
             </div><FreshnessNotice session={observedSession} statusUnavailable={statusUnavailable} /></>}
           {core.qualifier && !["Live telemetry", "Updates delayed", "Telemetry unavailable"].includes(core.qualifier) && <p className="operation-qualifier">{core.qualifier}</p>}
           {starting && <p className="starting-note is-active" aria-live="polite">{startupMessage(session?.startupStage ?? null, session?.startupElapsedMs ?? null)}</p>}
+          <WorkFeedback />
         </div>
       </section>}
 
-      {statisticsOnly && (hasObservations || live) && <div className="telemetry-overview">
-        <div className="statistics-rate" data-reading-state={snapshot.freshness}><span>{live && !delayed ? "Current rate" : "Last observed rate"}</span><strong>{formatRate(live && !delayed ? view.hashrate ?? "—" : formatHashrate(performanceHistory.samples[performanceHistory.samples.length - 1]?.rate ?? null) ?? "—")}</strong><small>{live && !delayed ? "10-second average" : "Historical observations · no confirmed live rate"}</small><span className="instrument-context">{snapshot.scope?.destination === "developerContribution" ? "Developer contribution" : snapshot.scope?.destination === "userWallet" ? "Your wallet" : "Destination unavailable"} · engine process</span></div>
+      {statisticsOnly && <div className="telemetry-overview">
+        <div className="statistics-rate" data-reading-state={snapshot.freshness}><span>{live && !delayed ? "Current rate" : hasObservations ? "Last observed rate" : "Observed rate"}</span><strong>{formatRate(live && !delayed ? view.hashrate ?? "—" : formatHashrate(performanceHistory.samples[performanceHistory.samples.length - 1]?.rate ?? null) ?? "—")}</strong><small>{live && !delayed ? "10-second average" : hasObservations ? "Historical observations · no confirmed live rate" : "No confirmed observations yet"}</small><span className="instrument-context">{snapshot.scope?.destination === "developerContribution" ? "Developer contribution" : snapshot.scope?.destination === "userWallet" ? "Your wallet" : "Destination unavailable"} · engine process</span></div>
         <SubmissionInstrument snapshot={snapshot} />
       </div>}
-      {statisticsOnly && !hasObservations && !live && <section className="statistics-empty"><div className="empty-signal" aria-hidden="true"><GaugeIcon /></div><span className="stage-kicker">AWAITING OBSERVATIONS</span><h2>Your performance story starts here</h2><p>No measurements in this app run. Start a configured session from Home to see performance, allocation and results.</p><a className="text-action" href="#/home">Back to Home →</a></section>}
-      {(!statisticsOnly && !homeOnly || hasObservations || (homeOnly || statisticsOnly) && live || homeOnly && starting) && <LivePerformance unavailable={statusUnavailable} compact={homeOnly} preparing={starting} history={performanceHistory} live={live} delayed={delayed} windowMs={windowMs} onRangeChange={setWindowMs} />}
+      {!firstRun && <LivePerformance unavailable={statusUnavailable} compact={homeOnly} preparing={starting} history={performanceHistory} live={live} delayed={delayed} windowMs={windowMs} onRangeChange={setWindowMs} />}
 
-      {(!homeOnly || onStop || hasObservations) && !statisticsOnly && <section className="operation-details" aria-label="Current mining session details">
+      {!statisticsOnly && !firstRun && <section className="operation-details" aria-label="Current mining session details">
         <ConnectionInstrument snapshot={snapshot} compact />
         <div className="operation-profile"><HardwareInstrument setup={setup} snapshot={snapshot} device={device} compact /></div>
         <div className="operation-time">
@@ -96,8 +99,8 @@ export function MiningSessionTelemetry({ device = null, workshopVisible = true, 
 
 
       {session?.contribution?.active && <p className="workspace-fee">5% developer fee · {session.contribution.developerSlot ? "Developer wallet active" : "Your saved wallet active"} · next switch in {formatSwitchTime(session.contribution.secondsToSwitch)} <span>{homeOnly ? "Full disclosures in Mining setup and Statistics" : "Details below"}</span></p>}
-      {!homeOnly && (!statisticsOnly || hasObservations || live) && <SessionInsights device={device} expanded={statisticsOnly} history={performanceHistory} session={observedSession} setup={setup} windowMs={windowMs} live={live} delayed={delayed} statusUnavailable={statusUnavailable} />}
-      {!homeOnly && (!statisticsOnly || hasObservations || live) && <details className="mining-advanced-details">
+      {!homeOnly && <SessionInsights device={device} expanded={statisticsOnly} history={performanceHistory} session={observedSession} setup={setup} windowMs={windowMs} live={live} delayed={delayed} statusUnavailable={statusUnavailable} />}
+      {!homeOnly && <details className="mining-advanced-details">
         <summary>{statisticsOnly ? "Technical context & contribution" : "Details"}</summary>
         <p className="details-reading-status"><span className={`freshness-mark${lastReported ? " is-historical" : ""}`} aria-hidden="true" />{!session?.telemetry ? resting ? "No session readings yet. Missing measurements appear as Unavailable." : "No telemetry received. Missing measurements appear as Unavailable." : lastReported ? "Last reported measurements · current activity unconfirmed" : "Live engine readings · XMRig local API"}</p>
         {session?.contribution?.active && <div className="operation-contribution" aria-live="polite">
@@ -117,7 +120,7 @@ export function MiningSessionTelemetry({ device = null, workshopVisible = true, 
           </dl></section>
           <section aria-labelledby="details-pool"><h3 id="details-pool"><InstrumentMotif kind="pool" /> Pool and results</h3><dl>
             <Detail label="Pool endpoint" value={session?.telemetry?.poolConnection?.endpoint ?? "Unavailable"} />
-            <Detail label="Ping" value={session?.telemetry?.poolConnection?.pingMs == null ? "Unavailable" : `${session.telemetry.poolConnection.pingMs} ms`} />
+            <Detail label="Ping" value={pingReading(session?.telemetry?.poolConnection?.pingMs).label} help={pingReading(session?.telemetry?.poolConnection?.pingMs).help} />
             <Detail label="Connection failures" value={formatNumber(session?.telemetry?.poolConnection?.failures ?? null)} />
             <Detail label="Pool TLS" value={session?.telemetry?.poolConnection?.tlsVersion ?? "Unavailable"} />
             <Detail label="Pool algorithm" value={view.algorithm ?? "Unavailable"} />
@@ -128,7 +131,7 @@ export function MiningSessionTelemetry({ device = null, workshopVisible = true, 
             <Detail label="Engine version" value={session?.telemetry?.engineVersion || setup?.engineVersion || "Unavailable"} />
             <Detail label="Configured threads" value={view.capacityKnown ? `${view.threads} of ${view.logicalProcessors}` : "Unavailable"} />
             <Detail label="Thread evidence" value="Configured capacity; not measured CPU usage" />
-            <Detail label="Huge pages" value={view.hugePages ? `${view.hugePages.allocated} of ${view.hugePages.total} allocated` : "Unavailable"} help="Large memory pages used by the engine." />
+            <Detail label="Huge pages" value={view.hugePages ? `${view.hugePages.allocated} of ${view.hugePages.total} allocated` : "Unavailable"} help="Ember currently requests Huge Pages off; this reading does not diagnose missing Windows privileges." />
           </dl></section>
           <section aria-labelledby="details-measurement"><h3 id="details-measurement"><InfoIcon aria-hidden="true" /> About these readings</h3><dl>
             <Detail label="Readings" value={!session?.telemetry ? resting ? "No active session" : "Telemetry unavailable" : lastReported ? "Last reported · current work unconfirmed" : view.freshnessLabel} />

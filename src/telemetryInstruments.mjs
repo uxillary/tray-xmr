@@ -2,6 +2,21 @@ import { telemetryFoundation } from "./telemetryFoundation.mjs";
 import { acceptanceRatio } from "./hashrateHistory.mjs";
 
 export const DEVICE_FRESH_MS = 15000;
+
+// v6.26.0 NetworkState::latency returns zero for an empty accepted-response sample set.
+// Keep the raw zero in telemetry; it cannot prove a measured zero-latency link.
+export function pingReading(value) {
+  const valid = Number.isSafeInteger(value) && value >= 0;
+  return { label: !valid ? "Ping unavailable" : value === 0 ? "Ping unmeasured · 0 reported" : `${value.toLocaleString()} ms`,
+    help: "Ping is the median accepted-submission response latency. XMRig reports 0 when no latency samples are available; a reported zero does not confirm a measured zero-latency connection." };
+}
+
+export function hugePagesReading(pages) {
+  const valid = pages && Number.isSafeInteger(pages.allocated) && Number.isSafeInteger(pages.total) && pages.allocated >= 0 && pages.total >= pages.allocated;
+  return { label: valid ? `${pages.allocated.toLocaleString()} / ${pages.total.toLocaleString()}` : "Unavailable",
+    status: !valid ? "No reading" : pages.allocated === 0 ? "No allocation" : "Engine allocation",
+    help: "Ember currently requests Huge Pages off. This allocation reading does not diagnose missing Windows privileges. Optimisation controls are planned separately." };
+}
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
 const percent = value => Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
 

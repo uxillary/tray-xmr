@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { act, createElement } from "react";
+import { act, createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -26,7 +26,78 @@ const { SessionInsights } = await vite.ssrLoadModule("/src/components/SessionIns
 const { SystemOverview } = await vite.ssrLoadModule("/src/components/SystemOverview.tsx");
 const { SubmissionInstrument, HardwareInstrument, ConnectionInstrument } = await vite.ssrLoadModule("/src/components/TelemetryInstruments.tsx");
 const { instrumentSnapshot } = await vite.ssrLoadModule("/src/telemetryInstruments.mjs");
+const { ResultFeedbackContext, useResultFeedback } = await vite.ssrLoadModule("/src/hooks/useResultFeedback.ts");
+const { WorkFeedback, WorkshopCaption } = await vite.ssrLoadModule("/src/components/WorkFeedback.tsx");
 after(() => vite.close());
+
+test("T03 React controller coordinates counters, link, journal and Home without navigation or hidden replay", async () => {
+  const dom = new JSDOM('<div id="feedback"></div>', { pretendToBeVisual: true });
+  const globals = ["window", "document", "HTMLElement", "IS_REACT_ACT_ENVIRONMENT"];
+  const previous = globals.map(name => Object.getOwnPropertyDescriptor(globalThis, name));
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true });
+  const host = document.getElementById("feedback");
+  const root = createRoot(host);
+  const now = Date.now();
+  const scope = { processRunId: "p1", miningSessionId: "s1", destination: "userWallet", resultCountersReliable: true };
+  const session = { state: "mining", startupStage: null, telemetryFreshness: "fresh", telemetryScope: scope,
+    telemetry: { sampleTimeUnixMs: now, shortHashrate: 500, results: { accepted: 5, rejected: 2 }, poolConnection: { state: "connected", pingMs: 40 } } };
+  const event = (id, count = 1, type = "resultsAccepted") => ({ id, occurredAtUnixMs: now, source: "xmrigSummary", category: "result", severity: type === "resultsAccepted" ? "success" : "warning",
+    sessionId: "p1", miningSessionId: "s1", destination: "userWallet", kind: { type, data: { count } } });
+  function Harness({ events, surface = "home", snapshot = session, mounted = true }) {
+    const feedback = useResultFeedback(events, snapshot, false, surface);
+    const reading = instrumentSnapshot(snapshot);
+    return createElement(ResultFeedbackContext.Provider, { value: feedback.pulse }, mounted && createElement("div", null,
+      createElement(SubmissionInstrument, { snapshot: reading, compact: true }), createElement(ConnectionInstrument, { snapshot: reading }),
+      createElement(EmberStream, { events }), createElement(WorkFeedback), createElement(WorkshopCaption, { activeWork: true, lifecycle: "mining" })));
+  }
+  const render = async props => { await act(() => root.render(createElement(StrictMode, null, createElement(Harness, props)))); };
+  try {
+    await render({ events: [event("a")] });
+    assert.equal(host.querySelector(".observed-increase"), null, "StrictMode initial history is silent");
+    const events = [event("a"), event("b", 4), event("c", 2, "resultsRejected")];
+    await render({ events });
+    assert.deepEqual([...host.querySelectorAll(".observed-increase")].map(e => e.textContent), ["+4", "+2"]);
+    assert.equal(host.querySelectorAll(".connection-feedback").length, 1);
+    assert.equal(host.querySelectorAll(".journal-feedback").length, 2);
+    assert.match(host.querySelector(".work-feedback").textContent, /\+4 accepted\+2 rejectedYour wallet/);
+    assert.match(host.querySelector(".core-caption").textContent, /\+4 ACCEPTED · YOUR WALLET/);
+    const marker = host.querySelector(".observed-increase");
+    const delay = marker.style.getPropertyValue("--feedback-delay");
+    await render({ events: [...events] });
+    assert.equal(host.querySelector(".observed-increase"), marker, "unchanged poll preserves the playing element");
+    assert.equal(marker.style.getPropertyValue("--feedback-delay"), delay, "poll cannot advance the animation delay");
+    await render({ events, surface: "statistics" });
+    assert.equal(host.querySelector(".observed-increase"), null);
+    await render({ events });
+    assert.equal(host.querySelector(".journal-feedback"), null, "return navigation never replays");
+    const next = [...events, event("d", 3)];
+    await render({ events: next });
+    assert.equal(host.querySelector(".observed-increase").textContent, "+3");
+    await render({ events: next, mounted: false });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)); });
+    await render({ events: next });
+    assert.ok(parseInt(host.querySelector(".observed-increase").style.getPropertyValue("--feedback-delay")) <= -30, "remounted consumer resumes remaining lifetime");
+    await render({ events: next, snapshot: { ...session, state: "stopping" } });
+    assert.equal(host.querySelector(".connection-feedback"), null, "Stop immediately removes operational reactions");
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    await act(() => document.dispatchEvent(new window.Event("visibilitychange")));
+    const hiddenEvents = [...next, event("e", 5)];
+    await render({ events: hiddenEvents });
+    assert.equal(host.querySelector(".observed-increase"), null);
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    await act(() => document.dispatchEvent(new window.Event("visibilitychange")));
+    assert.equal(host.querySelector(".observed-increase"), null, "hidden work does not replay on return");
+    const latest = [...hiddenEvents, event("f", 7)];
+    await render({ events: latest });
+    assert.equal(host.querySelector(".observed-increase").textContent, "+7");
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1850)); });
+    assert.equal(host.querySelector(".observed-increase"), null, "cue expires even without another poll");
+    assert.equal(host.querySelector(".journal-feedback"), null);
+  } finally {
+    await act(() => root.unmount()); dom.window.close();
+    globals.forEach((name, i) => { if (previous[i]) Object.defineProperty(globalThis, name, previous[i]); else delete globalThis[name]; });
+  }
+});
 
 test("device indicators preserve genuine zero readings and omit unavailable measurements", () => {
   const snapshot = { cpu: { usagePercent: 0, logicalProcessors: 16, model: "Fixture CPU" }, memory: { usagePercent: 37.5, usedBytes: 3 * 1024 ** 3, totalBytes: 8 * 1024 ** 3 }, activity: { state: "unknown" }, power: { source: "unknown" } };
@@ -232,7 +303,8 @@ test("First-run Home leads with setup and a workshop, with no forms or empty ana
     const html = renderToStaticMarkup(createElement(MiningSetup, { ...props, session: { state, processId: null, startupStage: null, diagnostics: [], startupTimings: [], telemetry: null, contribution: { active: false } }, sessionStatusUnavailable: false }));
     assert.equal((html.match(/class="living-core /g) ?? []).length, 1);
     assert.match(html, /Set up Ember/);
-    assert.doesNotMatch(html, /aria-label="Setup steps"|performance-ranges|performance-plot|wallet-address/);
+    assert.doesNotMatch(html, /aria-label="Setup steps"|wallet-address/);
+    if (state !== "error") assert.doesNotMatch(html, /performance-ranges|performance-plot/);
     assert.match(html, /class="home-journal"/);
     assert.match(html, /Operational journal/);
     assert.doesNotMatch(html, /class="ember-stream-row /);
@@ -258,7 +330,9 @@ test("Activity renders supplied bounded events in backend order with severity an
   assert.doesNotMatch(html, /data-event-id="event-43"/);
   assert.match(html, /ember-stream-row--error/);
   assert.match(html, /this app run only/);
-  assert.doesNotMatch(html, /Technical detail|emberLifecycle|configuredThreads/);
+  const activityDom = new JSDOM(html).window.document;
+  assert.equal(activityDom.querySelectorAll("details.stream-event-detail:not([open])").length, 256, "technical content stays inside closed disclosures");
+  assert.ok(activityDom.querySelector(".stream-event-detail summary").textContent === "Details");
   const quiet = renderToStaticMarkup(createElement(EmberStream, { events: [] }));
   assert.equal(new JSDOM(quiet).window.document.querySelectorAll("li").length, 0);
   const failed = renderToStaticMarkup(createElement(EmberStream, { events: events.slice(-2), unavailable: true }));
@@ -296,7 +370,9 @@ test("performance chart labels actual averages, range, units and separated obser
   assert.match(html, /10-second average/);
   assert.match(html, /Observed range 0 H\/s to 1.4 kH\/s/);
   assert.equal((html.match(/class="performance-line"/g) ?? []).length, 2);
-  assert.equal((html.match(/class="performance-point"/g) ?? []).length, 3);
+  assert.equal(new JSDOM(html).window.document.querySelectorAll(".performance-point").length, 3);
+  assert.equal(new JSDOM(html).window.document.querySelectorAll(".performance-point.is-isolated").length, 1);
+  assert.doesNotMatch(html, /class="performance-live-contact"/, "expired observations have no live endpoint");
   assert.match(html, /tabindex="0"/);
   assert.match(html, /Left and right arrows inspect actual observations/);
   assert.doesNotMatch(html, /<animate|instantaneous|earnings/i);
@@ -409,10 +485,13 @@ test("Mining setup directly selects the earliest incomplete stage and retains ev
   }
 });
 
-test("Statistics has a deliberate empty state, then expanded genuine analytics", () => {
+test("Statistics retains its dashboard composition before, during and after observations", () => {
   const empty = renderSession({ state: "ready", processId: null, telemetry: null }, { statisticsOnly: true, history: initialHistory(), onStop: undefined });
-  assert.match(empty, /statistics-empty/);
-  assert.doesNotMatch(empty, /performance-ranges|performance-plot|living-core|Current rate/);
+  assert.match(empty, /performance-plot/);
+  assert.match(empty, /Pool link/);
+  assert.match(empty, /CPU allocation/);
+  assert.match(empty, /No confirmed observations yet/);
+  assert.equal(new JSDOM(empty).window.document.querySelector(".living-core"), null);
   let history = initialHistory();
   const now = Date.now();
   history = observeHashrate(history, { state: "mining", processId: 42, startupStage: null, telemetryFreshness: "fresh", telemetry: { sampleTimeUnixMs: now, shortHashrate: 873 } }, { now });
@@ -420,7 +499,7 @@ test("Statistics has a deliberate empty state, then expanded genuine analytics",
   assert.match(populated, /Current rate/);
   assert.match(populated, /Observed mean/);
   assert.match(populated, /Observation coverage/);
-  assert.match(populated, /class="session-insights telemetry-dashboard-detail is-expanded" open=""/);
+  assert.match(populated, /<section class="session-insights telemetry-dashboard-detail is-expanded"/);
   assert.match(populated, /Technical context &amp; contribution/);
   assert.match(populated, /not a complete session report/);
   assert.doesNotMatch(populated, /class="living-core|statistics-empty/);
@@ -489,7 +568,7 @@ test("T02 instruments switch real scopes, inspect gaps by keyboard and expire de
     assert.equal(host.querySelector(".submission-counts strong").textContent, "3");
     assert.equal(host.querySelectorAll(".performance-line").length, 2, "missing intervals stay separate paths");
     assert.equal(host.querySelectorAll(".performance-point").length, 4);
-    assert.match(host.querySelector(".connection-reading").textContent, /Connected0 ms/);
+    assert.match(host.querySelector(".connection-reading").textContent, /ConnectedPing unmeasured · 0 reported/);
     assert.equal(host.querySelector(".hardware-measurements").dataset.deviceState, "fresh");
     assert.equal(host.querySelector(".hardware-measurements strong").textContent, "0%");
     assert.equal(host.querySelectorAll(".hardware-measurements strong")[1].textContent, "—");

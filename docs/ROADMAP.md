@@ -43,7 +43,7 @@
 - T02 data: shared typed view model for fresh rate, bounded process history, per-observation mean/peak, process submission quality, scoped observed increases, pool/ping, configured CPU allocation and huge pages. The App-owned feedback cursor consumes genuine new events once, suppressing replay, gaps, stale/missing attribution and wrong-process/session/destination events. No reactions or new polling yet. History remains memory-only (15 minutes / 1,024 samples); no complete submission totals, earnings or retained full-session measurements are claimed.
 - T01 verification: focused frontend telemetry/event/React navigation checks, native parser/event/lifecycle fixtures, production frontend build and native library check pass. No real mining; native acceptance remains with the owner.
 - **T02 — Signature visual telemetry:** implemented locally; owner native visual acceptance pending. Shared React/SVG instruments provide consistent numerical units, segmented submission quality, explicit process/observed-session destination scopes, PC-to-pool state/ping, configured CPU lanes, independently aged device CPU/memory and verified Huge Pages. Statistics leads with rate/submissions and the existing bounded graph; coverage and methodology move into disclosures. Home reuses compact instruments within D04J, retaining workshop, journal and Stop. Graph inspection, keyboard navigation, 2/5/15-minute ranges, mean reference and real gaps remain; live, historical, delayed and unavailable evidence are distinct. No new polling, dependencies, event animations, native behavior, workshop assets or website changes. Focused instrument/data/React interaction checks and the production build pass; native visual/readability/layout acceptance remains with the owner.
-- **T03:** Accepted-work feedback, journal improvements and operational animation; coordinate reactions with Living Workshop V3.
+- **T03 — Living telemetry & dashboard-first experience:** implemented locally; owner native visual acceptance pending. Stable Home rail and graph/journal composition now extend to empty ready/stopped states; Statistics pairs graph/link and hardware/health. One App-owned, scoped 1.8-second feedback controller coordinates actual accepted/rejected increases, counter illumination, pool-link pulses, journal highlights and a caption-only workshop acknowledgement. Initial/history replay, navigation, process/session/destination boundaries, stale/unavailable/hidden batches and duplicate IDs stay silent; reduced motion retains brief static cues. Journal has compact aligned rows and per-event details in both modes; graph has quieter observations, a gradient wash and stronger inspection without changing gaps or measurements. Confirmed XMRig's zero-ping sentinel and Ember's explicitly disabled Huge Pages; UI qualifies both without changing configuration. Focused telemetry/association/lifecycle/React checks and production build pass; no mining, native behavior, artwork or website changes. T04 retains ownership of complete session summaries.
 - **T04:** Session summaries and retained session measurements.
 - **T05:** GUI integration, protected setup and final composition.
 
@@ -77,7 +77,17 @@ Show session/lifetime XMR and authoritative pool-reported earnings where availab
 
 ## M08 — Progression & Rewards
 
-Explore truthful milestones, achievements, records, lifetime progression and Ember visual feedback. Potential evidence includes accepted shares, mining time, Smart Mining time, session/lifetime milestones, personal hashrate records, reliability and efficient idle mining. Any XP/level is application progression, with no cryptocurrency, financial value or transferability. Reward consistency, efficiency and Smart Mining; do not pressure unsafe temperatures, wasteful power or unsuitable uptime.
+Future coordinated P-series; no progression system or speculative backend architecture is implemented by T03. Build on trustworthy, explicitly scoped persistent records, coordinated with T04 session completion, M11 history, M06 Smart Mining, M07 electricity economics and Living Workshop V3.
+
+- **P01 — Persistent progression architecture:** establish evidence scope, earned-progress preservation and persistence requirements alongside session history before defining rewards.
+- **P02 — Achievements and personal records:** collectable achievements and verified records with clear provenance and scope.
+- **P03 — Workshop levels and XP:** transparent application-only progression from eligible verified records; no financial value.
+- **P04 — Cosmetic inventory and unlocks:** workshop customisation and collectables that never change mining performance or imply financial value.
+- **P05 — Character and environmental progression:** develop Squish's personality, contextual reactions and workshop evolution through V3's art and behaviour contracts.
+- **P06 — Original sound and interaction design:** optional original feedback sounds, accessible visual equivalents and clear mute controls.
+- **P07 — Desktop companion experience:** optional, unobtrusive workshop presence that preserves operational controls and visibility preferences.
+
+Keep the compact dashboard primary. Stopping stays straightforward and preserves earned progress. No fabricated results/earnings/progress, artificial urgency, loss penalties, mandatory streaks or incentives to exceed owner-defined resource limits. T03 supplies reusable immediate feedback only; future milestones define and validate their own progression rules.
 
 ## M09 — Ember Contribution
 

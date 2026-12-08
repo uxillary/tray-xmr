@@ -10,7 +10,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { ThisDeviceStatus } from "./components/ThisDeviceStatus";
 import type { HashrateHistory } from "./hashrateHistory.mjs";
 import { useHashrateHistory } from "./hooks/useHashrateHistory";
-import { useResultFeedback } from "./hooks/useResultFeedback";
+import { ResultFeedbackContext, useResultFeedback } from "./hooks/useResultFeedback";
 import { useSystemSnapshot } from "./hooks/useSystemSnapshot";
 import { MiningSetup, type MiningReadiness, type MiningSessionStatus } from "./components/MiningSetup";
 import type { EmberEvent } from "./emberStream.mjs";
@@ -32,6 +32,7 @@ import "./D04H.css";
 import "./D04I.css";
 import "./D04J.css";
 import "./T02.css";
+import "./T03.css";
 
 type TestMark = "notRun" | "running" | "passed" | "failed" | "cancelled";
 type SettingsView = "general" | "appearance" | "device" | "diagnostics" | "about";
@@ -67,7 +68,7 @@ function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invok
   const sessionRequest = useRef<Promise<void> | null>(null);
   const [miningEvents, setMiningEvents] = useState<EmberEvent[]>([]);
   const [miningEventsUnavailable, setMiningEventsUnavailable] = useState(false);
-  useResultFeedback(miningEvents, session, sessionStatusUnavailable || miningEventsUnavailable);
+  const feedback = useResultFeedback(miningEvents, session, sessionStatusUnavailable || miningEventsUnavailable, section);
   const eventsRequest = useRef<Promise<void> | null>(null);
   const diagnosticsMode = preferences.diagnosticsMode;
   const [integrationTest, setIntegrationTest] = useState<IntegrationTestStatus | null>(null);
@@ -224,7 +225,9 @@ function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invok
   const status = livingCoreState({ session, readiness: setup, readinessStatus: setupStatus, statusUnavailable: sessionStatusUnavailable });
 
   return (
-    <div className={`app-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}${reducedMotion ? " is-reduced-motion" : ""}${preferences.density === "compact" ? " is-compact-density" : ""}${!preferences.workshopVisible ? " is-workshop-hidden" : ""}`}>
+    <ResultFeedbackContext.Provider value={feedback.pulse}>
+    <div data-motion-visible={feedback.visible} data-operation={status.activeWork ? "working" : status.lifecycle} className={`app-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}${reducedMotion ? " is-reduced-motion" : ""}${preferences.density === "compact" ? " is-compact-density" : ""}${!preferences.workshopVisible ? " is-workshop-hidden" : ""}`}>
+      <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{feedback.pulse ? `${feedback.pulse.destination === "userWallet" ? "Your wallet" : "Developer contribution"}: ${feedback.pulse.accepted ? `${feedback.pulse.accepted} newly observed accepted. ` : ""}${feedback.pulse.rejected ? `${feedback.pulse.rejected} newly observed rejected.` : ""}` : ""}</span>
       <aside className="sidebar">
         <button className="brand-lockup" type="button" onClick={() => navigate("home")} aria-label="Ember home">
           <img className="brand-mark" src="/ember-mark.svg" alt="" />
@@ -268,6 +271,7 @@ function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invok
       </main>
       </div>
     </div>
+    </ResultFeedbackContext.Provider>
   );
 }
 

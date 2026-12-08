@@ -25,9 +25,7 @@ export function SessionInsights({ history, session, setup, windowMs, live, delay
   const scope = snapshot.scope;
   const current = snapshot.freshness === "fresh";
   const freshness = !live ? report ? "Historical · no live readings" : "No observations yet" : current ? telemetry?.shortHashrate == null ? "Rate missing · snapshot received" : "Fresh engine snapshot" : delayed ? "Interrupted · readings unconfirmed" : "Waiting for telemetry";
-  return <details className={`session-insights telemetry-dashboard-detail${expanded ? " is-expanded" : ""}`} open={expanded || undefined}>
-    <summary hidden={expanded}><ChartLineIcon aria-hidden="true" /><span><strong>Insights</strong><small>Allocation, results & signal</small></span><span className="insights-summary-hint">Explore observations <span aria-hidden="true">↗</span></span></summary>
-    <div className="insights-body">
+  const contents = <div className="insights-body">
       {!expanded && <SubmissionInstrument snapshot={snapshot} />}
       <div className="telemetry-health-grid">
         <ConnectionInstrument snapshot={snapshot} />
@@ -63,6 +61,7 @@ export function SessionInsights({ history, session, setup, windowMs, live, delay
         </dl>}
         <p>Observed increases exclude initial baselines and unobserved work. They survive journal eviction, but are not complete submission totals. Full-session duration and retained measurements are deferred to T04.</p>
       </details>
-    </div>
-  </details>;
+    </div>;
+  return expanded ? <section className="session-insights telemetry-dashboard-detail is-expanded" aria-label="Mining instruments and operational health">{contents}</section>
+    : <details className="session-insights telemetry-dashboard-detail"><summary><ChartLineIcon aria-hidden="true" /><span><strong>Insights</strong><small>Allocation, results & signal</small></span><span className="insights-summary-hint">Explore observations <span aria-hidden="true">↗</span></span></summary>{contents}</details>;
 }

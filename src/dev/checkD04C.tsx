@@ -89,7 +89,7 @@ export async function checkD04C(host: HTMLElement, fixture: MiningSessionStatus,
     const readsBefore = reads, eventsBefore = events;
     for (const label of ["Statistics", "Activity", "Mining setup", "Settings", "Home"]) { nav(label).click(); await wait(); check(nav(label).getAttribute("aria-current") === "page", `${label} active navigation`); }
     check(reads - readsBefore <= 1 && events - eventsBefore <= 1 && starts === 0 && stops === 0, "navigation does not add pollers or invoke mining controls");
-    nav("Statistics").click(); await wait(); check(!!host.querySelector(".statistics-empty") && !host.querySelector(".performance-ranges"), "deliberate Statistics empty state");
+    nav("Statistics").click(); await wait(); check(!!host.querySelector(".performance-plot") && !!host.querySelector(".hardware-instrument") && !host.querySelector(".performance-point"), "Statistics keeps its instruments before the first observation");
     host.querySelector<HTMLAnchorElement>(".skip-link")!.click(); await wait();
     check(nav("Statistics").getAttribute("aria-current") === "page" && document.activeElement?.id === "page-title", "skip link focuses content without changing destination");
     nav("Home").click(); await wait(); button("Start mining").click(); await wait();
