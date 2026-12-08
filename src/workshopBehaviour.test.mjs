@@ -85,8 +85,56 @@ test("intensity changes clamp scheduler speed and keep one cancellable timer", (
   const player = createWorkshopPlayer({ view: view("mining"), onFrame() {}, schedule(fn, delay) { pending.set(++id, { fn, delay }); return id; }, cancel(id) { pending.delete(id); } });
   player.setRunning(true);
   for (const [fps, expected] of [[100, 6], [-10, 4], [5, 5], [NaN, 4]]) {
-    player.setIntensity(fps); assert.equal(pending.size, 1); assert.equal([...pending.values()][0].delay, 1000 / expected);
+    const deadline = [...pending.keys()][0];
+    player.setIntensity(fps); assert.equal(pending.size, 1);
+    assert.equal([...pending.keys()][0], deadline, "pace updates preserve the pending deadline");
+    const { fn } = pending.get(deadline); pending.delete(deadline); fn();
+    assert.equal([...pending.values()][0].delay, 1000 / expected);
   }
   player.setRunning(false); player.setIntensity(6); assert.equal(pending.size, 0);
   player.dispose(); player.setIntensity(5); assert.equal(pending.size, 0);
+});
+
+test("character cadence is independent of machinery pace and all clocks remain bounded", () => {
+  const mining = view("mining");
+  let gentle = staticWorkshopPose(mining), lively = staticWorkshopPose(mining);
+  for (let i = 0; i < 48; i++) gentle = stepWorkshop(gentle, mining, 250, 4.8);
+  for (let i = 0; i < 72; i++) lively = stepWorkshop(lively, mining, 1000 / 6, 2.4);
+  assert.equal(gentle.tick, lively.tick);
+  assert.equal(gentle.x, lively.x);
+  assert.equal(gentle.phase, lively.phase);
+  assert.equal(gentle.dustFrame, lively.dustFrame, "ambient dust does not track hashrate");
+  const pairs = new Set();
+  for (let i = 0; i < 200; i++) {
+    gentle = stepWorkshop(gentle, mining);
+    pairs.add(`${gentle.machineFrame}:${gentle.lightFrame}:${gentle.dustFrame}`);
+    assert.ok(gentle.machineMs >= 0 && gentle.machineMs < 3600);
+    assert.ok(gentle.lightMs >= 0 && gentle.lightMs < 3600);
+    assert.ok(gentle.dustMs >= 0 && gentle.dustMs < 7200);
+  }
+  assert.ok(pairs.size > 20, "channels do not share a four-frame lockstep");
+});
+
+test("pace changes integrate phase, energy eases, and loss of evidence cuts work immediately", () => {
+  const mining = view("mining");
+  let frame = staticWorkshopPose(mining);
+  for (let i = 0; i < 4; i++) frame = stepWorkshop(frame, mining);
+  const previous = frame;
+  frame = stepWorkshop(frame, mining, 100, 2.4, .95);
+  assert.equal(frame.machineMs, previous.machineMs + 150);
+  assert.ok(frame.energy > previous.energy && frame.energy < .95);
+  for (const quiet of [view("mining", "stale"), view("mining", "unavailable"), view("stopping"), view("error"), view("unavailable")]) {
+    const next = stepWorkshop(frame, quiet, 1);
+    for (const channel of ["energy", "machineFrame", "lightFrame", "machineMs", "lightMs"]) assert.equal(next[channel], 0, channel);
+  }
+  const bounded = stepWorkshop(frame, mining, 60000);
+  assert.ok(bounded.tick - frame.tick <= 1, "suspension cannot trigger catch-up simulation");
+});
+
+test("ready includes contextual looks and stretches while stopped remains at rest", () => {
+  let frame = staticWorkshopPose(view("ready")); const phases = new Set();
+  for (let i = 0; i < 320; i++) { frame = stepWorkshop(frame, view("ready")); phases.add(frame.phase); assert.equal(frame.energy, 0); assert.equal(frame.machineFrame, 0); }
+  for (const phase of ["rest", "walk", "look", "stretch"]) assert.ok(phases.has(phase), phase);
+  frame = staticWorkshopPose(view("stopped"));
+  assert.equal(stepWorkshop(frame, view("stopped")).x, WORKSHOP.restX);
 });

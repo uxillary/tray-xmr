@@ -23,7 +23,7 @@ export async function checkLivingCoreLifecycle(host: HTMLElement, session: Minin
   // Instrument only the authored frame delays. Test waits use the original clock.
   // Wrappers are restored even if an assertion fails; this route never mounts App.
   window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) => {
-    if (typeof handler !== "function" || ![1000/4, 1000/5, 1000/6].includes(delay ?? 0)) return schedule(handler, delay, ...args);
+    if (typeof handler !== "function" || (delay ?? 0) < 1000/6 || (delay ?? 0) > 1000/4) return schedule(handler, delay, ...args);
     const id = schedule(() => { pending.delete(id); callbacks++; handler(...args); }, delay);
     pending.add(id);
     maximum = Math.max(maximum, pending.size);

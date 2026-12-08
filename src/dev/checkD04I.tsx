@@ -4,6 +4,7 @@ import App from "../App";
 import type { MiningReadiness, MiningSessionStatus } from "../components/MiningSetup";
 import type { EmberEvent } from "../emberStream.mjs";
 import manifest from "../livingCoreManifest.json";
+import workshopScene from "../workshopScene.json";
 
 /** In-memory IPC only. Tests cannot reach a native miner. */
 export async function checkD04I(host: HTMLElement, resize?: (element: HTMLElement) => void) {
@@ -87,9 +88,10 @@ export async function checkD04I(host: HTMLElement, resize?: (element: HTMLElemen
     check(scene.style.visibility === "hidden" && host.querySelector(".living-core-static"), "remounted scene hides effects and layers behind a complete fallback");
     let finishDecode: (() => void) | undefined;
     for (const image of scene.querySelectorAll<HTMLImageElement>("img")) {
-      const asset = Object.values(manifest.assets).find((asset) => image.getAttribute("src")?.endsWith(asset.file))!;
-      Object.defineProperty(image, "naturalWidth", { value: asset.cellWidth * asset.frames, configurable: true });
-      Object.defineProperty(image, "naturalHeight", { value: asset.cellHeight, configurable: true });
+      const asset = Object.values(manifest.assets).find((asset) => image.getAttribute("src")?.endsWith(asset.file));
+      const detail = workshopScene.layers.find((asset) => image.getAttribute("src")?.endsWith(asset.file));
+      Object.defineProperty(image, "naturalWidth", { value: asset ? asset.cellWidth * asset.frames : detail!.width * detail!.frames, configurable: true });
+      Object.defineProperty(image, "naturalHeight", { value: asset ? asset.cellHeight : detail!.height, configurable: true });
       image.decode = image.closest(".living-core-layer--workshop") ? () => new Promise<void>((resolve) => { finishDecode = resolve; }) : () => Promise.resolve();
       image.dispatchEvent(new Event("load"));
     }

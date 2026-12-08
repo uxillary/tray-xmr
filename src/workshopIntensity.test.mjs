@@ -61,3 +61,12 @@ test("visual evidence expires even if a fresh status request stalls", () => {
   assert.equal(telemetryExpiryDelay({ ...sample(), state: "stopped" }), null);
   assert.equal(telemetryExpiryDelay(null), null);
 });
+
+test("motion follows the smoothed continuous ratio while labels keep their dwell", () => {
+  const baseline = calibrated();
+  const next = step(baseline, 150, 134000);
+  assert.equal(next.level, "steady");
+  assert.ok(intensityMotion(next).fps > intensityMotion(baseline).fps);
+  assert.ok(intensityMotion(next).seconds < intensityMotion(baseline).seconds);
+  assert.deepEqual(intensityMotion({ ...baseline, responsive: false, ratio: 1.5 }), { fps: 5, seconds: 3.6, level: "steady" });
+});

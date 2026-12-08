@@ -40,8 +40,7 @@ export function stepIntensity(previous, { session, key, unavailable = false, red
 }
 
 export function intensityMotion(state) {
-  return !state.active ? { fps: 4, seconds: 4, level: "inactive" }
-    : state.level === "lively" ? { fps: 6, seconds: 2.4, level: "lively" }
-      : state.level === "gentle" ? { fps: 4, seconds: 4.8, level: "gentle" }
-        : { fps: 5, seconds: 3.6, level: "steady" };
+  if (!state.active) return { fps: 4, seconds: 4, level: "inactive" };
+  const ratio = state.responsive && Number.isFinite(state.ratio) ? Math.max(.5, Math.min(1.5, state.ratio)) : 1;
+  return { fps: 4 + (ratio - .5) * 2, seconds: Math.max(2.4, Math.min(4.8, 3.6 / ratio)), level: state.level };
 }

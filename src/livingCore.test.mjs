@@ -59,10 +59,10 @@ test("stale Mining selects a quiet character and dormant crystal", () => {
 test("Home exposes status and freshness as text and preserves Stop after failed polling", () => {
   const props = { session: mining, setup: null, systemSnapshot: null, statusError: false, statusUnavailable: false, onStop() {} };
   const stale = renderToStaticMarkup(createElement(MiningSessionTelemetry, { ...props, session: { ...mining, telemetryFreshness: "stale" } }));
-  assert.match(stale, /<h2>Mining<\/h2>/);
+  assert.match(stale, /<h2>(?:<span[^>]*><\/span>)?Mining<\/h2>/);
   assert.match(stale, /Updates delayed/);
   const failed = renderToStaticMarkup(createElement(MiningSessionTelemetry, { ...props, statusUnavailable: true }));
-  assert.match(failed, /<h2>Status unavailable<\/h2>/);
+  assert.match(failed, /<h2>(?:<span[^>]*><\/span>)?Status unavailable<\/h2>/);
   assert.match(failed, /Stop mining/);
   assert.doesNotMatch(failed, /data-active-work="true"|crystal-lit\.png|Ember is supervising/);
 });

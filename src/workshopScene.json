@@ -1,0 +1,18 @@
+{
+  "version": "LW01",
+  "basePath": "/living-core/v3/",
+  "layers": [
+    { "id": "architecture", "file": "architecture.svg", "width": 320, "height": 144, "frames": 1, "x": 0, "y": 0, "z": 1, "channel": "static" },
+    { "id": "machinery", "file": "machinery.svg", "width": 32, "height": 40, "frames": 8, "x": 244, "y": 39, "z": 2, "channel": "machine" },
+    { "id": "illumination", "file": "illumination.svg", "width": 320, "height": 144, "frames": 4, "x": 0, "y": 0, "z": 2, "channel": "light" },
+    { "id": "atmosphere", "file": "atmosphere.svg", "width": 320, "height": 144, "frames": 4, "x": 0, "y": 0, "z": 4, "channel": "dust" },
+    { "id": "foreground", "file": "foreground.svg", "width": 320, "height": 144, "frames": 1, "x": 0, "y": 0, "z": 5, "channel": "static" }
+  ],
+  "character": {
+    "defaultClip": "existing",
+    "clips": {
+      "existing": { "file": "character.png", "width": 32, "height": 32, "frames": 4, "sequence": [0, 1, 2, 3], "pivot": [16, 32], "mode": "pose", "frameMs": 250, "contactFrames": [2] }
+    },
+    "behaviours": { "walk": "existing", "tend": "existing", "inspect": "existing", "look": "existing", "rest": "existing", "stretch": "existing" }
+  }
+}
