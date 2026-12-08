@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
-import { ShieldCheckIcon } from "@phosphor-icons/react/dist/csr/ShieldCheck";
+import { InstrumentMotif } from "./InstrumentMotif";
 import type { MiningReadiness } from "./MiningSetup";
 
 type Failure = { category: string; message: string; technical: string; retryable: boolean; operation?: string | null; pathCategory?: string | null };
@@ -67,8 +67,9 @@ export function EngineSetup({ setup, provisioning, blocked }: { setup: MiningRea
       <svg viewBox="0 0 320 148" fill="none"><path className="engine-trace" d="M0 34h78l30 30h32M0 114h78l30-30h32M320 34h-78l-30 30h-32M320 114h-78l-30-30h-32M48 74h72M200 74h72" /><rect className="engine-chip-shell" x="113" y="27" width="94" height="94" rx="19" /><path className="engine-chip-pins" d="M134 18v9m17-9v9m18-9v9m17-9v9M134 121v9m17-9v9m18-9v9m17-9v9M104 48h9m-9 17h9m-9 18h9m-9 17h9m94-52h9m-9 17h9m-9 18h9m-9 17h9" /><rect className="engine-chip-core" x="126" y="40" width="68" height="68" rx="12" /><circle cx="48" cy="74" r="3" /><circle cx="272" cy="74" r="3" /></svg>
       <img src="/ember-mark.svg" alt="" /><span>XMRIG MODULE / X64</span>
     </div>
+    <div className="engine-summary">
     <div className={`engine-status${ready ? " is-ready" : ""}`}>
-      <ShieldCheckIcon aria-hidden="true" /><div><strong>XMRig {setup.engineVersion}</strong><span role="status">{running ? progress ? labels[progress.state] : "Requesting engine setup…" : ready ? "Verified and ready" : failure ? "Installation needs attention" : setup.engine === "unsupported" ? "Unavailable on this device" : setup.engine === "notInstalled" ? "Not installed" : "Engine needs attention"}</span></div>
+      <InstrumentMotif kind="engine" /><div><strong>XMRig {setup.engineVersion}</strong><span role="status">{running ? progress ? labels[progress.state] : "Requesting engine setup…" : ready ? "Verified and ready" : failure ? "Installation needs attention" : setup.engine === "unsupported" ? "Unavailable on this device" : setup.engine === "notInstalled" ? "Not installed" : "Engine needs attention"}</span></div>
     </div>
     <p className="step-description">Official XMRig, checked before use. Installing never starts mining.</p>
     <ol className="engine-pipeline" aria-label="Installation process">{["Download", "Verify", "Install"].map((label, index) => <li key={label} aria-current={running && progress?.state === ["downloading", "verifying", "installing"][index] ? "step" : undefined} className={ready ? "is-complete" : ""}><span aria-hidden="true">{ready ? "✓" : `0${index + 1}`}</span>{label}</li>)}</ol>
@@ -80,6 +81,7 @@ export function EngineSetup({ setup, provisioning, blocked }: { setup: MiningRea
     {!running && !ready && progress?.state === "ready" && <button className="text-action" onClick={() => void provisioning.recheck()}>Check setup again</button>}
     {failure && <button className="text-action engine-copy" onClick={() => void copy()}>Copy engine diagnostics</button>}
     <span className="engine-copy-state" role="status">{copyState}</span>
+    </div>
     <details className="engine-technical" ref={technicalElement}><summary>Technical information & diagnostics</summary>
       {failure && <section><h3>Last installation attempt</h3><dl className="technical-facts"><div><dt>Category</dt><dd>{failure.category}</dd></div><div><dt>Operation</dt><dd>{failure.operation ?? "Not reported by this build"}</dd></div><div><dt>Path category</dt><dd>{failure.pathCategory ?? "See diagnostic evidence"}</dd></div><div className="fact-wide"><dt>Evidence</dt><dd>{failure.technical}</dd></div><div className="fact-wide"><dt>Recovery</dt><dd>{failure.message}</dd></div></dl></section>}
       <section><h3>Verification & storage</h3><dl className="technical-facts"><div><dt>Release</dt><dd>XMRig {setup.engineVersion} · Windows x64</dd></div><div><dt>Trust checks</dt><dd>Signed manifest + SHA-256</dd></div><div className="fact-wide"><dt>Install directory</dt><dd><code>%LOCALAPPDATA%\Ember\miners\xmrig\{setup.engineVersion}</code></dd></div><div className="fact-wide"><dt>Repair safety</dt><dd>Staging stays beside the version directory. A failed repair preserves the previous installation.</dd></div></dl></section>

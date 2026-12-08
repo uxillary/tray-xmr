@@ -1,10 +1,10 @@
 import type { SystemSnapshot } from "../types/system";
 import { CpuIcon } from "@phosphor-icons/react/dist/csr/Cpu";
 import { MemoryIcon } from "@phosphor-icons/react/dist/csr/Memory";
-import { PlugIcon } from "@phosphor-icons/react/dist/csr/Plug";
 import { CursorIcon } from "@phosphor-icons/react/dist/csr/Cursor";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
 import { DesktopIcon } from "@phosphor-icons/react/dist/csr/Desktop";
+import { InstrumentMotif, SegmentedMeter } from "./InstrumentMotif";
 
 const GIB = 1024 ** 3;
 
@@ -34,21 +34,22 @@ export function SystemOverview({ snapshot }: { snapshot: SystemSnapshot | null }
 
   return (
     <section className="system-awareness" aria-labelledby="system-awareness-title">
-      <p className="system-heading" id="system-awareness-title">Current local device observations</p>
+      <p className="system-heading" id="system-awareness-title"><DesktopIcon aria-hidden="true" /><strong>{snapshot?.deviceName ?? "This device"}</strong><span>Local observations</span></p>
       <div className="system-grid">
-        <SystemDetail label="Processor" value={snapshot?.cpu.model ?? "Unavailable"} detail={`${countLabel(snapshot?.cpu.logicalProcessors ?? null)} · ${cpuPercent ?? "Usage unavailable"}`} usage={snapshot?.cpu.usagePercent} />
-        <SystemDetail label="Memory" value={usedMemory && totalMemory ? `${usedMemory} / ${totalMemory}` : "Unavailable"} detail={memoryPercent !== null ? `${memoryPercent} in use` : "Usage unavailable"} usage={snapshot?.memory.usagePercent} />
-        <SystemDetail label="Power" value={powerLabel(snapshot)} detail={batteryLabel(snapshot)} />
+        <SystemDetail label="Processor" value={cpuPercent ?? "Unavailable"} detail={snapshot?.cpu.model ?? "Processor model unavailable"} note={countLabel(snapshot?.cpu.logicalProcessors ?? null)} usage={snapshot?.cpu.usagePercent ?? null} />
+        <SystemDetail label="Memory" value={memoryPercent ?? "Unavailable"} detail={usedMemory && totalMemory ? `${usedMemory} / ${totalMemory} in use` : "Memory capacity unavailable"} usage={snapshot?.memory.usagePercent ?? null} />
+        {snapshot?.power.source !== "notApplicable" && <SystemDetail label="Power" value={powerLabel(snapshot)} detail={batteryLabel(snapshot)} />}
         <SystemDetail label="Activity" value={activityLabel(snapshot)} detail={activityDetail(snapshot, idle)} />
         <SystemDetail label="Device uptime" value={formatDuration(snapshot?.uptimeSeconds ?? null) ?? "Unavailable"} detail="Since Windows started" />
         <SystemDetail label="Windows" value={snapshot?.os ?? "Unavailable"} detail="Operating system" />
       </div>
+      <details className="device-technical"><summary>Device reporting details</summary><dl className="diagnostics-facts"><div><dt>Power source</dt><dd>{snapshot?.power.source === "notApplicable" ? "No system battery" : powerLabel(snapshot)}</dd></div><div><dt>Usage readings</dt><dd>Whole device; includes other applications.</dd></div><div><dt>Temperature & watts</dt><dd>Not reported by this device source.</dd></div></dl></details>
     </section>
   );
 }
 
 function formatPercent(value: number | null) {
-  return value === null ? null : `${Math.round(value)}%`;
+  return value === null || !Number.isFinite(value) || value < 0 || value > 100 ? null : `${Math.round(value)}%`;
 }
 
 function countLabel(count: number | null) {
@@ -67,9 +68,8 @@ function powerLabel(snapshot: SystemSnapshot | null) {
 }
 
 function batteryLabel(snapshot: SystemSnapshot | null) {
-  if (snapshot?.power.source === "notApplicable") return "Battery level not applicable";
   const percent = snapshot?.power.batteryPercent;
-  return percent === null || percent === undefined ? "Charge level unavailable" : `${percent}% charge`;
+  return percent === null || percent === undefined ? "Reported by Windows" : `${percent}% charge`;
 }
 
 function activityLabel(snapshot: SystemSnapshot | null) {
@@ -86,9 +86,9 @@ function activityDetail(snapshot: SystemSnapshot | null, idle: number | null) {
   return "Activity status unavailable";
 }
 
-function SystemDetail({ label, value, detail, usage }: { label: string; value: string; detail: string; usage?: number | null }) {
-  const icons = { Processor: <CpuIcon />, Memory: <MemoryIcon />, Power: <PlugIcon />, Activity: <CursorIcon />, "Device uptime": <ClockIcon />, Windows: <DesktopIcon /> };
-  return <article className="system-detail"><h3><span aria-hidden="true">{icons[label as keyof typeof icons]}</span>{label}{typeof usage === "number" && Number.isFinite(usage) && usage >= 0 && usage <= 100 && <meter min={0} max={100} value={usage} aria-label={`${label} utilisation`} />}</h3><strong title={value}>{value}</strong><p>{detail}</p></article>;
+function SystemDetail({ label, value, detail, note, usage }: { label: string; value: string; detail: string; note?: string; usage?: number | null }) {
+  const icons = { Processor: <CpuIcon />, Memory: <MemoryIcon />, Power: <InstrumentMotif kind="power" />, Activity: <CursorIcon />, "Device uptime": <ClockIcon />, Windows: <DesktopIcon /> };
+  return <article className={`system-detail${usage !== undefined ? " system-detail--instrument" : ""}`}><h3><span aria-hidden="true">{icons[label as keyof typeof icons]}</span>{label}</h3><strong title={value}>{value}</strong>{usage !== undefined && <SegmentedMeter value={usage} label={`${label} utilisation`} />}<p>{detail}</p>{note && <small>{note}</small>}</article>;
 }
 
 export function systemMetric(snapshot: SystemSnapshot | null) {

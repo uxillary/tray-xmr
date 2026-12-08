@@ -23,8 +23,10 @@ export type { Section } from "./navigation";
 import "./D04C.css";
 import "./D04D.css";
 import "./D04F.css";
+import "./D04H.css";
 
 type TestMark = "notRun" | "running" | "passed" | "failed" | "cancelled";
+type SettingsView = "device" | "diagnostics" | "about";
 type IntegrationTestStatus = {
   running: boolean;
   currentVariant: string | null;
@@ -59,6 +61,7 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   const [diagnosticsMode, setDiagnosticsMode] = useState(() => localStorage.getItem("ember.diagnosticsMode") === "true");
   const [integrationTest, setIntegrationTest] = useState<IntegrationTestStatus | null>(null);
   const [integrationTestError, setIntegrationTestError] = useState<string | null>(null);
+  const [settingsView, setSettingsView] = useState<SettingsView>("device");
 
   function navigate(next: Section) {
     window.history.pushState(null, "", `#/${next}`);
@@ -131,8 +134,10 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
       const report = await invokeCommand<string>("copy_xmrig_integration_report");
       await navigator.clipboard.writeText(report);
       setIntegrationTestError(null);
+      return true;
     } catch (failure) {
       setIntegrationTestError(typeof failure === "string" ? failure : "The diagnostic report could not be copied.");
+      return false;
     }
   }
 
@@ -206,7 +211,7 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   const current = sections.find((item) => item.id === section)!;
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${reducedMotion ? " is-reduced-motion" : ""}`}>
       <aside className="sidebar">
         <button className="brand-lockup" type="button" onClick={() => navigate("home")} aria-label="Ember home">
           <img className="brand-mark" src="/ember-mark.svg" alt="" />
@@ -241,24 +246,29 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
           <header className={`page-heading${section === "home" ? " page-heading--home" : ""}`}><span className="page-kicker" aria-hidden="true">EMBER / {String(sections.findIndex((item) => item.id === section) + 1).padStart(2, "0")}</span><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1>{section !== "home" && section !== "setup" && <span className={`page-status page-status--${sessionStatusUnavailable ? "unavailable" : session?.state ?? "unavailable"}`} role="status">{livingCoreState({ session, readiness: setup, statusUnavailable: sessionStatusUnavailable }).label}</span>}</div>{section !== "home" && <p>{({ statistics: "Observed performance. This app run only.", activity: "The moments behind your session.", setup: "Make room for a little work.", settings: "Your app. Your device." })[section]}</p>}</header>
 
           <MiningSetup history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
-          {section === "settings" && <SettingsPage systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={() => void copyIntegrationReport()} />}
+          {section === "settings" && <SettingsPage view={settingsView} setView={setSettingsView} systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={copyIntegrationReport} />}
         </div>
       </main>
     </div>
   );
 }
 
-function SettingsPage({ systemSnapshot, setup, editSetup, diagnosticsMode, setDiagnosticsMode, miningBusy, integrationTest, integrationTestError, startIntegrationTest, stopIntegrationTest, copyIntegrationReport }: { systemSnapshot: SystemSnapshot | null; setup: MiningReadiness | null; editSetup: () => void; diagnosticsMode: boolean; setDiagnosticsMode: (enabled: boolean) => void; miningBusy: boolean; integrationTest: IntegrationTestStatus | null; integrationTestError: string | null; startIntegrationTest: () => void; stopIntegrationTest: () => void; copyIntegrationReport: () => void }) {
+function SettingsPage({ view, setView, systemSnapshot, setup, editSetup, diagnosticsMode, setDiagnosticsMode, miningBusy, integrationTest, integrationTestError, startIntegrationTest, stopIntegrationTest, copyIntegrationReport }: { view: SettingsView; setView: (view: SettingsView) => void; systemSnapshot: SystemSnapshot | null; setup: MiningReadiness | null; editSetup: () => void; diagnosticsMode: boolean; setDiagnosticsMode: (enabled: boolean) => void; miningBusy: boolean; integrationTest: IntegrationTestStatus | null; integrationTestError: string | null; startIntegrationTest: () => void; stopIntegrationTest: () => void; copyIntegrationReport: () => Promise<boolean> }) {
+  const [reportCopyState, setReportCopyState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
+  useEffect(() => { if (integrationTest?.running) setReportCopyState("idle"); }, [integrationTest?.running]);
   return (
     <>
+      <nav className="settings-nav" aria-label="Settings views">{(["device", "diagnostics", "about"] as const).map((item) => <button key={item} type="button" aria-current={view === item ? "page" : undefined} aria-controls={`settings-view-${item}`} onClick={() => setView(item)}>{item === "device" ? "Device" : item === "diagnostics" ? "Diagnostics" : "About"}</button>)}</nav>
+      <div id="settings-view-device" className="settings-device-layout" hidden={view !== "device"}>
+      <section className="settings-section" aria-labelledby="settings-device"><h2 id="settings-device">Device information</h2><SystemOverview snapshot={systemSnapshot} /></section>
       <section className="settings-section" aria-labelledby="settings-application">
         <h2 id="settings-application">Application</h2>
         <SettingRow icon={<WalletIcon />} label="Mining configuration" description={setup?.ready ? "Your wallet, pool and power profile are saved on this device." : "Finish your wallet, pool and power profile to get started."} state={setup?.ready ? "Ready" : "Setup needed"} />
         <button className="setup-engine-button secondary" type="button" onClick={editSetup}>Open Mining setup →</button>
         <p className="field-help">Ember starts mining only when you choose Start. Closing the window keeps Ember in the tray; use Quit to exit.</p>
       </section>
-      <section className="settings-section" aria-labelledby="settings-device"><h2 id="settings-device">Device information</h2><SystemOverview snapshot={systemSnapshot} /></section>
-      <section className={`settings-section settings-section--diagnostics${diagnosticsMode ? " is-open" : ""}`} aria-labelledby="settings-diagnostics">
+      </div>
+      <section id="settings-view-diagnostics" hidden={view !== "diagnostics"} className={`settings-section settings-section--diagnostics${diagnosticsMode ? " is-open" : ""}`} aria-labelledby="settings-diagnostics">
         <h2 id="settings-diagnostics">Advanced / Diagnostics</h2>
         <label className="diagnostics-toggle"><span><strong>Diagnostics mode</strong><small>Show sanitized startup evidence and enable controlled diagnostic tools.</small></span><input type="checkbox" checked={diagnosticsMode} disabled={integrationTest?.running ?? false} onChange={(event) => setDiagnosticsMode(event.currentTarget.checked)} /></label>
         {diagnosticsMode && <div className="integration-test-panel" aria-live="polite">
@@ -273,13 +283,13 @@ function SettingsPage({ systemSnapshot, setup, editSetup, diagnosticsMode, setDi
             <TestResultRow label="Minimal API test" mark={integrationTest.minimalApiTest} />
             <TestResultRow label="Quiet-profile API test" mark={integrationTest.quietProfileApiTest} />
             <TestResultRow label="Cleanup" mark={integrationTest.cleanup} />
-            {integrationTest.reportAvailable && <button className="text-action" type="button" onClick={copyIntegrationReport}>Copy diagnostic report</button>}
+            {integrationTest.reportAvailable && <div className="report-copy"><button className="text-action" type="button" disabled={reportCopyState === "copying"} onClick={async () => { setReportCopyState("copying"); setReportCopyState(await copyIntegrationReport() ? "copied" : "failed"); }}>{reportCopyState === "copying" ? "Copying…" : "Copy diagnostic report"}</button><span role="status" className={`copy-feedback copy-feedback--${reportCopyState}`}>{reportCopyState === "copied" ? "Report copied" : reportCopyState === "failed" ? "Copy unavailable" : ""}</span></div>}
             {integrationTest.details.length > 0 && <details><summary>Show sanitized details</summary><ul>{integrationTest.details.map((detail, index) => <li key={`${index}-${detail}`}>{detail}</li>)}</ul></details>}
           </div>}
           {integrationTestError && <p className="field-error" role="alert">{integrationTestError}</p>}
         </div>}
       </section>
-      <section className="settings-section about-ember"><img src="/ember-mark.svg" alt="" /><div><h2>About Ember</h2><p>A local, supervised Monero mining workspace.</p><p className="field-help">Ember 0.1.0 · XMRig {setup?.engineVersion ?? "not yet checked"} · Memory-only observations</p></div></section>
+      <section id="settings-view-about" hidden={view !== "about"} className="settings-section about-ember"><img src="/ember-mark.svg" alt="" /><div><h2>About Ember</h2><p>A local, supervised Monero mining workspace.</p><p className="field-help">Ember 0.1.0 · XMRig {setup?.engineVersion ?? "not yet checked"} · Memory-only observations</p></div></section>
     </>
   );
 }

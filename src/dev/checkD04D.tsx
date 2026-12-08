@@ -64,7 +64,7 @@ export async function checkD04D(host: HTMLElement, fixture: MiningSessionStatus,
     button("Set up Ember").click(); await wait();
     check(step() === "step-engine", "first run begins with Engine");
     check(host.querySelector('[aria-current="step"]')?.textContent?.includes("Engine"), "current stage is announced");
-    check(!host.querySelector(".setup-stage-content .setup-stage-actions") && !!host.querySelector(".workspace-setup > footer"), "actions remain outside the scrolling content");
+    check(!host.querySelector(".setup-stage-content .setup-stage-actions") && !!host.querySelector(".workspace-setup > footer"), "actions follow stage content in the workspace");
     button("Wallet", ".setup-step-nav button").click(); await wait();
     check(document.activeElement?.id === "step-wallet", "stage navigation focuses the visible heading");
     check(button("Save wallet &").disabled, "empty wallet cannot be saved");
@@ -78,11 +78,11 @@ export async function checkD04D(host: HTMLElement, fixture: MiningSessionStatus,
     check(step() === "step-wallet" && document.activeElement?.id === "wallet-address" && host.querySelector("#wallet-address")?.getAttribute("aria-invalid") === "true", "rejected wallet stays in draft with focused validation");
     button("Settings", ".primary-nav button").click(); await wait(); button("Mining setup", ".primary-nav button").click(); await wait();
     check(host.querySelector<HTMLTextAreaElement>("#wallet-address")?.value === "invalid-public-address", "failed wallet draft survives destinations");
-    const viewport = host.querySelector<HTMLElement>(".setup-stage-content")!;
-    viewport.scrollTop = 420;
+    const workspace = host.querySelector<HTMLElement>(".workspace")!;
+    workspace.scrollTop = 420;
     host.querySelector<HTMLDetailsElement>(".setup-details")!.open = true;
     button("Pool", ".setup-step-nav button").click(); await wait();
-    check(viewport.scrollTop === 0 && document.activeElement?.id === "step-pool", "new stage resets central scrolling and focuses its introduction");
+    check(workspace.scrollTop === 0 && document.activeElement?.id === "step-pool", "new stage resets workspace scrolling and focuses its introduction");
     check(!host.querySelector<HTMLDetailsElement>(".setup-details")!.open, "technical setup details close on stage navigation");
     fill("#pool-address", "draft.pool.example"); fill("#pool-port", "4444"); await wait();
     button("Engine", ".setup-step-nav button").click(); await wait();

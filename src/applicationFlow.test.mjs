@@ -12,7 +12,7 @@ test("D04C real React setup, consent, navigation, history, journal and control f
     Object.defineProperty(globalThis, name, { value: dom.window[name], configurable: true });
   }
   window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
-  window.HTMLElement.prototype.scrollTo = function () {};
+  window.HTMLElement.prototype.scrollTo = function (left, top) { this.scrollLeft = left; this.scrollTop = top; };
   window.HTMLElement.prototype.scrollIntoView = function () {};
   window.HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
   globalThis.ResizeObserver = class { observe() {} disconnect() {} };
@@ -45,6 +45,10 @@ test("D04C real React setup, consent, navigation, history, journal and control f
     const insights = await checkInsights(document.getElementById("test-host"), session, setup);
     assert.match(insights, /^PASS/);
     console.log(insights);
+    const { checkD04H } = await vite.ssrLoadModule("/src/dev/checkD04H.tsx");
+    const signature = await checkD04H(document.getElementById("test-host"));
+    assert.match(signature, /^PASS/);
+    console.log(signature);
   } finally {
     await vite.close(); dom.window.close();
   }

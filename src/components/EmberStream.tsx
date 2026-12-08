@@ -32,6 +32,8 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
     const row = Array.from(element.querySelectorAll<HTMLElement>("li[data-event-id]")).find((item) => item.getBoundingClientRect().bottom > top);
     anchor.current = row ? { id: row.dataset.eventId!, offset: row.getBoundingClientRect().top - top } : null;
   }
+  const displayed = compact ? recent.slice(-3) : recent;
+  const showVerbose = verbose && !compact;
   const latest = recent[recent.length - 1]?.id ?? null;
   useLayoutEffect(() => {
     if (!visible) return;
@@ -64,13 +66,13 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return <section className={`ember-stream ember-stream--${verbose ? "verbose" : "activity"}${compact ? " ember-stream--compact" : ""}`} aria-label="Ember Stream">
+  return <section className={`ember-stream ember-stream--${showVerbose ? "verbose" : "activity"}${compact ? " ember-stream--compact" : ""}`} aria-label="Ember Stream">
     <header className="ember-stream-heading">
       <div className="ember-stream-title"><h2>{compact ? "Recent activity" : "Operational journal"}</h2><span>{unavailable ? "Unavailable" : mining ? "Listening" : "Quiet"}</span></div>
-      <div className="stream-modes" role="group" aria-label="Stream presentation"><button type="button" aria-pressed={!verbose} onClick={() => { rememberPosition(); setVerbose(false); }}>Activity</button><button type="button" aria-pressed={verbose} onClick={() => { rememberPosition(); setVerbose(true); }}>Verbose</button></div>
+      {compact ? <a className="text-action journal-link" href="#/activity">Full journal →</a> : <div className="stream-modes" role="group" aria-label="Stream presentation"><button type="button" aria-pressed={!verbose} onClick={() => { rememberPosition(); setVerbose(false); }}>Activity</button><button type="button" aria-pressed={verbose} onClick={() => { rememberPosition(); setVerbose(true); }}>Verbose</button></div>}
     </header>
     {unavailable && <p className="stream-warning" role="status">Activity updates unavailable.{recent.length > 0 ? " Last received events retained." : ""}</p>}
-    <div className="stream-viewport" ref={viewport} tabIndex={0} role="region" aria-label="Activity events, oldest to latest" aria-describedby={helpId} onKeyDown={(event) => {
+    <div className="stream-viewport" ref={viewport} tabIndex={compact ? undefined : 0} role="region" aria-label={compact ? "Latest three activity events" : "Activity events, oldest to latest"} aria-describedby={compact ? undefined : helpId} onKeyDown={(event) => {
       if (event.target !== event.currentTarget) return;
       if (event.key === "End") { event.preventDefault(); returnToLatest(); }
       if (event.key === "Home") { event.preventDefault(); following.current = false; setAway(true); event.currentTarget.scrollTop = 0; rememberPosition(); }
@@ -83,26 +85,26 @@ export function EmberStream({ events, unavailable = false, compact = false, mini
       if (following.current) setUnread(0);
     }}>
       {recent.length === 0 ? <div className="ember-stream-empty"><div className="empty-signal" aria-hidden="true"><img src="/ember-mark.svg" alt="" /></div><strong>All quiet here.</strong><p>Session events appear here as they happen.<br />Nothing recorded in this app run.</p></div> : <ol className="ember-stream-list">
-        {recent.map((event) => {
+        {displayed.map((event) => {
           const presentation = presentEmberEvent(event);
           const Icon = iconByKind[presentation.icon];
           const explanation = eventExplanation(event);
           const date = new Date(event.occurredAtUnixMs);
           return <li className={`ember-stream-row ember-stream-row--${event.severity}`} key={event.id} data-event-id={event.id}>
             <time title={Number.isNaN(date.getTime()) ? undefined : date.toLocaleString()} dateTime={Number.isNaN(date.getTime()) ? undefined : date.toISOString()}>{formatEmberEventTime(event.occurredAtUnixMs)}</time>
-            <span className="ember-stream-marker">{verbose ? presentation.marker : event.category === "pool" ? "Connection" : event.category === "result" ? "Results" : "System"}</span>
+            <span className="ember-stream-marker">{showVerbose ? presentation.marker : event.category === "pool" ? "Connection" : event.category === "result" ? "Results" : "System"}</span>
             <Icon className="ember-stream-icon" weight="regular" aria-hidden="true" />
             <div className="stream-event-body"><span className="ember-stream-message">{presentation.message}</span><span className="stream-severity">{event.severity === "informational" ? "Info" : event.severity}</span>
-              {!verbose && explanation && <p className="stream-explanation">{explanation}</p>}
-              {verbose && <span className="stream-source"><span>{event.source}</span><span>{event.kind.type}</span></span>}
-              {verbose && <details className="stream-event-detail" onToggle={() => { if (following.current && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; rememberPosition(); }}><summary aria-label={`Technical detail: ${presentation.message}`}>Technical detail</summary><EventDetail event={event} /></details>}
+              {!showVerbose && !compact && explanation && <p className="stream-explanation">{explanation}</p>}
+              {showVerbose && <span className="stream-source"><span>{event.source}</span><span>{event.kind.type}</span></span>}
+              {showVerbose && <details className="stream-event-detail" onToggle={() => { if (following.current && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; rememberPosition(); }}><summary aria-label={`Technical detail: ${presentation.message}`}>Technical detail</summary><EventDetail event={event} /></details>}
             </div>
           </li>;
         })}
       </ol>}
     </div>
-    <footer className="stream-footer"><span>{recent.length} buffered {recent.length === 1 ? "event" : "events"} · this app run only</span><span className="stream-follow-state">{away ? "Reading older events" : "Following latest"}</span><span role="status" aria-live="polite">{away && <button className="text-action" type="button" onClick={returnToLatest}>{unread > 0 ? `${unread} new · ` : ""}Return to latest ↓</button>}</span></footer>
-    <span id={helpId} className="sr-only">Use arrow keys to scroll. Home reads oldest buffered events; End returns to latest. History is limited to 256 events in this app run.</span>
+    <footer className="stream-footer"><span>{compact && recent.length > displayed.length ? `${displayed.length} of ` : ""}{recent.length} buffered {recent.length === 1 ? "event" : "events"} · this app run only</span><span className="stream-follow-state" hidden={compact}>{away ? "Reading older events" : "Following latest"}</span><span role="status" aria-live="polite">{away && <button className="text-action" type="button" onClick={returnToLatest}>{unread > 0 ? `${unread} new · ` : ""}Return to latest ↓</button>}</span></footer>
+    <span id={helpId} className="sr-only" hidden={compact}>Use arrow keys to scroll. Home reads oldest buffered events; End returns to latest. History is limited to 256 events in this app run.</span>
   </section>;
 }
 

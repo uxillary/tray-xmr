@@ -1,9 +1,7 @@
 import { livingCoreState } from "../livingCoreState.mjs";
-import { WalletIcon } from "@phosphor-icons/react/dist/csr/Wallet";
-import { PlugsConnectedIcon } from "@phosphor-icons/react/dist/csr/PlugsConnected";
+import { InstrumentMotif } from "./InstrumentMotif";
 import { LightningIcon } from "@phosphor-icons/react/dist/csr/Lightning";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
-import { ShieldCheckIcon } from "@phosphor-icons/react/dist/csr/ShieldCheck";
 import { LeafIcon } from "@phosphor-icons/react/dist/csr/Leaf";
 import { ScalesIcon } from "@phosphor-icons/react/dist/csr/Scales";
 import { EngineSetup, useEngineProvisioning } from "./EngineSetup";
@@ -171,7 +169,7 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
       startDisabled={!setup?.startAllowed || working || starting || stopping || diagnosticRunning} starting={starting} />
     {section !== "setup" && error && !["wallet", "pool", "review", "storage", "setup"].includes(error) && <p className="field-error" role="alert">{error}</p>}
     {session?.error && !home && !statistics && <p className="workspace-session-error" role="alert">{sessionStatusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
-    {home && setup?.ready && <div className="home-configuration"><span><strong>{capitalize(setup.profile ?? "quiet")}</strong> · {setup.threads} CPU threads · {setup.pool?.host}</span><button className="text-action" onClick={() => navigate("setup")}>Review setup →</button></div>}
+    {home && setup?.ready && <div className="home-configuration"><span><InstrumentMotif kind="engine" /><strong>{engineCopy[setup.engine]}</strong><span className="configuration-divider" aria-hidden="true">/</span>{capitalize(setup.profile ?? "quiet")} · {setup.threads} threads<span className="configuration-endpoint">{setup.pool?.host}</span></span><button className="text-action" onClick={() => navigate("setup")}>Review setup →</button></div>}
     {(livingCoreState({ session, statusUnavailable: sessionStatusUnavailable }).lifecycle === "unavailable") && <section className="workspace-recovery" role="status"><p>Session status {sessionStatusUnavailable ? "unavailable" : "not yet confirmed"}. Check before starting.</p><button className="setup-engine-button secondary" onClick={() => void refreshSession()}>Check session status</button></section>}
     {home && !setup && <section className="setup-panel"><h2>Checking your setup</h2><button className="setup-engine-button secondary" onClick={refresh}>Check setup again</button></section>}
     {home && setup && (setup.storageError || setup.engineIssue && setup.engine !== "notInstalled" && provisioning.progress?.state !== "error") && <p className="setup-problem" role="alert">{setup.storageError ?? setup.engineIssue} <button className="text-action" onClick={() => navigate("setup")}>Open Mining setup →</button></p>}
@@ -180,7 +178,6 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
     {home && diagnosticRunning && <p className="workspace-recovery">Finish or stop the XMRig integration test in Settings before mining.</p>}
     {home && setup?.ready && !setup.startAllowed && !active && <p className="ready-note" role="status">{setup.startReason}</p>}
     {section === "setup" && content}
-    {home && (active || Boolean(history?.samples.length)) && <div className="destination-link-row"><button className="text-action" onClick={() => navigate("statistics")}>Explore Statistics →</button><button className="text-action" onClick={() => navigate("activity")}>Open full Activity →</button></div>}
     <div className={home ? "home-journal" : "full-journal"} hidden={!(section === "activity" || home && (active || Boolean(history?.samples.length)))}>
       <EmberStream visible={section === "activity" || home && (active || Boolean(history?.samples.length))} compact={home} events={events} unavailable={eventsUnavailable} mining={session?.state === "mining" && !sessionStatusUnavailable} />
     </div>
@@ -213,31 +210,30 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
     {diagnosticRunning && <p className="ready-note">Finish or stop the XMRig integration test before mining.</p>}
     {session?.state === "error" && <><SessionDiagnostics session={session} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} /></>}
     <div className="workspace-setup" aria-busy={working}>
-      <nav className="setup-step-nav" aria-label="Setup steps">{steps.map((step, index) => <button key={step} type="button" aria-label={`${index + 1}. ${capitalize(step)}${stepComplete[step] ? " · Complete" : ""}`} aria-current={visibleStep === step ? "step" : undefined} aria-pressed={visibleStep === step} disabled={working} onClick={() => { setSelectedStep(step); setError(null); }}><span aria-hidden="true">{stepComplete[step] ? <CheckCircleIcon /> : stepIcons[step]}</span>{capitalize(step)}</button>)}</nav>
-    <SetupViewport stage={visibleStep}>
+      <nav className="setup-step-nav" aria-label="Setup steps">{steps.map((step, index) => <button key={step} type="button" aria-label={`${index + 1}. ${capitalize(step)}${stepComplete[step] ? " · Complete" : ""}`} aria-current={visibleStep === step ? "step" : undefined} aria-pressed={visibleStep === step} data-complete={stepComplete[step]} disabled={working} onClick={() => { setSelectedStep(step); setError(null); }}><span className="setup-step-symbol" aria-hidden="true"><InstrumentMotif kind={step} />{stepComplete[step] && <i className="step-completion" />}</span><span>{capitalize(step)}</span><small aria-hidden="true">{String(index + 1).padStart(2, "0")}</small></button>)}</nav>
+    <SetupStageContent stage={visibleStep}>
     <section className={`setup-step setup-step--${stepStatus("engine")}`} aria-labelledby="step-engine" hidden={visibleStep !== "engine"}>
       <StepHeading title="Prepare your mining engine" id="step-engine" />
       <EngineSetup setup={setup} provisioning={{ ...provisioning, install: installEngine }} blocked={busy || diagnosticRunning} />
     </section>
-    <section className={`setup-step setup-step--${stepStatus("wallet")}${stepComplete.wallet ? " setup-step--saved" : ""}`} aria-labelledby="step-wallet" hidden={visibleStep !== "wallet"}>
+    <section className={`setup-step setup-wallet setup-step--${stepStatus("wallet")}${stepComplete.wallet ? " setup-step--saved" : ""}`} aria-labelledby="step-wallet" hidden={visibleStep !== "wallet"}>
       <StepHeading title="Your receiving address" id="step-wallet" />
-      <div className="stage-instrument wallet-instrument"><WalletIcon aria-hidden="true" /><div><span>REWARDS DESTINATION</span><strong>{setup.walletMasked ?? "Your wallet. Your rewards."}</strong></div><span className={`instrument-tag${stepComplete.wallet ? " is-complete" : ""}`}>{stepComplete.wallet ? "Saved & validated" : "Public address only"}</span></div>
+      <aside className="stage-instrument wallet-instrument"><InstrumentMotif kind="wallet" diagram /><div><span>MONERO / XMR</span><strong>Public address only</strong><p id="wallet-safety">Never enter a recovery phrase, private key or wallet password.</p>{stepComplete.wallet && <span className="instrument-tag is-complete">Saved & validated</span>}</div></aside>
       {showWalletForm ? <div className="step-body">
-        <p className="step-description">Where should your mining rewards be sent?</p>
         <form id="wallet-form" onSubmit={(event) => { event.preventDefault(); void update("wallet", address.trim()); }}>
           <label className="setup-label" htmlFor="wallet-address">Public Monero address</label>
-          <textarea id="wallet-address" className="setup-input wallet-input" rows={3} value={address} onChange={(event) => setAddress(event.target.value.trim())} maxLength={106} placeholder="Paste your public Monero receiving address" autoComplete="off" autoCapitalize="none" spellCheck={false} required aria-invalid={error === "wallet"} aria-describedby={`wallet-help${error === "wallet" ? " wallet-error" : ""}`} />
+          <textarea id="wallet-address" className="setup-input wallet-input" rows={3} value={address} onChange={(event) => setAddress(event.target.value.trim())} maxLength={106} placeholder="Paste your public Monero receiving address" autoComplete="off" autoCapitalize="none" spellCheck={false} required aria-invalid={error === "wallet"} aria-describedby={`wallet-help wallet-safety${error === "wallet" ? " wallet-error" : ""}`} />
           <div className="address-caption"><span>Validated when saved</span><span>{address.length} characters</span></div>
           {error === "wallet" && <p id="wallet-error" className="field-error" role="alert">Enter a valid Monero receiving address.</p>}
-          <p id="wallet-help" className="field-help">Wallet → Receive → Copy address. Never enter a recovery phrase, private key or wallet password.</p>
+          <p id="wallet-help" className="field-help">In your wallet, choose Receive → Copy address.</p>
           {editingWallet && <button className="text-action" type="button" disabled={working} onClick={() => { setAddress(""); setEditingWallet(false); setError(null); }}>Cancel change</button>}
         </form>
       </div> : <div className="step-body step-summary"><div><strong>Wallet configured</strong><span>{setup.walletMasked}</span></div><button className="text-action" disabled={busy} onClick={() => { setEditingWallet(true); setError(null); }}>Change</button><button className="text-action remove-action" disabled={busy} onClick={() => update("wallet", null)}>Remove</button></div>}
     </section>
 
-    <section className={`setup-step setup-step--${stepStatus("pool")}${stepComplete.pool ? " setup-step--saved" : ""}`} aria-labelledby="step-pool" hidden={visibleStep !== "pool"}>
+    <section className={`setup-step setup-pool setup-step--${stepStatus("pool")}${stepComplete.pool ? " setup-step--saved" : ""}`} aria-labelledby="step-pool" hidden={visibleStep !== "pool"}>
       <StepHeading title="Your pool connection" id="step-pool" />
-      <div className="setup-connection" role="img" aria-label={`This PC to your pool. ${(setup.pool && !editingPool ? setup.pool.tls : tls) ? "TLS selected" : "TLS not selected"}. Setup does not connect to the pool.`}><span><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 5h24v17H4zM11 28h10M16 22v6" /></svg>This PC</span><div className="setup-connection-link"><span>{(setup.pool && !editingPool ? setup.pool.tls : tls) ? "TLS" : "Unencrypted"}</span><i /><small>Not connected</small></div><span><PlugsConnectedIcon aria-hidden="true" />Your pool</span></div>
+      <div className="setup-connection" role="img" aria-label={`This PC to your pool. ${(setup.pool && !editingPool ? setup.pool.tls : tls) ? "TLS selected" : "TLS not selected"}. Setup does not connect to the pool.`}><span><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 5h24v17H4zM11 28h10M16 22v6" /></svg>This PC</span><div className="setup-connection-link"><span>{(setup.pool && !editingPool ? setup.pool.tls : tls) ? "TLS" : "Unencrypted"}</span><i /><small>Not connected</small></div><span><InstrumentMotif kind="pool" />Your pool</span></div>
       <div className="step-body">
         <p className="step-description">Choose a mining pool. Setup saves your endpoint without connecting.</p>
         {setup.pool && !editingPool ? <div className="step-summary pool-summary"><div><strong>{setup.pool.host}:{setup.pool.port}</strong><span>{setup.pool.tls ? "Secure connection · TLS" : "Unencrypted connection"}{setup.pool.worker ? ` · Worker ${setup.pool.worker}` : ""}</span></div><button className="text-action" disabled={working} onClick={() => { setHost(setup.pool!.host); setPort(String(setup.pool!.port)); setTls(setup.pool!.tls); setWorker(setup.pool!.worker ?? ""); setEditingPool(true); setError(null); }}>Edit</button><button className="text-action remove-action" disabled={working} onClick={() => update("pool", null)}>Remove</button></div> : showPoolForm && <form id="pool-form" onSubmit={(event) => { event.preventDefault(); void update("pool", { host, port: Number(port), tls, worker: worker || null }); }}>
@@ -263,12 +259,12 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
 
     <section className={`setup-step review-step setup-step--${stepStatus("review")}`} aria-labelledby="step-review" hidden={visibleStep !== "review"}>
       <StepHeading title={setup.ready ? "Your setup is ready" : "Review & consent"} id="step-review" />
-      <div className="step-body">{setup.ready && <p className="setup-ready-message" role="status"><CheckCircleIcon aria-hidden="true" />Choices saved. Finish setup to return Home; mining starts only when you choose Start.</p>}
+      <div className="step-body review-layout">{setup.ready && <p className="setup-ready-message" role="status"><CheckCircleIcon aria-hidden="true" />Choices saved. Finish setup to return Home; mining starts only when you choose Start.</p>}
         <dl className="review-summary">
-          <div data-complete={stepComplete.engine}><dt><ShieldCheckIcon aria-hidden="true" />Engine readiness</dt><dd>XMRig {setup.engineVersion} · {engineCopy[setup.engine]}</dd></div>
-          <div data-complete={stepComplete.wallet}><dt><WalletIcon aria-hidden="true" />Wallet</dt><dd>{setup.walletMasked ?? "Wallet not set"}</dd></div>
-          <div data-complete={stepComplete.pool}><dt><PlugsConnectedIcon aria-hidden="true" />Pool</dt><dd>{setup.pool ? `${setup.pool.host}:${setup.pool.port} · ${setup.pool.tls ? "TLS" : "Unencrypted"}` : "Pool not set"}<small>{setup.pool ? "Settings validated locally; connection untested." : "Choose an endpoint in Pool."}</small></dd></div>
-          <div data-complete={stepComplete.power}><dt><LightningIcon aria-hidden="true" />Power profile</dt><dd>{stepComplete.power ? `${capitalize(setup.profile!)} · ${setup.threads} of ${setup.logicalProcessors} CPU threads` : "Power not set"}<small>{stepComplete.power ? "Configured allocation; actual CPU utilisation varies." : "Choose an allocation in Power."}</small></dd></div>
+          <div data-complete={stepComplete.engine}><dt><InstrumentMotif kind="engine" />Engine readiness</dt><dd>XMRig {setup.engineVersion} · {engineCopy[setup.engine]}</dd></div>
+          <div data-complete={stepComplete.wallet}><dt><InstrumentMotif kind="wallet" />Wallet</dt><dd>{setup.walletMasked ?? "Wallet not set"}</dd></div>
+          <div data-complete={stepComplete.pool}><dt><InstrumentMotif kind="pool" />Pool</dt><dd>{setup.pool ? `${setup.pool.host}:${setup.pool.port} · ${setup.pool.tls ? "TLS" : "Unencrypted"}` : "Pool not set"}<small>{setup.pool ? "Settings validated locally; connection untested." : "Choose an endpoint in Pool."}</small></dd></div>
+          <div data-complete={stepComplete.power}><dt><InstrumentMotif kind="power" />Power profile</dt><dd>{stepComplete.power ? `${capitalize(setup.profile!)} · ${setup.threads} of ${setup.logicalProcessors} CPU threads` : "Power not set"}<small>{stepComplete.power ? "Configured allocation; actual CPU utilisation varies." : "Choose an allocation in Power."}</small></dd></div>
         </dl>
         <section className="review-contribution" aria-labelledby="contribution-title"><h3 id="contribution-title">Contribution & upstream donation</h3>
           <p>Ember’s 5% developer fee: 19 active mining minutes for your wallet, then 1 for this build’s fixed developer wallet.</p>
@@ -292,49 +288,46 @@ export function MiningSetup({ history, controlsOnly = false, section = "home", n
       <ul className="readiness-checks">{setup.checks.map((check) => <li key={check.id}><span className={check.passed ? "check-pass" : "check-pending"}>{check.passed ? "Complete" : "Needs attention"}</span>{detailLabel(check)}</li>)}</ul>
       <p className="field-help">Pool settings are saved locally. Ember has not connected to the pool.</p>
     </div></details>
-    </SetupViewport>
+    </SetupStageContent>
     <footer className="setup-stage-actions" aria-label="Setup actions"><button className="setup-engine-button secondary" disabled={working || visibleStep === "engine"} onClick={() => { setSelectedStep(steps[Math.max(0, steps.indexOf(visibleStep) - 1)]); setError(null); }}>Previous</button><span>Step {steps.indexOf(visibleStep) + 1} of 5</span>
       {visibleStep === "wallet" && showWalletForm ? <button className="setup-engine-button" form="wallet-form" type="submit" disabled={working || !address.trim()}>{busy ? "Saving wallet…" : "Save wallet & continue →"}</button>
       : visibleStep === "pool" && showPoolForm ? <button className="setup-engine-button" form="pool-form" type="submit" disabled={working || !host.trim() || !port}>{busy ? "Saving pool…" : "Save pool & continue →"}</button>
       : visibleStep === "review" ? setup.ready ? <button className="setup-engine-button" disabled={working} onClick={() => navigate("home")}>Finish setup →</button> : <button className="setup-engine-button" disabled={working || !completeExceptConsent || !reviewed || setup.acknowledged} onClick={() => update("acknowledge", { revision: setup.revision, risks: true, selections: true, donations: true })}>{busy ? "Confirming review…" : "Confirm review"}</button>
       : <button className="setup-engine-button" disabled={working || !stepComplete[visibleStep] || (visibleStep === "power" && editingPower)} onClick={() => setSelectedStep(steps[steps.indexOf(visibleStep) + 1])}>Continue →</button>}
-    </footer>
     {(!stepComplete[visibleStep] && !["wallet", "pool", "review"].includes(visibleStep) || visibleStep === "review" && !setup.ready) && <p className="setup-action-hint" role="status">{working ? provisioning.running ? "Waiting for verified installation…" : "Saving your choices…" : visibleStep === "engine" ? "Verify the engine to continue. You can visit other stages above." : visibleStep === "power" ? "Choose a profile to continue." : !completeExceptConsent ? "Complete the required checks in Setup details before confirming." : "Check the review acknowledgement to enable confirmation."}</p>}
+    </footer>
     </div>
   </div>);
 }
 
 const steps = ["engine", "wallet", "pool", "power", "review"] as const;
-const stepIcons = { engine: <ShieldCheckIcon />, wallet: <WalletIcon />, pool: <PlugsConnectedIcon />, power: <LightningIcon />, review: <CheckCircleIcon /> };
 
 function StepHeading({ title, id }: { title: string; id: string }) {
-  const step = id.replace("step-", "") as typeof steps[number];
-  return <div className="setup-step-heading"><span className="stage-kicker">{String(steps.indexOf(step) + 1).padStart(2, "0")} / {step === "review" ? "FINAL CHECK" : "MAKE IT YOURS"}</span><h2 id={id} tabIndex={-1}>{title}</h2></div>;
+  return <div className="setup-step-heading"><InstrumentMotif kind={id.replace("step-", "") as typeof steps[number]} /><h2 id={id} tabIndex={-1}>{title}</h2></div>;
 }
 
 function CpuAllocation({ threads, total }: { threads: number | null; total: number }) {
   return <svg className="allocation-chip" viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="8" width="40" height="40" rx="8" />{Array.from({ length: 16 }, (_, i) => <rect key={i} x={15 + i % 4 * 7} y={15 + Math.floor(i / 4) * 7} width="5" height="5" className={threads !== null && total > 0 && i / 16 < threads / total ? "is-allocated" : undefined} />)}</svg>;
 }
 
-function SetupViewport({ stage, children }: { stage: typeof steps[number]; children: ReactNode }) {
-  const viewport = useRef<HTMLDivElement>(null);
+function SetupStageContent({ stage, children }: { stage: typeof steps[number]; children: ReactNode }) {
+  const contentRoot = useRef<HTMLDivElement>(null);
   const previousStage = useRef(stage);
   useLayoutEffect(() => {
-    const content = viewport.current;
+    const content = contentRoot.current;
     if (!content) return;
-    // Each stage starts at its introduction; draft inputs stay in the parent.
-    content.scrollTop = 0;
+    // The workspace is the only setup scroll owner; drafts stay in the parent.
     content.querySelectorAll<HTMLDetailsElement>("details").forEach((details) => { details.open = false; });
     // Destination entry belongs to App's page-heading focus; stage changes
-    // belong to this viewport, including under React StrictMode remount checks.
+    // belong to this content, including under React StrictMode remount checks.
     if (previousStage.current !== stage) {
       const heading = content.querySelector<HTMLElement>(".setup-step:not([hidden]) h2");
       heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView({ block: "nearest" });
+      content.closest<HTMLElement>(".workspace")?.scrollTo(0, 0);
     }
     previousStage.current = stage;
   }, [stage]);
-  return <div className="setup-stage-content" ref={viewport}>{children}</div>;
+  return <div className="setup-stage-content" ref={contentRoot}>{children}</div>;
 }
 
 function classifyError(kind: string, failure: unknown) {

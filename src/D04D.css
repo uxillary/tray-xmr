@@ -1,4 +1,4 @@
-/* Shared graphite/Ember theme and contained guided setup, refined in D04E. */
+/* Shared graphite/Ember theme and guided setup. */
 :root {
   --app-bg: #18191b;
   --surface-sidebar: #1c1d20;
@@ -79,19 +79,19 @@ textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .engine-technical a { color: #edc49d; }
 .engine-technical button { display: block; }
 .engine-technical > span { display: block; }
-.workspace--setup .page-content { height: 100%; display: flex; flex-direction: column; padding-block: 24px 20px; }
-.workspace--setup .page-heading { flex-shrink: 0; margin-bottom: 18px; }
-.destination-setup, .mining-setup { flex: 1; min-height: 0; }
-.mining-setup { display: flex; flex-direction: column; gap: 12px; }
+.workspace--setup .page-content { display: flex; flex-direction: column; }
+.workspace--setup .page-heading { flex-shrink: 0; margin-bottom: var(--space-4); }
+.destination-setup, .mining-setup { flex: 1; min-width: 0; }
+.mining-setup { display: flex; flex-direction: column; gap: var(--space-3); }
 .destination-setup .workspace-setup { margin-bottom: 0; }
-.workspace-setup { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-panel); overflow: hidden; }
+.workspace-setup { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .setup-step-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 12px; border-bottom: 1px solid var(--line); background: transparent; }
 .setup-step-nav button { min-height: 54px; gap: 8px; padding: 10px 8px; line-height: 1.35; flex-wrap: nowrap; justify-content: center; color: var(--text-secondary); }
 .setup-step-nav button:disabled { opacity: .75; }
 .setup-step-nav button:focus-visible { outline-offset: -4px; }
 .setup-step-nav button[aria-current="step"] { color: #ffe0b8; border-color: #edb27a; }
 .setup-step-nav svg { width: 18px; height: 18px; }
-.setup-stage-content { overflow-y: auto; min-height: 0; padding: 22px 24px 20px; scrollbar-gutter: stable; scroll-padding-block: 24px; overscroll-behavior-y: contain; }
+.setup-stage-content { flex: 1; min-width: 0; padding-block: var(--space-6); }
 .setup-stage-content:focus-within { scroll-behavior: auto; }
 .setup-step { border: 0; padding: 0; border-radius: 0; background: none; }
 .setup-step-heading { padding-bottom: 12px; }
@@ -101,7 +101,7 @@ textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .wallet-input { display: block; width: 100%; resize: vertical; min-height: 96px; font: 15px/1.7 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; padding: 12px 14px; }
 .step-summary { gap: 12px; flex-wrap: wrap; }
 .step-summary strong { overflow-wrap: anywhere; }
-.setup-stage-actions { position: sticky; bottom: 0; z-index: 2; margin: 0; padding: 12px 20px; background: var(--surface-panel); border-top: 1px solid var(--line); gap: 12px; }
+.setup-stage-actions { position: sticky; bottom: 0; z-index: 2; margin: 0; border-top: 1px solid var(--line); gap: var(--space-3); }
 .setup-stage-actions > span { margin: 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .setup-details { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 4px; }
 .setup-details-body { padding: 12px 0; }
@@ -179,8 +179,6 @@ textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 @container (max-width: 620px) {
   .setup-step-nav { padding-inline: 6px; }
   .setup-step-nav button { font-size: 12px; padding-inline: 5px; gap: 5px; }
-  .setup-stage-content { padding: 20px 18px; }
-  .setup-stage-actions { padding: 14px 16px; }
   .setup-stage-actions .setup-engine-button { padding-inline: 12px; font-size: 13px; }
   .profile-options { grid-template-columns: 1fr; }
   .profile-option { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
@@ -189,23 +187,11 @@ textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
   .profile-option > small { grid-column: 2; grid-row: 1; text-align: right; }
   .profile-option .profile-allocation { grid-column: 2; grid-row: 2; margin-top: 0; align-self: center; }
 }
-/* Short/high-zoom/narrow windows use natural page scrolling; nothing is clipped. */
-@media (max-height: 480px), (max-width: 620px) {
-  .workspace--setup .page-content { height: auto; min-height: 100%; }
-  .workspace-setup { overflow: visible; display: block; }
-  .setup-stage-content { overflow: visible; }
-  .setup-stage-actions { position: static; flex-wrap: wrap; }
-  .setup-stage-actions > span { order: -1; flex-basis: 100%; text-align: center; }
-  .setup-stage-actions > button:last-child { margin-left: auto; }
-  .setup-step-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .setup-input, .review-checkbox, [tabindex="-1"], .field-error { scroll-margin-block: 20px; }
-}
 @container (max-width: 420px) {
-  .setup-step-nav { grid-template-columns: repeat(5, minmax(64px, 1fr)); overflow-x: auto; padding: 0 4px; }
+  .setup-step-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .setup-step-nav button { min-height: 52px; padding: 8px 4px; flex-direction: column; font-size: 11px; }
   .review-summary, .system-grid { grid-template-columns: 1fr; }
   .profile-option { display: flex; }
-  .setup-stage-actions button { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .setup-engine-button, .setup-input { transition: none; } }
 @media (forced-colors: active) {

@@ -1,5 +1,4 @@
 /* D04A: a shared rate/workshop masthead, full-width instrument and journal. */
-.workspace--home .page-content { container-type: inline-size; max-width: 1240px; padding: 24px 32px; }
 .workspace--home .page-heading { display: none; }
 .unified-workspace { display: flex; flex-direction: column; gap: 12px; }
 .unified-workspace .mining-operation--living { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
@@ -80,11 +79,9 @@
   .workspace-status { align-items: flex-start; flex-wrap: wrap; }
   .mining-operation--living .operation-details { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 600px) { .workspace--home .page-content { padding: 18px; } }
 
 .operation-work strong, .pool-route-status { white-space: nowrap; }
-.mining-advanced-details[open] { max-height: min(480px, 60dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 12px !important; }
-.mining-advanced-details[open] > summary { position: sticky; top: 0; z-index: 1; width: 100%; background: var(--app-bg); }
+.mining-advanced-details[open] { padding-right: 0; }
 .details-groups dd, .operation-time strong, .operation-work strong { font-variant-numeric: tabular-nums; }
 .details-groups h3 { display: flex; align-items: center; gap: 8px; }
 .detail-help { display: block; margin-top: 5px; color: var(--text-secondary); font-size: 13px; line-height: 1.6; }

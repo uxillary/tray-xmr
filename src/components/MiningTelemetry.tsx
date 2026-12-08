@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
-import { CpuIcon } from "@phosphor-icons/react/dist/csr/Cpu";
-import { LinkSimpleIcon } from "@phosphor-icons/react/dist/csr/LinkSimple";
 import { GaugeIcon } from "@phosphor-icons/react/dist/csr/Gauge";
 import { InfoIcon } from "@phosphor-icons/react/dist/csr/Info";
 import { initialHistory, type HashrateHistory } from "../hashrateHistory.mjs";
 import { LivePerformance } from "./LivePerformance";
 import { SessionInsights } from "./SessionInsights";
 import { LivingCore } from "./LivingCore";
+import { InstrumentMotif } from "./InstrumentMotif";
 import { initialIntensity, intensityMotion, stepIntensity, telemetryExpiryDelay } from "../workshopIntensity.mjs";
 import { livingCoreState } from "../livingCoreState.mjs";
 import { formatHashrate, formatSessionDuration, miningTelemetryViewModel } from "../miningTelemetry.mjs";
@@ -58,8 +57,8 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
   const hasObservations = performanceHistory.samples.length > 0;
   const firstRun = homeOnly && setup !== null && !setup.ready && !onStop && !session?.error && ["notConfigured", "ready", "stopped"].includes(core.lifecycle);
 
-  const statusHeader = <header className="workspace-status">
-        <div className="operation-identity" role="status"><h2>{firstRun ? "Welcome to Ember" : homeOnly && resting ? core.lifecycle === "ready" ? "Ready to begin" : core.lifecycle === "stopped" ? "Session stopped" : core.label : core.label}</h2><p className="operation-status-copy">{firstRun ? "Build your little workshop. Mining starts only when you choose Start." : resting ? core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "Your workshop is ready. Start when it suits you." : "Let’s get your workshop ready." : statusUnavailable ? "Check the connection. Stop remains available." : core.lifecycle === "mining" ? core.activeWork ? "A little work, happening right here." : "Waiting for confirmed work." : core.lifecycle === "starting" ? "Waking up the workshop." : core.lifecycle === "stopping" ? "Bringing things to a safe stop." : core.qualifier ?? "Check session details below."}</p>{firstRun && setup && <ol className="home-setup-progress" aria-label="Saved setup progress">{([["Engine", setup.engine === "ready"], ["Wallet", !!setup.walletMasked], ["Pool", !!setup.pool], ["Power", setup.threads !== null], ["Review", setup.acknowledged]] as const).map(([label, complete]) => <li key={label} className={complete ? "is-complete" : undefined}><span aria-hidden="true">{complete ? "✓" : "·"}</span>{label}<span className="sr-only">{complete ? " complete" : " needed"}</span></li>)}</ol>}</div>
+  const statusHeader = <header className={`workspace-status${homeOnly ? " is-home-console" : ""}`} data-lifecycle={core.lifecycle}>
+        <div className="operation-identity" role="status"><h2><span className="console-status-lamp" aria-hidden="true" />{firstRun ? "Welcome to Ember" : homeOnly && resting ? core.lifecycle === "ready" ? "Ready to begin" : core.lifecycle === "stopped" ? "Session stopped" : core.label : core.label}</h2><p className="operation-status-copy">{firstRun ? "A small workshop. Your device. Your call." : resting ? core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "All checks complete. Start when it suits you." : "Let’s get your workshop ready." : statusUnavailable ? "Check the connection. Stop remains available." : core.lifecycle === "mining" ? core.activeWork ? "Supervised locally. You stay in control." : "Waiting for confirmed work." : core.lifecycle === "starting" ? "Waking up the workshop." : core.lifecycle === "stopping" ? "Bringing things to a safe stop." : core.qualifier ?? "Check session details below."}</p>{firstRun && setup && <ol className="home-setup-progress" aria-label="Saved setup progress">{([["Engine", setup.engine === "ready"], ["Wallet", !!setup.walletMasked], ["Pool", !!setup.pool], ["Power", setup.threads !== null], ["Review", setup.acknowledged]] as const).map(([label, complete]) => <li key={label} className={complete ? "is-complete" : undefined}><InstrumentMotif kind={label.toLowerCase() as "engine" | "wallet" | "pool" | "power" | "review"} />{label}<span className="sr-only">{complete ? " complete" : " needed"}</span></li>)}</ol>}</div>
         <div className="workspace-primary-action">
           {onStop && <button className="setup-engine-button stop-mining-button" type="button" disabled={stopping || session?.state === "stopping"} onClick={onStop}>{stopping || session?.state === "stopping" ? "Stopping…" : "Stop mining"}</button>}
           {onStart && <button className="setup-engine-button start-mining-button" type="button" disabled={startDisabled} onClick={onStart}>{startPending ? "Starting…" : homeOnly && core.lifecycle === "stopped" ? "Start again" : "Start mining"}</button>}
@@ -70,7 +69,7 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
     <>
       {(!controlsOnly && !statisticsOnly || onStop) && !(homeOnly && resting) && statusHeader}
       {!controlsOnly && session?.error && <p className="workspace-session-error" role="alert">{statusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
-    {!controlsOnly && <div className={`mining-operation mining-operation--living mining-operation--${core.lifecycle}${firstRun ? " is-welcome" : ""}${statisticsOnly ? " is-statistics" : ""}`}>
+    {!controlsOnly && <div className={`mining-operation mining-operation--living mining-operation--${core.lifecycle}${firstRun ? " is-welcome" : ""}${statisticsOnly ? " is-statistics" : ""}${homeOnly ? " is-home" : ""}`}>
       {!statisticsOnly && <section className="operation-main" aria-label="Mining session status">
         <div className="operation-world"><LivingCore view={core} reducedMotion={reducedMotion} inspectFrame={inspectFrame} intensity={motion} /><span className="core-caption">SQUISH’S WORKSHOP <span aria-hidden="true"> / </span><span>{core.activeWork ? "TENDING THE CORE" : core.lifecycle === "starting" ? "GETTING READY" : core.lifecycle === "stopping" ? "HEADING HOME" : "AT REST"}</span></span></div>
         <div className="operation-console">
@@ -80,7 +79,7 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
             <p>{core.lifecycle === "stopped" ? "Squish is resting. Ready when you are." : core.lifecycle === "ready" ? "Your setup is ready. Start when it suits you." : "A small workspace for mining Monero, with you in control."}</p>
             {historicalRate !== null && <span className="operation-last-rate">Last reported: {historicalRate} · no live hashrate</span>}
           </div> : <><div className={`operation-rate${lastReported ? " is-stale" : ""}`}>
-              <span>{lastReported ? "Last reported hashrate" : "Current hashrate"}</span><strong>{formatRate(starting ? "—" : view.hashrate ?? view.hashrateLabel)}</strong>
+              <span className="rate-label">{lastReported ? "Last reported hashrate" : "Current hashrate"}</span><strong>{formatRate(starting ? "—" : view.hashrate ?? view.hashrateLabel)}</strong>
               <span className="operation-rate-context">{lastReported && view.hashrate !== null ? "Last reported · 10-second average" : "10-second average"}</span>
             </div><FreshnessNotice session={observedSession} statusUnavailable={statusUnavailable} /></>}
           {core.qualifier && !["Live telemetry", "Updates delayed", "Telemetry unavailable"].includes(core.qualifier) && <p className="operation-qualifier">{core.qualifier}</p>}
@@ -132,7 +131,7 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
             <Detail label="CPU activity" value={lastReported ? "Unconfirmed · last reported readings" : view.cpuActivity} />
             <Detail label="Workshop energy" value={!core.activeWork ? "Inactive · positive live rate required" : intensity.responsive ? `${capitalize(intensity.level)} · relative to this session’s stable rate` : "Steady · no stable comparison yet"} />
           </dl></section>
-          <section aria-labelledby="details-pool"><h3 id="details-pool"><LinkSimpleIcon aria-hidden="true" /> Pool and results</h3><dl>
+          <section aria-labelledby="details-pool"><h3 id="details-pool"><InstrumentMotif kind="pool" /> Pool and results</h3><dl>
             <Detail label="Pool endpoint" value={session?.telemetry?.poolConnection?.endpoint ?? "Unavailable"} />
             <Detail label="Ping" value={session?.telemetry?.poolConnection?.pingMs == null ? "Unavailable" : `${session.telemetry.poolConnection.pingMs} ms`} />
             <Detail label="Connection failures" value={formatNumber(session?.telemetry?.poolConnection?.failures ?? null)} />
@@ -141,7 +140,7 @@ export function MiningSessionTelemetry({ history, session, setup, statusUnavaila
             <Detail label="Current job difficulty" value={formatNumber(view.currentJobDifficulty)} help="Work target assigned by the pool; not a reward amount." />
             <Detail label="Accepted difficulty" value={formatNumber(view.acceptedDifficulty)} help="Total difficulty of accepted submissions in this session." />
           </dl></section>
-          <section aria-labelledby="details-engine"><h3 id="details-engine"><CpuIcon aria-hidden="true" /> Engine</h3><dl>
+          <section aria-labelledby="details-engine"><h3 id="details-engine"><InstrumentMotif kind="engine" /> Engine</h3><dl>
             <Detail label="Engine version" value={session?.telemetry?.engineVersion || setup?.engineVersion || "Unavailable"} />
             <Detail label="Configured threads" value={view.capacityKnown ? `${view.threads} of ${view.logicalProcessors}` : "Unavailable"} />
             <Detail label="Thread evidence" value="Configured capacity; not measured CPU usage" />

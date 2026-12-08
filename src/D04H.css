@@ -1,0 +1,272 @@
+/* D04H — warm industrial minimalism. Matte faces, etched rules, amber contacts. */
+:root {
+  --app-bg: #191a1d;
+  --surface-sidebar: #1f2023;
+  --surface-panel: #242529;
+  --surface-raised: #2c2d31;
+  --surface-inset: #151619;
+  --surface-soft: #292a2e;
+  --surface-hover: #303135;
+  --surface-selected: #393128;
+  --line: #414247;
+  --line-subtle: #303136;
+  --line-strong: #57585c;
+  --text-primary: #f1eee8;
+  --text-secondary: #c5c3be;
+  --text-muted: #aba9a4;
+  --text-faint: #989791;
+  --ember: #edb477;
+  --ember-muted: #d0aa80;
+  --success: #b4c7a5;
+  --instrument-font: "Bahnschrift", "Aptos Display", "Segoe UI", sans-serif;
+  --technical-font: "Cascadia Mono", Consolas, monospace;
+}
+.app-shell, .app-shell .sidebar { background: var(--app-bg); }
+.app-shell .sidebar { background: var(--surface-sidebar); border-right: 1px solid var(--line-subtle); }
+.brand-mark { filter: none; }
+.brand-lockup { letter-spacing: -1.4px; }
+.sidebar .nav-item { position: relative; border-radius: 4px; transition: background 140ms ease, color 140ms ease; }
+.nav-item.is-active { color: #ffe1bb; background: #edb47712; border-color: transparent; box-shadow: inset 2px 0 var(--ember); }
+.nav-item:hover:not(.is-active) { background: #ffffff06; }
+.nav-item:active { background: #ffffff0d; }
+.nav-item.is-active .nav-icon { color: var(--ember); }
+.sidebar .nav-item.is-active::after { content: ""; width: 4px; height: 4px; margin-left: auto; background: var(--ember); flex-shrink: 0; }
+.device-status-title { letter-spacing: 1.4px; }
+.app-shell .page-content { max-width: 1360px; }
+.page-heading h1 { font: 500 32px/1.15 var(--instrument-font); letter-spacing: -1px; }
+.page-kicker { font: 11px/1.5 var(--technical-font); letter-spacing: 1.4px; color: var(--text-muted); margin-bottom: 8px; }
+.page-heading > p:last-child { max-width: 55ch; }
+.workspace--home .page-heading { display: block; margin-bottom: var(--space-4); }
+.workspace--home .page-kicker { display: none; }
+.workspace--home .page-heading h1 { font: 500 14px/1.4 var(--instrument-font); color: var(--text-muted); letter-spacing: .4px; }
+.page-status { border-radius: 3px; background: transparent; padding: 0; }
+.setup-engine-button { border-radius: 4px; transition: background 140ms ease, border-color 140ms ease, transform 100ms ease; box-shadow: inset 0 1px #ffffff15; }
+.setup-engine-button:not(.secondary):not(.stop-mining-button) { background: #edb477; border-color: #f3c392; color: #211b14; }
+.setup-engine-button:not(.secondary):not(.stop-mining-button):hover:not(:disabled) { background: #fac58d; }
+.setup-engine-button.secondary { background: var(--surface-raised); }
+.setup-engine-button:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.text-action { text-underline-offset: 5px; transition: color 140ms ease; }
+.text-action:hover:not(:disabled) { color: #ffdaa9; text-decoration: underline; }
+.text-action:active:not(:disabled) { color: #fff0dc; }
+summary { transition: color 140ms ease; }
+summary:hover { color: var(--text-primary); }
+summary::marker { color: var(--ember-muted); font-size: .8em; }
+details[open] > summary { color: var(--text-primary); }
+details[open] > :not(summary) { animation: instrument-reveal 160ms ease-out; }
+
+/* A persistent control rail above the rate and the original miniature world. */
+.is-home { display: flex; flex-direction: column; }
+.is-home .operation-main { order: 0; min-height: 220px; padding: 0 0 var(--space-6); border-bottom: 0; gap: var(--space-8); }
+.is-home .operation-console { align-content: center; }
+.destination-home > .workspace-status { padding: 8px 0 16px; gap: 20px; }
+.destination-home > .workspace-status h2 { display: flex; align-items: center; gap: 9px; font: 500 23px/1.3 var(--instrument-font); letter-spacing: -.4px; }
+.destination-home > .workspace-status[data-lifecycle="mining"] .operation-status-copy { display: none; }
+.operation-console .workspace-status h2 { display: flex; align-items: center; gap: 9px; }
+.console-status-lamp { display: inline-block; width: 7px; height: 7px; flex: 0 0 7px; background: var(--text-muted); border-radius: 1px; }
+[data-lifecycle="mining"] .console-status-lamp { background: var(--success); }
+[data-lifecycle="starting"] .console-status-lamp, [data-lifecycle="stopping"] .console-status-lamp { background: var(--ember); }
+[data-lifecycle="error"] .console-status-lamp { background: var(--danger); }
+.operation-resting .console-status-lamp { display: none; }
+.operation-console .workspace-primary-action .setup-engine-button { min-height: 48px; min-width: 142px; border-radius: 4px; }
+.operation-console .stop-mining-button { color: #f3d4af; background: #302a24; border-color: #9b7b59; }
+.operation-console .stop-mining-button:hover:not(:disabled) { background: #403327; border-color: var(--ember); }
+.is-home .operation-rate > strong { font: 400 clamp(58px, 6.5vw, 88px)/1.04 var(--instrument-font); letter-spacing: -3.5px; font-variant-numeric: tabular-nums; color: var(--text-primary); margin-block: 6px; }
+.is-home .operation-rate > strong small { font: 400 22px/1.2 var(--instrument-font); letter-spacing: -.3px; color: var(--ember); }
+.is-home .operation-rate > .rate-label { color: var(--text-secondary); font-size: 13px; }
+.is-home .operation-rate > .operation-rate-context { font-size: 12px; color: var(--text-muted); }
+.operation-console .operation-resting .workspace-status h2 { font: 500 clamp(30px, 3.5vw, 44px)/1.12 var(--instrument-font); letter-spacing: -1.2px; }
+.operation-console .operation-status-copy { color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
+.operation-console .workspace-primary-action { margin-top: 20px; }
+.operation-world { position: relative; }
+.operation-world .core-caption { font: 10px/1.6 var(--technical-font); color: var(--text-muted); letter-spacing: .6px; }
+.operation-world .core-caption > span:last-child { color: var(--ember-muted); }
+.home-setup-progress { gap: 12px; margin-top: 16px; }
+.home-setup-progress li { gap: 5px; font-size: 11px; }
+.home-setup-progress .instrument-motif { width: 20px; height: 20px; color: var(--text-muted); }
+.home-setup-progress .is-complete { color: var(--success); }
+.home-setup-progress .is-complete .instrument-motif { color: var(--success); }
+.is-home .operation-details { order: 1; background: transparent; border-block: 1px solid var(--line); padding-block: 16px; gap: 24px; }
+.is-home .operation-details > * + * { border-left: 1px solid var(--line-subtle); padding-left: 20px; }
+.is-home .operation-work strong, .is-home .operation-time > strong { color: var(--text-primary); font-size: 24px; line-height: 1.2; letter-spacing: -.5px; }
+.mining-operation--living .thread-lane { height: 7px; border-radius: 1px; background: #393a3e; }
+.mining-operation--living .thread-lane.is-configured { background: #d4a36d; box-shadow: none; }
+.is-home .live-performance { order: 2; border-top: 0; padding-top: 18px; }
+.is-home .workspace-fee { order: 3; }
+.home-configuration { padding-block: 0; font-size: 12px; gap: 8px; }
+.home-configuration > span { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.home-configuration .instrument-motif { width: 20px; height: 20px; color: var(--ember-muted); }
+.home-configuration strong { color: var(--success); font-size: 12px; font-weight: 500; }
+.home-configuration .text-action { font-size: 12px; }
+.configuration-divider { color: var(--line-strong); }
+.configuration-endpoint { color: var(--text-muted); margin-left: 8px; overflow-wrap: anywhere; }
+.live-performance .performance-heading h3 { color: var(--text-primary); font: 500 16px/1.4 var(--instrument-font); }
+.performance-heading h3 span { color: var(--text-muted); font-size: 12px; }
+.performance-heading p { display: flex; align-items: center; gap: 7px; }
+.performance-heading p::before { content: ""; width: 5px; height: 5px; border-radius: 1px; background: var(--text-muted); }
+[data-history-state="live"] .performance-heading p::before { background: var(--success); }
+.performance-plot, .is-statistics .performance-plot { background: var(--surface-inset); border-radius: 3px; }
+.is-compact .performance-plot { height: clamp(120px, 18dvh, 170px); }
+.performance-guide { stroke: #393a3e; stroke-dasharray: 2 5; }
+.performance-plot text { fill: var(--text-muted); font: 11px var(--technical-font); }
+.performance-line { stroke: var(--ember); stroke-width: 1.7; }
+.performance-point { r: 1.6px; }
+.performance-footer { align-items: baseline; min-height: 32px; }
+.performance-footer .text-action { min-height: 32px; font-size: 12px; margin-left: auto; }
+.performance-context { max-width: 65ch; font-size: 12px; }
+.performance-context summary { cursor: pointer; min-height: 32px; padding-block: 6px; }
+.performance-context p { line-height: 1.7; color: var(--text-secondary); padding-bottom: 8px; }
+.performance-ranges, .stream-modes, .settings-nav { background: var(--surface-inset); border-radius: 4px; }
+.performance-ranges button, .stream-modes button, .settings-nav button { transition: background 140ms ease, color 140ms ease; border-radius: 3px; }
+.performance-ranges button:hover, .stream-modes button:hover, .settings-nav button:hover { background: #ffffff09; }
+.performance-ranges button[aria-pressed="true"], .stream-modes button[aria-pressed="true"] { background: #40352a; box-shadow: none; }
+.unified-workspace .ember-stream .ember-stream-heading { padding: 14px 0; }
+.ember-stream-title h2 { font: 500 17px/1.4 var(--instrument-font); }
+.ember-stream-title > span::before { border-radius: 1px; }
+.home-journal .stream-viewport { min-height: 0; height: auto; max-height: none; overflow: visible; padding: 0; scrollbar-gutter: auto; }
+.home-journal .ember-stream-row { grid-template-columns: 62px 24px minmax(0, 1fr); gap: 10px; min-height: 44px; padding-block: 11px; align-items: baseline; }
+.home-journal .ember-stream-row time { grid-column: 1; grid-row: 1; }
+.home-journal .ember-stream-icon { grid-column: 2; grid-row: 1; align-self: center; }
+.home-journal .stream-event-body { grid-column: 3; grid-row: 1; }
+.home-journal .ember-stream-icon { width: 20px; height: 20px; padding: 0; background: transparent; }
+.home-journal .stream-severity, .home-journal .ember-stream-marker, .home-journal .stream-footer { display: none; }
+.home-journal .stream-event-body { gap: 0; }
+.home-journal .journal-link { min-height: 32px; font-size: 12px; }
+.home-journal .ember-stream-row time { font-size: 11px; color: var(--text-muted); }
+.empty-signal { background: var(--surface-panel); border: 1px solid var(--line); box-shadow: none; transform: none; border-radius: 12px; }
+.empty-signal img, .empty-signal svg { transform: none; }
+.statistics-empty h2 { color: var(--text-primary); }
+
+/* One small family of hardware diagrams; the existing engine illustration stays intact. */
+.instrument-motif { display: inline-block; width: 24px; height: 24px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.instrument-motif .motif-face { fill: var(--surface-panel); }
+.instrument-motif .motif-inset { fill: var(--surface-inset); }
+.instrument-motif .motif-accent { stroke: var(--ember); }
+.instrument-motif .motif-traces { stroke: #8a7259; stroke-width: 1; }
+.instrument-motif.is-diagram { width: 100%; height: auto; aspect-ratio: 5 / 3; stroke: #b39a7e; }
+.setup-step-nav { gap: 4px; }
+.setup-step-nav button { position: relative; gap: 9px; border-bottom: 2px solid transparent; }
+.setup-step-nav button small { margin-left: auto; color: var(--text-muted); font: 10px var(--technical-font); }
+.setup-step-nav button[aria-current="step"] { background: #edb47708; border-bottom-color: var(--ember); }
+.setup-step-symbol { position: relative; display: inline-flex; }
+.setup-step-nav .setup-step-symbol .instrument-motif { width: 28px; height: 28px; }
+.step-completion { position: absolute; right: -1px; bottom: -1px; width: 6px; height: 6px; background: var(--success); outline: 3px solid var(--app-bg); border-radius: 1px; animation: instrument-confirm 180ms ease-out; }
+.setup-step-heading { display: flex; align-items: center; gap: 12px; }
+.setup-step-heading > .instrument-motif { width: 32px; height: 32px; color: var(--ember-muted); }
+.setup-step-heading h2 { font: 500 26px/1.2 var(--instrument-font); letter-spacing: -.6px; }
+.wallet-instrument { display: grid; gap: 8px; }
+.wallet-instrument > div { gap: 7px; }
+.wallet-instrument > div > span { font-size: 10px; }
+.wallet-instrument strong { font-size: 18px; }
+.wallet-instrument p { font-size: 13px; line-height: 1.65; color: var(--text-secondary); margin: 0; }
+.setup-connection > span:last-child .instrument-motif { width: 64px; height: 64px; }
+.engine-module > img { filter: none; }
+.engine-pipeline li { padding-bottom: 8px; border-bottom: 2px solid var(--line-subtle); }
+.engine-pipeline li.is-complete { border-bottom-color: var(--success); }
+.engine-pipeline li[aria-current="step"] { border-bottom-color: var(--ember); }
+.engine-setup.is-ready .engine-chip-core { stroke: var(--ember); }
+.engine-status.is-ready > .instrument-motif { color: var(--success); animation: instrument-confirm 180ms ease-out; }
+.engine-success { color: var(--success); }
+.engine-summary > progress { accent-color: var(--ember); height: 4px; border-radius: 1px; }
+.profile-option.selected { background: #edb4770c; box-shadow: inset 0 0 0 1px #edb47760; }
+.profile-option:hover:not(:disabled):not(.selected) { background: #ffffff05; border-color: #79766f; }
+.profile-option:active:not(:disabled) { background: #edb47712; }
+.review-summary dt .instrument-motif { width: 23px; height: 23px; }
+.consent-saved { color: var(--success); }
+.engine-copy-state:not(:empty), .stream-copy-result:not(:empty), .diagnostics-drawer footer [role="status"]:not(:empty) { animation: instrument-reveal 160ms ease-out; color: var(--text-secondary); }
+.report-copy { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.copy-feedback { font-size: 13px; }
+.copy-feedback--copied { color: var(--success); animation: instrument-reveal 160ms ease-out; }
+.copy-feedback--failed { color: var(--warning); }
+.technical-facts > div { padding-bottom: 12px; border-bottom: 1px solid var(--line-subtle); }
+.technical-facts dt, .diagnostics-facts dt { color: var(--text-muted); }
+.technical-facts dd code { overflow-wrap: anywhere; }
+.diagnostics-content > section > h3 { padding-bottom: 12px; border-bottom: 1px solid var(--line); font-family: var(--instrument-font); }
+.diagnostics-facts dd { font-variant-numeric: tabular-nums; }
+.diagnostics-drawer .diagnostics-raw { max-height: none; overflow: visible; background: var(--surface-inset); }
+.diagnostics-raw ol { padding-inline: 16px; }
+
+/* Existing device snapshots become two instruments and a quiet facts grid. */
+.system-awareness .system-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.system-heading > svg { width: 19px; height: 19px; color: var(--ember-muted); }
+.system-heading > strong { font: 500 15px var(--instrument-font); overflow-wrap: anywhere; }
+.system-heading > span { margin-left: auto; color: var(--text-muted); font-size: 11px; }
+.system-awareness .system-grid { gap: 20px 24px; }
+.system-awareness .system-detail { padding: 0 0 14px; min-height: 0; }
+.system-awareness .system-detail strong { display: block; color: var(--text-primary); font: 500 17px/1.4 var(--instrument-font); overflow: visible; }
+.system-awareness .system-detail h3 { font-size: 12px; color: var(--text-muted); }
+.system-awareness .system-detail p { font-size: 12px; line-height: 1.6; color: var(--text-secondary); }
+.system-awareness .system-detail--instrument > strong { font: 400 48px/1.15 var(--instrument-font); letter-spacing: -1.8px; margin-block: 12px; }
+.system-detail > small { display: block; color: var(--text-muted); font-size: 12px; line-height: 1.6; margin-top: 4px; }
+.segmented-meter { display: flex; gap: 3px; width: 100%; height: 12px; margin: 12px 0; }
+.segmented-meter > i { flex: 1; min-width: 1px; background: #3d3e42; border-radius: 1px; }
+.segmented-meter > .is-filled { background: #d8aa77; }
+.segmented-meter.is-unavailable > i { background: transparent; border: 1px solid #56575b; }
+.device-technical { margin-top: 6px; }
+.device-technical > summary { min-height: 44px; padding-block: 12px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+.device-technical .diagnostics-facts { margin-top: 8px; }
+.settings-section:not(.about-ember) h2::before { width: 5px; height: 5px; border-radius: 1px; }
+.settings-section h2 { font: 500 18px/1.4 var(--instrument-font); }
+.setting-icon { border-radius: 4px; background: transparent; border: 1px solid var(--line); }
+.settings-section--diagnostics .diagnostics-toggle { background: var(--surface-panel); border-radius: 4px; }
+.settings-nav { width: fit-content; padding: 3px; gap: 3px; border: 1px solid var(--line-subtle); }
+.settings-nav button[aria-current="page"] { background: #37332c; color: #ffe1bb; border-color: transparent; box-shadow: none; }
+
+@keyframes instrument-reveal { from { opacity: .65; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes instrument-confirm { from { opacity: .4; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@container (max-width: 900px) {
+  .is-home .operation-rate > strong { font-size: 64px; }
+}
+@container (max-width: 780px) {
+  .is-home .operation-details > * + * { padding-left: 0; border-left: 0; }
+  .is-home .operation-details { gap: 18px 24px; }
+  .setup-step-nav button small { display: none; }
+}
+@container (max-width: 620px) {
+  .is-home .operation-main { gap: 16px; }
+  .is-home .operation-rate > strong { font-size: 48px; letter-spacing: -2px; }
+  .is-home .operation-rate > strong small { font-size: 18px; }
+  .configuration-endpoint { display: none; }
+  .home-journal .ember-stream-row { grid-template-columns: 62px 24px minmax(0, 1fr); gap: 8px; }
+  .home-journal .ember-stream-icon { grid-column: 2; grid-row: 1; }
+  .home-journal .stream-event-body { grid-column: 3; grid-row: 1; }
+  .home-journal .ember-stream-row time { grid-row: 1; }
+  .wallet-instrument { display: flex; flex-wrap: nowrap; }
+  .wallet-instrument .instrument-motif.is-diagram { width: 120px; }
+  .setup-step-nav .setup-step-symbol .instrument-motif { width: 24px; height: 24px; }
+}
+@container (max-width: 520px) {
+  .is-home .operation-main { grid-template-columns: minmax(0, 1fr); }
+  .is-home .operation-world { grid-column: 1; grid-row: 2; justify-self: center; width: min(320px, 100%); padding-block: 4px; }
+  .is-home .operation-console { grid-column: 1; grid-row: 1; }
+  .is-home .operation-rate > strong { font-size: 64px; }
+  .system-awareness .system-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .system-awareness .system-detail--instrument > strong { font-size: 40px; }
+  .setup-step-heading h2 { font-size: 23px; }
+}
+@container (max-width: 360px) {
+  .wallet-instrument { flex-direction: column; align-items: flex-start; }
+  .system-awareness .system-grid { grid-template-columns: minmax(0, 1fr); }
+  .system-heading > span { margin-left: 0; }
+  .home-journal .ember-stream-heading { flex-wrap: wrap; }
+  .segmented-meter { gap: 2px; }
+}
+@media (max-height: 720px) and (min-width: 1000px) {
+  .is-home .operation-main { min-height: 190px; padding-bottom: 16px; }
+  .is-home .operation-rate > strong { font-size: 68px; }
+  .is-home .live-performance { padding-top: 12px; }
+}
+@media (max-width: 650px) { .sidebar .nav-item.is-active::after { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after { animation: none !important; transition: none !important; }
+  .app-shell .setup-engine-button:active { transform: none; }
+}
+.app-shell.is-reduced-motion *, .app-shell.is-reduced-motion *::before, .app-shell.is-reduced-motion *::after { animation: none !important; transition: none !important; }
+.app-shell.is-reduced-motion .setup-engine-button:active { transform: none; }
+@media (forced-colors: active) {
+  .instrument-motif .motif-face, .instrument-motif .motif-inset { fill: Canvas; }
+  .instrument-motif, .instrument-motif .motif-traces, .instrument-motif .motif-accent { stroke: CanvasText; }
+  .console-status-lamp, .step-completion, .segmented-meter > .is-filled { background: Highlight; }
+  .segmented-meter > i { border: 1px solid CanvasText; }
+  .setup-step-nav button[aria-current="step"] { border-color: Highlight; }
+  .sidebar .nav-item.is-active { outline: 1px solid Highlight; }
+}

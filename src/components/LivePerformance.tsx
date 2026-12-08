@@ -56,7 +56,7 @@ export function LivePerformance({ history, live, delayed = false, preparing = fa
       </svg>
       {!samples.length && <div className="performance-empty"><strong>{live || preparing ? "Listening for the first reading" : "A quiet workspace, ready when you are"}</strong><span>{live || preparing ? "Confirmed engine observations will appear here." : "Your session’s performance will take shape here."}</span></div>}
     </div>
-    <div className="performance-footer"><p id={`${id}-summary`}>{range} {Math.round(stats.spanMs / 1000)}s observed span / {duration / 60000}m selected.</p><output aria-live="polite">{selected ? `${timeLabel(selected.time)} · ${formatHashrate(selected.rate)}` : ""}</output></div>
+    <div className="performance-footer">{compact ? <details className="performance-context"><summary>{samples.length} observations · {duration / 60000} min window</summary><p id={`${id}-summary`}>{range} {Math.round(stats.spanMs / 1000)}s observed span. Measurements retained in this app run only.</p></details> : <p id={`${id}-summary`}>{range} {Math.round(stats.spanMs / 1000)}s observed span / {duration / 60000}m selected.</p>}<output aria-live="polite">{selected ? `${timeLabel(selected.time)} · ${formatHashrate(selected.rate)}` : ""}</output>{compact && <a className="text-action" href="#/statistics">Explore performance →</a>}</div>
     <span className="sr-only" id={`${id}-keys`}>Focus the plot. Left and right arrows inspect actual observations; Home and End select first and latest. Escape clears inspection. Time gaps are not interpolated. Mean is per observation, not time-weighted.</span>
   </section>;
 }

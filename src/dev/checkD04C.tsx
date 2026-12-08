@@ -54,7 +54,22 @@ export async function checkD04C(host: HTMLElement, fixture: MiningSessionStatus,
     check(visibleStep() === "step-wallet", "direct route to incomplete wallet");
     check(document.activeElement?.id === "page-title", "navigation moves keyboard focus to page heading");
     fill("#wallet-address", "unfinished-public-address"); await wait();
-    nav("Settings").click(); await wait(); nav("Mining setup").click(); await wait();
+    nav("Settings").click(); await wait();
+    const settingsView = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>(".settings-nav button")).find((b) => b.textContent === label)!;
+    const panel = (id: string) => host.querySelector<HTMLElement>(`#settings-view-${id}`)!;
+    check(!panel("device").hidden && panel("diagnostics").hidden && panel("about").hidden && panel("device").textContent?.includes("Unavailable"), "Settings opens Device with truthful unavailable readings");
+    settingsView("Diagnostics").click(); await wait();
+    check(!panel("diagnostics").hidden && panel("device").hidden && !host.querySelector(".integration-test-panel"), "Diagnostics is a separate opt-in view");
+    host.querySelector<HTMLInputElement>(".diagnostics-toggle input")!.click(); await wait();
+    check(!!host.querySelector(".integration-test-panel") && localStorage.getItem("ember.diagnosticsMode") === "true", "Diagnostics retains its functional toggle");
+    settingsView("About").click(); await wait();
+    check(!panel("about").hidden && panel("diagnostics").hidden && panel("about").textContent?.includes("Memory-only observations"), "About retains app and engine information");
+    nav("Home").click(); await wait(); nav("Settings").click(); await wait();
+    check(!panel("about").hidden && settingsView("About").getAttribute("aria-current") === "page", "Settings remembers its view across destinations");
+    settingsView("Diagnostics").click(); await wait();
+    check(host.querySelector<HTMLInputElement>(".diagnostics-toggle input")!.checked, "view navigation preserves diagnostics mode");
+    host.querySelector<HTMLInputElement>(".diagnostics-toggle input")!.click(); await wait();
+    nav("Mining setup").click(); await wait();
     check(host.querySelector<HTMLInputElement>("#wallet-address")?.value === "unfinished-public-address", "draft survives destination navigation");
     host.querySelector<HTMLFormElement>("#wallet-address")!.closest("form")!.requestSubmit(); await wait();
     check(visibleStep() === "step-pool", "wallet save advances to Pool");
@@ -83,7 +98,8 @@ export async function checkD04C(host: HTMLElement, fixture: MiningSessionStatus,
     nav("Statistics").click(); await wait(); check(!!host.querySelector(".performance-ranges") && !!host.querySelector(".insights-body") && !!button("Stop mining"), "populated Statistics and global Stop");
     nav("Activity").click(); await wait(); button("Verbose").click(); await wait();
     check(!!host.querySelector(".ember-stream--verbose"), "Verbose journal");
-    nav("Settings").click(); await wait(); check(!!button("Stop mining"), "Stop available in Settings");
+    nav("Settings").click(); await wait();
+    for (const label of ["Device", "Diagnostics", "About"]) { settingsView(label).click(); await wait(); check(!!button("Stop mining"), `Stop available in Settings ${label}`); }
     nav("Activity").click(); await wait(); check(!!host.querySelector(".ember-stream--verbose"), "journal mode survives navigation");
     nav("Home").click(); await wait(); check(!!host.querySelector(".performance-point"), "shared history retained across destinations");
     button("Stop mining").click(); await wait(); check(stops === 1 && !!button("Start again") && host.textContent!.includes("Last reported:"), "Stopped Home retains historical rate and restart");

@@ -18,8 +18,8 @@ button:disabled { cursor: default; opacity: .55; }
 .sidebar-bottom { padding-top: 28px; }
 .device-status { margin: 0; padding: 14px 4px; border-width: 1px 0 0; border-radius: 0; background: none; }
 .device-status-title { font-size: 11px; }
-.app-shell .page-content { container-type: inline-size; max-width: 1220px; padding: 36px 42px 40px; }
-.workspace--home .page-heading, .page-heading { display: block; margin-bottom: 30px; }
+.app-shell .page-content { container-type: inline-size; max-width: 1440px; min-height: 100%; padding: var(--space-6) var(--workspace-gutter) var(--space-8); }
+.workspace--home .page-heading, .page-heading { display: block; margin-bottom: var(--space-6); }
 .page-heading .eyebrow { margin-bottom: 9px; font-size: 10px; letter-spacing: 1.7px; color: #d0ac88; }
 .page-heading h1 { font-size: 30px; letter-spacing: -.9px; line-height: 1.25; outline: none; }
 .page-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; }
@@ -29,11 +29,11 @@ button:disabled { cursor: default; opacity: .55; }
 .page-status--error, .page-status--unavailable { color: #e4b493; }
 .page-status--error::before, .page-status--unavailable::before { background: #e4b493; }
 .page-heading > p:last-child { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
-.unified-workspace { gap: 20px; }
+.unified-workspace { min-width: 0; gap: var(--space-4); }
 .workspace-status { top: -1px; padding: 14px 0 20px; border-bottom-color: var(--line); gap: 20px; }
 .unified-workspace .workspace-status h2 { font-size: 25px; letter-spacing: -.6px; }
 .workspace-status .operation-status-copy { font-size: 14px; max-width: 58ch; }
-.setup-engine-button { min-height: 44px; padding: 10px 18px; font-size: 14px; line-height: 1.5; }
+.setup-engine-button { min-height: var(--control-height); padding: var(--space-2) var(--space-4); font-size: 14px; line-height: 1.5; }
 .setup-engine-button:not(.secondary):not(.stop-mining-button) { background: #e4b17e; color: #211a13; border-color: #f0c79b; }
 .setup-engine-button.secondary { background: var(--surface-raised); border-color: var(--line-strong); color: #e1dacb; }
 .text-action { min-height: 40px; font-size: 14px; color: #ecc59d; text-align: left; }
@@ -78,7 +78,6 @@ button:disabled { cursor: default; opacity: .55; }
 .session-insights.is-expanded .insights-body h3 { font-size: 18px; }
 .session-insights.is-expanded .insights-instruments { padding-block: 28px; }
 .session-insights.is-expanded .insights-health { margin-block: 12px 26px; }
-.workspace--setup .page-content, .workspace--settings .page-content { max-width: 1040px; }
 .mining-setup { gap: 20px; }
 .workspace--setup .setup-welcome { padding: 0; }
 .workspace--setup .setup-welcome h2 { font-size: 21px; margin-bottom: 8px; }
@@ -157,7 +156,7 @@ button:disabled { cursor: default; opacity: .55; }
   .insights-instruments > section + section { border-left: 0; padding: 20px 0 0; border-top: 1px solid var(--line); }
   .is-statistics .performance-plot { height: 220px; }
 }
-@media (max-width: 1000px) { .app-shell .page-content { padding: 28px; } .sidebar { flex-basis: 184px; width: 184px; padding-inline: 12px; } }
+@media (max-width: 1000px) { :root { --workspace-gutter: var(--space-6); } .sidebar { flex-basis: 184px; width: 184px; padding-inline: var(--space-3); } }
 @media (max-width: 650px) {
   .app-shell { flex-direction: row; }
   .app-shell .sidebar { width: 62px; flex: 0 0 62px; height: 100%; flex-direction: column; gap: 0; align-items: stretch; padding: 18px 7px; overflow-y: auto; border: 0; border-right: 1px solid var(--line); }
@@ -168,7 +167,7 @@ button:disabled { cursor: default; opacity: .55; }
   .sidebar .nav-item > span:nth-child(2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sidebar-bottom { display: none; }
   .app-shell .workspace { height: 100%; min-height: 0; overflow-y: auto; }
-  .app-shell .page-content { padding: 22px 16px; }
+  :root { --workspace-gutter: var(--space-4); }
   .page-heading { margin-bottom: 20px; }
   .page-heading h1 { font-size: 26px; }
   .page-heading .eyebrow { font-size: 9px; }
