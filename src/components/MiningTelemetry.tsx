@@ -1,3 +1,4 @@
+import type { ConfigurationStatus } from "../operationalWorkspace.mjs";
 import { useObservedSession } from "../hooks/useObservedSession";
 import { useEffect, useState } from "react";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
@@ -16,13 +17,13 @@ import type { MiningReadiness, MiningSessionStatus } from "./MiningSetup";
 import "./MiningTelemetry.css";
 
 type Props = { session: MiningSessionStatus | null; setup: MiningReadiness | null; statusUnavailable?: boolean };
-type SessionProps = Props & { history?: HashrateHistory; shellControls?: boolean; controlsOnly?: boolean; homeOnly?: boolean; statisticsOnly?: boolean; onSetup?: () => void; onStop?: () => void; stopping?: boolean; reducedMotion?: boolean; inspectFrame?: number; onStart?: () => void; startDisabled?: boolean; starting?: boolean };
+type SessionProps = Props & { setupStatus?: ConfigurationStatus; history?: HashrateHistory; shellControls?: boolean; controlsOnly?: boolean; homeOnly?: boolean; statisticsOnly?: boolean; onSetup?: () => void; onStop?: () => void; stopping?: boolean; reducedMotion?: boolean; inspectFrame?: number; onStart?: () => void; startDisabled?: boolean; starting?: boolean };
 
-export function MiningSessionTelemetry({ shellControls = false, history, session, setup, statusUnavailable = false, onStop, stopping = false, reducedMotion = false, inspectFrame, onStart, startDisabled = false, starting: startPending = false, controlsOnly = false, homeOnly = false, statisticsOnly = false, onSetup }: SessionProps) {
+export function MiningSessionTelemetry({ setupStatus, shellControls = false, history, session, setup, statusUnavailable = false, onStop, stopping = false, reducedMotion = false, inspectFrame, onStart, startDisabled = false, starting: startPending = false, controlsOnly = false, homeOnly = false, statisticsOnly = false, onSetup }: SessionProps) {
   const [windowMs, setWindowMs] = useState(120000);
   const observedSession = useObservedSession(session, !controlsOnly);
   const view = miningTelemetryViewModel(observedSession, setup);
-  const core = livingCoreState({ session: observedSession, readiness: setup, statusUnavailable });
+  const core = livingCoreState({ session: observedSession, readiness: setup, readinessStatus: setupStatus, statusUnavailable });
   const [intensity, setIntensity] = useState(initialIntensity);
   const intensityKey = `${session?.processId}:${setup?.profile}:${setup?.threads}`;
   useEffect(() => {
@@ -58,7 +59,7 @@ export function MiningSessionTelemetry({ shellControls = false, history, session
   return (
     <>
       {!shellControls && (!controlsOnly && !statisticsOnly || onStop) && !(homeOnly && resting) && statusHeader}
-      {!controlsOnly && session?.error && <p className="workspace-session-error" role="alert">{statusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
+      {!controlsOnly && !homeOnly && session?.error && <p className="workspace-session-error" role="alert">{statusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
     {!controlsOnly && <div className={`mining-operation mining-operation--living mining-operation--${core.lifecycle}${firstRun ? " is-welcome" : ""}${statisticsOnly ? " is-statistics" : ""}${homeOnly ? " is-home" : ""}`}>
       {!statisticsOnly && <section className="operation-main" aria-label="Mining session status">
         <div className="operation-world"><LivingCore view={core} reducedMotion={reducedMotion} inspectFrame={inspectFrame} intensity={motion} /><span className="core-caption">SQUISH’S WORKSHOP <span aria-hidden="true"> / </span><span>{core.activeWork ? "TENDING THE CORE" : core.lifecycle === "starting" ? "GETTING READY" : core.lifecycle === "stopping" ? "HEADING HOME" : "AT REST"}</span></span></div>
@@ -86,7 +87,7 @@ export function MiningSessionTelemetry({ shellControls = false, history, session
         <div className="operation-profile">
           <div className="operation-profile-heading">
             <span className="operational-label" title="Saved thread allocation, not measured CPU utilisation">CPU allocation</span>
-            <strong>{view.profile ? capitalize(view.profile) : "Unavailable"}</strong>
+            {(!homeOnly || !shellControls) && <strong>{view.profile ? capitalize(view.profile) : "Unavailable"}</strong>}
           </div>
           <ThreadCapacity setup={setup} />
         </div>

@@ -88,14 +88,17 @@ function ArtworkScene({ view, motionAllowed, inspectFrame, intensity }: { view: 
   const spriteFrame = inspectFrame === undefined ? visible.frame : Math.max(0, Math.min(3, Math.floor(inspectFrame)));
   return <div className="living-core-viewport" data-energy={view.activeWork ? intensity.level : "inactive"} data-frame={motionAllowed ? spriteFrame : 0} data-tending={view.activeWork && motionAllowed && visible.phase === "tend" && spriteFrame === 2} data-x={visible.x} data-behaviour={visible.phase} data-playing={playing} data-asset-status={failure ? "fallback" : ready ? "ready" : "loading"} style={{ "--work-cycle": `${Math.max(2.4, Math.min(4.8, intensity.seconds || 3.6))}s` } as CSSProperties}>
     <div className="living-core-canvas">
-      {!ready && !failure && <img className="living-core-static" src={basePath + manifest.fallback} width="320" height="144" alt="" />}
-      {failure ? <img className="living-core-static" src={basePath + manifest.fallback} width="320" height="144" alt="" onError={() => setFallbackFailure(true)} /> : <>
+      {(!ready || failure) && (fallbackFailure ? <EmberCore state={fallbackState(view)} compact /> : <img className="living-core-static" src={basePath + manifest.fallback} width="320" height="144" alt="" onError={() => setFallbackFailure(true)} />)}
+      {!failure && <div className="living-core-scene" style={{ visibility: ready ? "visible" : "hidden" }}>
         {layerIds.map((id) => {
           const asset = assets[id];
           return <span className={`living-core-layer living-core-layer--${id}`} key={id} style={id === "character" ? { left: visible.x - 16 + (visible.phase === "tend" && spriteFrame === 2 ? 1 : 0), top: WORKSHOP.groundY - 32 - (visible.phase === "walk" ? spriteFrame % 2 : 0), width: 32, height: 32, transform: `scaleX(${visible.facing})` } : undefined}>
             <img src={basePath + asset.file} width={asset.cellWidth * asset.frames} height={asset.cellHeight} alt="" draggable="false" style={{ left: id === "character" ? -32 * spriteFrame : 0 }} onLoad={(event) => {
               if (event.currentTarget.naturalWidth !== asset.cellWidth * asset.frames || event.currentTarget.naturalHeight !== asset.cellHeight) { setFailure(true); return; }
-              setLoaded((current) => current.has(id) ? current : new Set(current).add(id));
+              // onLoad alone can precede decoding; reveal the composition atomically.
+              const image = event.currentTarget;
+              const decoded = typeof image.decode === "function" ? image.decode() : Promise.resolve();
+              void decoded.then(() => setLoaded((current) => current.has(id) ? current : new Set(current).add(id))).catch(() => setFailure(true));
             }} onError={() => setFailure(true)} />
           </span>;
         })}
@@ -104,7 +107,7 @@ function ArtworkScene({ view, motionAllowed, inspectFrame, intensity }: { view: 
         <span className="workshop-flywheel"><i /></span>
         <span className="workshop-crystal-facet" />
         <span className="workshop-crystal-contact" />
-      </>}
+      </div>}
     </div>
   </div>;
 }

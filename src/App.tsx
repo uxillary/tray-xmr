@@ -4,6 +4,7 @@ import { SlidersHorizontalIcon } from "@phosphor-icons/react/dist/csr/SlidersHor
 import { GearSixIcon } from "@phosphor-icons/react/dist/csr/GearSix";
 import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
 import { WalletIcon } from "@phosphor-icons/react/dist/csr/Wallet";
+import { SidebarSimpleIcon } from "@phosphor-icons/react/dist/csr/SidebarSimple";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ThisDeviceStatus } from "./components/ThisDeviceStatus";
@@ -14,7 +15,8 @@ import { MiningSetup, type MiningReadiness, type MiningSessionStatus } from "./c
 import type { EmberEvent } from "./emberStream.mjs";
 import { SystemOverview } from "./components/SystemOverview";
 import type { SystemSnapshot } from "./types/system";
-import { configurationPresentation } from "./operationalWorkspace.mjs";
+import { configurationPresentation, readSidebarCollapsed, saveSidebarCollapsed, type ConfigurationStatus } from "./operationalWorkspace.mjs";
+import { livingCoreState } from "./livingCoreState.mjs";
 import "./App.css";
 
 import { workspaceDestination, type Section } from "./navigation";
@@ -25,6 +27,7 @@ import "./D04D.css";
 import "./D04F.css";
 import "./D04H.css";
 import "./D04I.css";
+import "./D04J.css";
 
 type TestMark = "notRun" | "running" | "passed" | "failed" | "cancelled";
 type SettingsView = "device" | "diagnostics" | "about";
@@ -49,7 +52,8 @@ const sections: { id: Section; label: string; icon: ReactNode }[] = [
 
 function App({ reducedMotion = false, invokeCommand = invoke, initialPerformanceHistory }: { reducedMotion?: boolean; invokeCommand?: typeof invoke; initialPerformanceHistory?: HashrateHistory }) {
   const [section, setSection] = useState<Section>(() => workspaceDestination(window.location.pathname, window.location.hash));
-  const [nativeState, setNativeState] = useState<string | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
+  const [setupStatus, setSetupStatus] = useState<ConfigurationStatus>("loading");
   const systemSnapshot = useSystemSnapshot(invokeCommand);
   const [setup, setSetup] = useState<MiningReadiness | null>(null);
   const [session, setSession] = useState<MiningSessionStatus | null>(null);
@@ -145,12 +149,13 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
 
   function acceptSetup(next: MiningReadiness) {
     setSetup(next);
-    setNativeState(next.ready ? "ready" : "notConfigured");
+    setSetupStatus("loaded");
   }
 
   async function refreshSetup() {
+    setSetupStatus("loading");
     try { acceptSetup(await invokeCommand<MiningReadiness>("mining_readiness")); }
-    catch { setNativeState(null); setSetup(null); }
+    catch { setSetupStatus("unavailable"); setSetup(null); }
   }
 
   const refreshSession = useCallback(() => {
@@ -211,16 +216,18 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   }, [session?.state]);
 
   const current = sections.find((item) => item.id === section)!;
+  const status = livingCoreState({ session, readiness: setup, readinessStatus: setupStatus, statusUnavailable: sessionStatusUnavailable });
 
   return (
-    <div className={`app-shell${reducedMotion ? " is-reduced-motion" : ""}`}>
+    <div className={`app-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}${reducedMotion ? " is-reduced-motion" : ""}`}>
       <aside className="sidebar">
         <button className="brand-lockup" type="button" onClick={() => navigate("home")} aria-label="Ember home">
           <img className="brand-mark" src="/ember-mark.svg" alt="" />
           <span>ember</span>
         </button>
 
-        <nav className="primary-nav" aria-label="Main navigation">
+        <button className="sidebar-toggle" type="button" aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} aria-controls="primary-navigation" onClick={() => { const next = !sidebarCollapsed; setSidebarCollapsed(next); saveSidebarCollapsed(next); }}><SidebarSimpleIcon aria-hidden="true" /><span>{sidebarCollapsed ? "Expand" : "Collapse"}</span></button>
+        <nav id="primary-navigation" className="primary-nav" aria-label="Main navigation">
           {sections.map((item) => (
             <button
               className={`nav-item${section === item.id ? " is-active" : ""}`}
@@ -228,17 +235,18 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
               type="button"
               aria-current={section === item.id ? "page" : undefined}
               title={item.label}
+              aria-label={item.label}
               onClick={() => navigate(item.id)}
             >
               <span className="nav-icon" aria-hidden="true">{item.icon}</span>
-              <span>{item.label}</span>
+              <span className="nav-label">{item.label}</span>
               {section === item.id && <span className="nav-indicator" aria-hidden="true" />}
             </button>
           ))}
         </nav>
 
         <div className="sidebar-bottom">
-          <ThisDeviceStatus deviceName={systemSnapshot?.deviceName ?? null} cpuPercent={systemSnapshot?.cpu.usagePercent ?? null} miningState={sessionStatusUnavailable && !session ? "unavailable" : session?.state ?? nativeState} statusUnavailable={sessionStatusUnavailable} />
+          <ThisDeviceStatus deviceName={systemSnapshot?.deviceName ?? null} cpuPercent={systemSnapshot?.cpu.usagePercent ?? null} miningState={status.lifecycle} statusLabel={status.label} statusUnavailable={sessionStatusUnavailable} compact={sidebarCollapsed} />
         </div>
       </aside>
 
@@ -249,8 +257,8 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
         <div className="page-content">
           <header className={`page-heading${section === "home" ? " page-heading--home" : ""}`}><span className="page-kicker" aria-hidden="true">EMBER / {String(sections.findIndex((item) => item.id === section) + 1).padStart(2, "0")}</span><div className="page-title-row"><h1 id="page-title" tabIndex={-1}>{current.label}</h1></div></header>
 
-          <MiningSetup toolbarHost={toolbarHost} history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
-          {section === "settings" && <SettingsPage view={settingsView} setView={setSettingsView} systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={copyIntegrationReport} />}
+          <MiningSetup setupStatus={setupStatus} toolbarHost={toolbarHost} history={history} section={section} navigate={navigate} invokeCommand={invokeCommand} reducedMotion={reducedMotion} setup={setup} onChange={acceptSetup} refresh={refreshSetup} session={session} refreshSession={refreshSession} sessionStatusUnavailable={sessionStatusUnavailable} diagnosticsMode={diagnosticsMode} diagnosticRunning={integrationTest?.running ?? false} copyDiagnostics={copyDiagnostics} events={miningEvents} eventsUnavailable={miningEventsUnavailable} />
+          {section === "settings" && <SettingsPage setupStatus={setupStatus} view={settingsView} setView={setSettingsView} systemSnapshot={systemSnapshot} setup={setup} editSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} setDiagnosticsMode={changeDiagnosticsMode} miningBusy={session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state))} integrationTest={integrationTest} integrationTestError={integrationTestError} startIntegrationTest={() => void startIntegrationTest()} stopIntegrationTest={() => void stopIntegrationTest()} copyIntegrationReport={copyIntegrationReport} />}
         </div>
       </main>
       </div>
@@ -258,9 +266,9 @@ function App({ reducedMotion = false, invokeCommand = invoke, initialPerformance
   );
 }
 
-function SettingsPage({ view, setView, systemSnapshot, setup, editSetup, diagnosticsMode, setDiagnosticsMode, miningBusy, integrationTest, integrationTestError, startIntegrationTest, stopIntegrationTest, copyIntegrationReport }: { view: SettingsView; setView: (view: SettingsView) => void; systemSnapshot: SystemSnapshot | null; setup: MiningReadiness | null; editSetup: () => void; diagnosticsMode: boolean; setDiagnosticsMode: (enabled: boolean) => void; miningBusy: boolean; integrationTest: IntegrationTestStatus | null; integrationTestError: string | null; startIntegrationTest: () => void; stopIntegrationTest: () => void; copyIntegrationReport: () => Promise<boolean> }) {
+function SettingsPage({ setupStatus, view, setView, systemSnapshot, setup, editSetup, diagnosticsMode, setDiagnosticsMode, miningBusy, integrationTest, integrationTestError, startIntegrationTest, stopIntegrationTest, copyIntegrationReport }: { setupStatus: ConfigurationStatus; view: SettingsView; setView: (view: SettingsView) => void; systemSnapshot: SystemSnapshot | null; setup: MiningReadiness | null; editSetup: () => void; diagnosticsMode: boolean; setDiagnosticsMode: (enabled: boolean) => void; miningBusy: boolean; integrationTest: IntegrationTestStatus | null; integrationTestError: string | null; startIntegrationTest: () => void; stopIntegrationTest: () => void; copyIntegrationReport: () => Promise<boolean> }) {
   const [reportCopyState, setReportCopyState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
-  const configuration = configurationPresentation(setup, miningBusy);
+  const configuration = configurationPresentation(setup, miningBusy, setupStatus);
   useEffect(() => { if (integrationTest?.running) setReportCopyState("idle"); }, [integrationTest?.running]);
   return (
     <>

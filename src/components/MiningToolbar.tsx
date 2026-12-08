@@ -1,3 +1,4 @@
+import type { ConfigurationStatus } from "../operationalWorkspace.mjs";
 import { livingCoreState } from "../livingCoreState.mjs";
 import { formatHashrate } from "../miningTelemetry.mjs";
 import { liveToolbarRate } from "../operationalWorkspace.mjs";
@@ -6,13 +7,13 @@ import { useObservedSession } from "../hooks/useObservedSession";
 import type { MiningReadiness, MiningSessionStatus } from "./MiningSetup";
 
 /** Reuses the workspace controller and App snapshots; owns no lifecycle or polling. */
-export function MiningToolbar({ session, setup, unavailable, active, starting, stopping, startDisabled, onStart, onStop, onSetup, diagnosticsMode, copyDiagnostics }: {
-  session: MiningSessionStatus | null; setup: MiningReadiness | null; unavailable: boolean;
+export function MiningToolbar({ setupStatus, session, setup, unavailable, active, starting, stopping, startDisabled, onStart, onStop, onSetup, diagnosticsMode, copyDiagnostics }: {
+  setupStatus?: ConfigurationStatus; session: MiningSessionStatus | null; setup: MiningReadiness | null; unavailable: boolean;
   active: boolean; starting: boolean; stopping: boolean; startDisabled: boolean;
   onStart: () => void; onStop: () => void; onSetup: () => void;
   diagnosticsMode: boolean; copyDiagnostics: () => void | Promise<void>;
 }) {
-  const core = livingCoreState({ session, readiness: setup, statusUnavailable: unavailable });
+  const core = livingCoreState({ session, readiness: setup, readinessStatus: setupStatus, statusUnavailable: unavailable });
   const observedSession = useObservedSession(session);
   const rate = formatHashrate(liveToolbarRate(observedSession, unavailable));
   return <section className="mining-toolbar" aria-label="Mining controls" data-lifecycle={core.lifecycle}>

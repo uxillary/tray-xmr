@@ -18,12 +18,15 @@ const iconByKind = {
 export function EmberStream({ events, unavailable = false, compact = false, operational = false, mining = false, visible = true }: { operational?: boolean; visible?: boolean; events: EmberEvent[]; unavailable?: boolean; compact?: boolean; mining?: boolean }) {
   const recent = events.slice(-256);
   const helpId = useId();
+  const viewportId = useId();
   const viewport = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const previousId = useRef<string | null>(null);
   const [unread, setUnread] = useState(0);
   const [verbose, setVerbose] = useState(false);
   const [away, setAway] = useState(false);
+  const [journalCollapsed, setJournalCollapsed] = useState(false);
+  const collapsed = operational && compact && journalCollapsed;
   const anchor = useRef<{ id: string; offset: number } | null>(null);
   function rememberPosition() {
     const element = viewport.current;
@@ -37,7 +40,7 @@ export function EmberStream({ events, unavailable = false, compact = false, oper
   const showVerbose = verbose && !preview;
   const latest = recent[recent.length - 1]?.id ?? null;
   useLayoutEffect(() => {
-    if (!visible) return;
+    if (!visible || collapsed) return;
     const update = streamUpdate(recent, previousId.current, following.current);
     previousId.current = latest;
     if (update.follow && viewport.current) { viewport.current.scrollTop = viewport.current.scrollHeight; setUnread(0); }
@@ -49,7 +52,7 @@ export function EmberStream({ events, unavailable = false, compact = false, oper
       if (element && row && saved) element.scrollTop += row.getBoundingClientRect().top - element.getBoundingClientRect().top - saved.offset;
     }
     rememberPosition();
-  }, [events, latest, verbose, visible, compact]);
+  }, [events, latest, verbose, visible, compact, collapsed]);
   function returnToLatest() {
     following.current = true;
     if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight;
@@ -67,14 +70,15 @@ export function EmberStream({ events, unavailable = false, compact = false, oper
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return <section className={`ember-stream ember-stream--${showVerbose ? "verbose" : "activity"}${compact ? " ember-stream--compact" : ""}`} aria-label="Ember Stream">
+  return <section className={`ember-stream ember-stream--${showVerbose ? "verbose" : "activity"}${compact ? " ember-stream--compact" : ""}${collapsed ? " is-collapsed" : ""}`} aria-label="Ember Stream">
     <header className="ember-stream-heading">
       <div className="ember-stream-title"><h2>{preview ? "Recent activity" : "Operational journal"}</h2><span>{unavailable ? "Unavailable" : mining ? "Listening" : "Quiet"}</span></div>
-      {!preview && <div className="stream-modes" role="group" aria-label="Stream presentation"><button type="button" aria-pressed={!verbose} onClick={() => { rememberPosition(); setVerbose(false); }}>Activity</button><button type="button" aria-pressed={verbose} onClick={() => { rememberPosition(); setVerbose(true); }}>Verbose</button></div>}
+      {!preview && <div hidden={collapsed} className="stream-modes" role="group" aria-label="Stream presentation"><button type="button" aria-pressed={!verbose} onClick={() => { rememberPosition(); setVerbose(false); }}>Activity</button><button type="button" aria-pressed={verbose} onClick={() => { rememberPosition(); setVerbose(true); }}>Verbose</button></div>}
       {compact && <a className="text-action journal-link" href="#/activity">Full journal →</a>}
+      {operational && compact && <button className="text-action journal-toggle" type="button" aria-expanded={!collapsed} aria-controls={viewportId} onClick={() => { rememberPosition(); setJournalCollapsed(!journalCollapsed); }}>{collapsed ? "Restore journal" : "Collapse journal"}</button>}
     </header>
     {unavailable && <p className="stream-warning" role="status">Activity updates unavailable.{recent.length > 0 ? " Last received events retained." : ""}</p>}
-    <div className="stream-viewport" ref={viewport} tabIndex={preview ? undefined : 0} role="region" aria-label={preview ? "Latest three activity events" : "Activity events, oldest to latest"} aria-describedby={preview ? undefined : helpId} onKeyDown={(event) => {
+    <div id={viewportId} hidden={collapsed} className="stream-viewport" ref={viewport} tabIndex={preview ? undefined : 0} role="region" aria-label={preview ? "Latest three activity events" : "Activity events, oldest to latest"} aria-describedby={preview ? undefined : helpId} onKeyDown={(event) => {
       if (event.target !== event.currentTarget) return;
       if (event.key === "End") { event.preventDefault(); returnToLatest(); }
       if (event.key === "Home") { event.preventDefault(); following.current = false; setAway(true); event.currentTarget.scrollTop = 0; rememberPosition(); }
@@ -105,7 +109,7 @@ export function EmberStream({ events, unavailable = false, compact = false, oper
         })}
       </ol>}
     </div>
-    <footer className="stream-footer"><span>{preview && recent.length > displayed.length ? `${displayed.length} of ` : ""}{recent.length} buffered {recent.length === 1 ? "event" : "events"} · this app run only</span><span className="stream-follow-state" hidden={preview}>{away ? "Reading older events" : "Following latest"}</span><span role="status" aria-live="polite">{away && <button className="text-action" type="button" onClick={returnToLatest}>{unread > 0 ? `${unread} new · ` : ""}Return to latest ↓</button>}</span></footer>
+    <footer className="stream-footer" hidden={collapsed}><span>{preview && recent.length > displayed.length ? `${displayed.length} of ` : ""}{recent.length} buffered {recent.length === 1 ? "event" : "events"} · this app run only</span><span className="stream-follow-state" hidden={preview}>{away ? "Reading older events" : "Following latest"}</span><span role="status" aria-live="polite">{away && <button className="text-action" type="button" onClick={returnToLatest}>{unread > 0 ? `${unread} new · ` : ""}Return to latest ↓</button>}</span></footer>
     <span id={helpId} className="sr-only" hidden={preview}>Use arrow keys to scroll. Home reads oldest buffered events; End returns to latest. History is limited to 256 events in this app run.</span>
   </section>;
 }

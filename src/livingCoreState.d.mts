@@ -12,7 +12,8 @@ export type LivingCoreView = {
   animate: boolean;
 };
 export function livingCoreState(input?: {
-  session?: Pick<MiningSessionStatus, "state" | "startupStage" | "telemetry" | "telemetryFreshness"> | null;
+  session?: Pick<MiningSessionStatus, "state" | "startupStage" | "telemetry" | "telemetryFreshness"> & Partial<Pick<MiningSessionStatus, "processId" | "error">> | null;
   statusUnavailable?: boolean;
-  readiness?: Pick<MiningReadiness, "ready"> | null;
+  readiness?: Pick<MiningReadiness, "ready"> & Partial<Pick<MiningReadiness, "checks" | "storageError">> | null;
+  readinessStatus?: import("./operationalWorkspace.mjs").ConfigurationStatus;
 }): LivingCoreView;
