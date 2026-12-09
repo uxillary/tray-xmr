@@ -4,7 +4,8 @@ import { SlidersHorizontalIcon } from "@phosphor-icons/react/dist/csr/SlidersHor
 import { GearSixIcon } from "@phosphor-icons/react/dist/csr/GearSix";
 import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
 import { WalletIcon } from "@phosphor-icons/react/dist/csr/Wallet";
-import { SidebarSimpleIcon } from "@phosphor-icons/react/dist/csr/SidebarSimple";
+import { CaretDoubleLeftIcon } from "@phosphor-icons/react/dist/csr/CaretDoubleLeft";
+import { CaretDoubleRightIcon } from "@phosphor-icons/react/dist/csr/CaretDoubleRight";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ThisDeviceStatus } from "./components/ThisDeviceStatus";
@@ -48,11 +49,11 @@ type IntegrationTestStatus = {
 };
 
 const sections: { id: Section; label: string; icon: ReactNode }[] = [
-  { id: "home", label: "Home", icon: <HouseIcon weight="regular" /> },
-  { id: "statistics", label: "Statistics", icon: <ChartLineIcon /> },
-  { id: "activity", label: "Activity", icon: <TerminalWindowIcon /> },
-  { id: "setup", label: "Mining setup", icon: <SlidersHorizontalIcon /> },
-  { id: "settings", label: "Settings", icon: <GearSixIcon weight="regular" /> },
+  { id: "home", label: "Home", icon: <HouseIcon weight="duotone" /> },
+  { id: "statistics", label: "Statistics", icon: <ChartLineIcon weight="duotone" /> },
+  { id: "activity", label: "Activity", icon: <TerminalWindowIcon weight="duotone" /> },
+  { id: "setup", label: "Mining setup", icon: <SlidersHorizontalIcon weight="duotone" /> },
+  { id: "settings", label: "Settings", icon: <GearSixIcon weight="duotone" /> },
 ];
 
 function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invoke, initialPerformanceHistory }: { reducedMotion?: boolean; invokeCommand?: typeof invoke; initialPerformanceHistory?: HashrateHistory }) {
@@ -234,7 +235,6 @@ function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invok
           <span>ember</span>
         </button>
 
-        <button className="sidebar-toggle" type="button" aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} aria-controls="primary-navigation" onClick={() => { updatePreferences({ sidebar: sidebarCollapsed ? "expanded" : "compact" }); }}><SidebarSimpleIcon aria-hidden="true" /><span>{sidebarCollapsed ? "Expand" : "Collapse"}</span></button>
         <nav id="primary-navigation" className="primary-nav" aria-label="Main navigation">
           {sections.map((item) => (
             <button
@@ -253,9 +253,17 @@ function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invok
           ))}
         </nav>
 
-        <div className="sidebar-bottom">
-          <ThisDeviceStatus deviceName={systemSnapshot?.deviceName ?? null} cpuPercent={systemSnapshot?.cpu.usagePercent ?? null} miningState={status.lifecycle} statusLabel={status.label} statusUnavailable={sessionStatusUnavailable} compact={sidebarCollapsed} />
-        </div>
+        <footer className="sidebar-footer">
+          <div className="sidebar-bottom">
+            <ThisDeviceStatus deviceName={systemSnapshot?.deviceName ?? null} cpuPercent={systemSnapshot?.cpu.usagePercent ?? null} miningState={status.lifecycle} statusLabel={status.label} statusUnavailable={sessionStatusUnavailable} compact={sidebarCollapsed} />
+          </div>
+          <div className="sidebar-controls">
+            <button className="sidebar-toggle" type="button" aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} aria-controls="primary-navigation" onClick={() => { updatePreferences({ sidebar: sidebarCollapsed ? "expanded" : "compact" }); }}>
+              <span>{sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}</span>
+              {sidebarCollapsed ? <CaretDoubleRightIcon aria-hidden="true" /> : <CaretDoubleLeftIcon aria-hidden="true" />}
+            </button>
+          </div>
+        </footer>
       </aside>
 
       <a className="skip-link" href="#page-title" onClick={(event) => { event.preventDefault(); document.getElementById("page-title")?.focus(); }}>Skip to content</a>

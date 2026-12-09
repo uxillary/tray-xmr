@@ -62,7 +62,7 @@ export function ConnectionInstrument({ snapshot, compact = false }: { snapshot: 
   const label = fresh ? reported : pool ? `Last reported · ${reported}` : "Unavailable";
   const ping = pingReading(pool?.pingMs);
   return <section className={`connection-instrument pool-route--${state}${compact ? " is-compact" : ""}`} data-reading-state={snapshot.freshness} aria-label={`This PC to pool. Pool status: ${label}`}>
-    {!compact && <div className="instrument-heading"><h3>Pool link</h3><span className="instrument-state">{snapshot.label}</span></div>}
+    <div className="instrument-heading"><h3>Pool link</h3>{!compact && <span className="instrument-state">{snapshot.label}</span>}</div>
     <div className="connection-route" aria-hidden="true"><svg viewBox="0 0 220 38"><path className="connection-terminal" d="M2 4h26v21H2zM10 33h10M15 25v8M191 4h26v12h-26zM191 22h26v12h-26zM197 10h3M197 28h3" /><path className="connection-wire" d="M39 19h141" /><path className="connection-contact" d="M105 14h10v10h-10z" />{pulse && <circle key={pulse.id} className="connection-feedback" data-tone={pulse.rejected ? "notice" : "accepted"} style={style} cx="110" cy="19" r="12" />}</svg><span>This PC</span><span>Pool</span></div>
     <div className="connection-reading"><strong>{label}</strong><span title={ping.help}>{fresh ? "" : pool ? "Last · " : ""}{ping.label}</span></div>
     {fresh && state === "disconnected" && <p className="instrument-health-note">Check your network and saved pool address in Mining setup.</p>}

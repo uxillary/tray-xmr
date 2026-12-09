@@ -1,19 +1,45 @@
 /* D04J: content minima win over fitting the window. The workspace owns overflow. */
 .app-shell .sidebar { transition: width 160ms ease, flex-basis 160ms ease; }
-.sidebar-toggle { display: flex; align-items: center; gap: 10px; min-height: 36px; margin: -12px 0 16px; padding: 6px 12px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-muted); font: inherit; font-size: 12px; }
-.sidebar-toggle svg { width: 20px; height: 20px; flex-shrink: 0; }
-.sidebar-toggle:hover { color: var(--text-primary); background: var(--surface-hover); }
+.sidebar-footer { margin-top: auto; padding-top: var(--space-6); }
+.sidebar-footer .sidebar-bottom { margin-top: 0; }
+.sidebar-controls { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line-subtle); }
+.sidebar-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 6px 8px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-muted); font: inherit; font-size: 11px; cursor: pointer; }
+.sidebar-toggle svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--ember-muted); }
+.sidebar-toggle:hover { color: var(--text-primary); background: #edb4770a; }
+/* Warm duotone faces and a small pool of light give the rail its Ember character. */
+.sidebar .nav-icon { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; color: #d5a77e; background: radial-gradient(circle, #e9883910, transparent 72%); transition: color 140ms ease, background 140ms ease, filter 140ms ease; }
+.sidebar .nav-icon svg { width: 23px; height: 23px; }
+.sidebar .nav-item:is(:hover, :focus-visible) .nav-icon { color: #ffd09b; background: radial-gradient(circle, #ef91332b, transparent 72%); filter: drop-shadow(0 0 4px #ef913338); }
+.sidebar .nav-item.is-active .nav-icon { color: #ffc183; background: radial-gradient(circle, #f3943838, transparent 72%); filter: drop-shadow(0 0 5px #ef91334d); }
+.sidebar .device-status { margin: 0; padding: 12px; border: 1px solid #edb47726; border-radius: 8px; background: radial-gradient(ellipse at top left, #edb4770e, transparent 80%), #ffffff02; box-shadow: inset 0 1px #ffffff06; }
+.device-status-copy { gap: 9px; }
+.device-status-title { display: flex; align-items: center; gap: 8px; font-size: 10px; letter-spacing: 1.1px; }
+.device-status-title svg { width: 21px; height: 21px; flex-shrink: 0; color: var(--ember); }
+.device-name { font: 500 17px/1.3 var(--instrument-font); letter-spacing: -.2px; }
+.device-status-state { width: fit-content; padding: 4px 7px; border: 1px solid currentColor; border-radius: 5px; font-size: 11px; line-height: 1.3; background: #ffffff03; }
+.device-cpu { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-top: 3px; font-size: 10px; }
+.device-cpu strong { font: 500 12px/1.3 var(--instrument-font); color: var(--text-secondary); }
+.device-cpu-meter { display: block; height: 4px; overflow: hidden; border-radius: 2px; background: var(--line-subtle); }
+.device-cpu-meter > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ember-muted), var(--ember)); }
 .app-shell.is-sidebar-collapsed .sidebar { width: 72px; flex-basis: 72px; padding-inline: 10px; }
 .is-sidebar-collapsed .sidebar .brand-lockup { align-self: center; margin-inline: 0; padding-inline: 8px; }
 .is-sidebar-collapsed .brand-lockup > span, .is-sidebar-collapsed .sidebar-toggle > span, .is-sidebar-collapsed .nav-label { display: none; }
 .is-sidebar-collapsed .sidebar-toggle, .is-sidebar-collapsed .sidebar .nav-item { justify-content: center; padding-inline: 0; }
 .is-sidebar-collapsed .sidebar .nav-item.is-active::after { display: none; }
-.is-sidebar-collapsed .device-status { justify-content: center; margin-inline: 0; padding: 12px 0; border: 0; }
+.is-sidebar-collapsed .sidebar .device-status { justify-content: center; margin-inline: 0; padding: 12px 0; border: 0; background: none; box-shadow: none; }
 .is-sidebar-collapsed .device-status-copy { width: auto; }
 .is-sidebar-collapsed .device-status-copy > :not(.device-status-state) { display: none; }
-.is-sidebar-collapsed .device-status-state { font-size: 0; gap: 0; }
+.is-sidebar-collapsed .device-status-state { font-size: 0; gap: 0; padding: 0; border: 0; background: none; }
 .device-cpu, .ember-stream-row time, .toolbar-profile { font-variant-numeric: tabular-nums; }
-.mining-toolbar { gap: 10px 20px; min-height: 64px; }
+.mining-toolbar { gap: 12px 20px; min-height: 76px; padding-block: 12px; background: linear-gradient(180deg, #ffffff02, transparent); }
+.toolbar-field { display: grid; align-content: center; gap: 5px; min-width: 94px; }
+.toolbar-field + .toolbar-field { border-left: 1px solid var(--line-subtle); padding-left: 20px; }
+.mining-toolbar .toolbar-label, .mining-toolbar .toolbar-rate small { color: var(--text-muted); font: 500 10px/1.4 "Segoe UI", sans-serif; letter-spacing: .04em; }
+.toolbar-lifecycle, .toolbar-profile, .toolbar-rate strong { min-height: 22px; color: var(--text-primary); font: 500 16px/1.35 var(--instrument-font); font-variant-numeric: tabular-nums; }
+.toolbar-lifecycle { min-width: 0; }
+.toolbar-rate { min-width: 108px; }
+.toolbar-rate strong { font-weight: 500; }
+.toolbar-profile { color: #e4c19e; }
 .toolbar-actions { gap: 8px 16px; }
 .workspace-notices { display: grid; gap: 10px; }
 .workspace-notices:empty { display: none; }
@@ -80,14 +106,15 @@
   .destination-home .is-home .operation-details { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 650px) {
-  .app-shell.is-sidebar-collapsed .sidebar { width: 100%; flex-basis: auto; padding: 8px; }
-  .sidebar .primary-nav { display: flex; flex-wrap: wrap; gap: 4px; }
-  .sidebar .nav-item { flex: 1 1 44px; width: auto; }
-  .sidebar-toggle { margin: 0; min-height: 44px; padding: 8px; }
+  .app-shell.is-sidebar-collapsed .sidebar { width: 62px; flex-basis: 62px; padding: var(--space-4) var(--space-2); }
+  .sidebar .primary-nav { display: grid; gap: var(--space-2); }
+  .sidebar-controls { margin-top: 0; }
+  .sidebar-toggle { justify-content: center; min-height: 44px; padding: 8px 0; }
   .sidebar-toggle > span { display: none; }
   .is-sidebar-collapsed .sidebar .brand-lockup { margin: 0; }
   .app-shell .workspace--home .page-content { height: auto; min-height: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .app-shell .sidebar { transition: none; } }
-.app-shell.is-reduced-motion .sidebar { transition: none; }
-@media (forced-colors: active) { .sidebar-toggle { border-color: ButtonText; } }
+@media (prefers-reduced-motion: reduce) { .app-shell .sidebar, .sidebar .nav-icon { transition: none; } }
+.app-shell.is-reduced-motion .sidebar, .is-reduced-motion .sidebar .nav-icon { transition: none; }
+@media (max-width: 750px) { .mining-toolbar { gap: 12px; } .toolbar-field + .toolbar-field { padding-left: 12px; } }
+@media (forced-colors: active) { .sidebar-toggle { border-color: ButtonText; } .sidebar .nav-item .nav-icon { color: ButtonText; background: none; filter: none; } .sidebar .nav-item.is-active .nav-icon { color: Highlight; } .sidebar .device-status { border-color: CanvasText; } .device-cpu-meter { border: 1px solid CanvasText; } .device-cpu-meter > span { background: Highlight; forced-color-adjust: none; } }

@@ -40,9 +40,32 @@
 .destination-home .operation-console .work-feedback-slot { margin-bottom: 0; }
 
 /* Statistics shares the Home rhythm: overview, graph + link, hardware + health. */
+.workspace-shell .workspace--statistics .page-content { padding-block: 16px 20px; }
+.workspace-shell .workspace--statistics .page-heading { margin-bottom: 14px; }
+.workspace--statistics .page-kicker { display: none; }
+.workspace--statistics .page-heading h1 { font-size: 26px; letter-spacing: -.6px; }
 .mining-operation.is-statistics { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 0 28px; align-items: start; }
-.is-statistics > .telemetry-overview { grid-column: 1 / -1; padding-block: 0 18px; gap: 28px; }
-.is-statistics .telemetry-overview .statistics-rate > strong { font-size: clamp(44px, 5.5vw, 64px); }
+.is-statistics > *, .is-statistics .telemetry-overview > * { min-width: 0; }
+.is-statistics > .telemetry-overview { grid-column: 1 / -1; grid-template-columns: minmax(140px, .7fr) minmax(0, 1.5fr); padding-block: 0 12px; gap: 20px; }
+.is-statistics .telemetry-overview .statistics-rate { align-self: start; gap: 5px; padding-top: 2px; }
+.is-statistics .telemetry-overview .statistics-rate > span:first-child { font-size: 10px; letter-spacing: .08em; }
+.is-statistics .telemetry-overview .statistics-rate > strong { font-size: clamp(32px, 3.5vw, 40px); line-height: 1.1; letter-spacing: -1px; gap: 6px; }
+.is-statistics .telemetry-overview .statistics-rate > small { font-size: 11px; line-height: 1.4; }
+.is-statistics .telemetry-overview .statistics-rate > .instrument-context { margin-top: 3px; font-size: 10px; line-height: 1.5; }
+.is-statistics .telemetry-overview > .submission-instrument { padding: 0 0 0 20px; border-top: 0; border-left: 1px solid var(--line-subtle); }
+.is-statistics .telemetry-overview .instrument-heading { gap: 4px 10px; }
+.is-statistics .telemetry-overview .instrument-heading h3 { font-size: 13px; }
+.is-statistics .telemetry-overview .instrument-state { font-size: 10px; }
+.is-statistics .telemetry-overview .submission-scope { margin-top: 4px; gap: 0 12px; }
+.is-statistics .telemetry-overview .submission-scope button { min-height: 30px; padding-block: 5px; font-size: 11px; }
+.is-statistics .telemetry-overview .submission-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.is-statistics .telemetry-overview .submission-counts > span { gap: 5px; }
+.is-statistics .telemetry-overview .submission-counts > span > span { font-size: 10px; }
+.is-statistics .telemetry-overview .submission-counts strong { font-size: 26px; line-height: 1.15; }
+.is-statistics .telemetry-overview .submission-track { height: 6px; margin-top: 10px; }
+.is-statistics .telemetry-overview .instrument-context { margin-top: 6px; font-size: 10px; }
+.is-statistics .telemetry-overview .instrument-note { font-size: 11px; }
+.is-statistics .telemetry-overview .instrument-note > summary { min-height: 28px; padding-block: 5px; }
 .is-statistics > .live-performance { grid-column: 1; grid-row: 2; align-self: stretch; display: flex; flex-direction: column; padding: 14px 0 18px; }
 .is-statistics .performance-plot { flex: 1 0 180px; min-height: 180px; height: clamp(180px, 24dvh, 240px); }
 .is-statistics > .telemetry-dashboard-detail, .is-statistics .insights-body, .is-statistics .telemetry-health-grid { display: contents; }
@@ -106,6 +129,15 @@
   .ember-stream .ember-stream-marker { display: none; }
   .ember-stream .ember-stream-icon { grid-column: 2; }
   .ember-stream .stream-event-body { grid-column: 3; }
+}
+@container (max-width: 480px) {
+  .is-statistics > .telemetry-overview { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .is-statistics .telemetry-overview .statistics-rate { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; }
+  .is-statistics .telemetry-overview .statistics-rate > span:first-child { grid-column: 1 / -1; }
+  .is-statistics .telemetry-overview .statistics-rate > strong { grid-column: 1; }
+  .is-statistics .telemetry-overview .statistics-rate > small { grid-column: 2; }
+  .is-statistics .telemetry-overview .statistics-rate > .instrument-context { grid-column: 1 / -1; margin-top: 0; }
+  .is-statistics .telemetry-overview > .submission-instrument { border-left: 0; border-top: 1px solid var(--line-subtle); padding: 12px 0 0; }
 }
 @container (max-width: 360px) {
   .ember-stream .ember-stream-row, .home-journal .ember-stream .ember-stream-row { grid-template-columns: 64px minmax(0, 1fr); }
