@@ -9,6 +9,12 @@
     "test": "node --test src/livingTelemetry.test.mjs src/telemetryInstruments.test.mjs src/telemetryFoundation.test.mjs src/preferences.test.mjs src/hashrateHistory.test.mjs src/miningTelemetry.test.mjs src/miningExperience.test.mjs src/emberStream.test.mjs src/deviceStatus.test.mjs src/livingCoreState.test.mjs src/livingCoreAnimation.test.mjs src/livingCore.test.mjs src/workshopBehaviour.test.mjs src/workshopIntensity.test.mjs src/livingCoreWorkshop.test.mjs src/applicationFlow.test.mjs src/operationalWorkspace.test.mjs",
     "test:living-core": "node --test src/livingCoreState.test.mjs src/livingCoreAnimation.test.mjs src/livingCore.test.mjs src/workshopBehaviour.test.mjs src/workshopIntensity.test.mjs src/livingCoreWorkshop.test.mjs",
     "assets:check": "python scripts/prepare-living-core.py --check && python scripts/prepare-workshop.py --check && python scripts/prepare-workshop-intake.py --check",
+    "assets:batch": "python scripts/asset_pipeline.py build",
+    "assets:test": "python -m unittest discover -s scripts -p \"test_asset*.py\"",
+    "assets:preview": "python -m http.server 1421 --bind 127.0.0.1 --directory .asset-pipeline",
+    "assets:dev": "node scripts/asset-dev.mjs",
+    "assets:reference": "python scripts/asset_service.py reference-check",
+    "assets:test:integration": "python scripts/asset_service.py reference-check && node --test scripts/asset-dev-plugin.test.mjs src/assetPipelineIntegration.test.mjs src/assetPipelineUi.test.mjs",
     "preview": "vite preview",
     "tauri": "tauri"
   },

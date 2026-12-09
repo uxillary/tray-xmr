@@ -120,6 +120,16 @@ def build():
             # One common 1/5 sampling scale preserves authored squash/proportions.
             size = (round(body.width / 5), round(body.height / 5))
             body = recolor(body.resize(size, NEAREST), character_palette)
+            # Ground-facing planes receive a restrained ambient shade, using
+            # the same orange palette rather than a global tint or CSS filter.
+            shaded = body.copy()
+            pixels = shaded.load()
+            for y in range(max(0, body.height-7), body.height):
+                for x in range(body.width):
+                    r,g,b,a = pixels[x,y]
+                    if a:
+                        pixels[x,y] = (round(r*.94), round(g*.90), round(b*.90), a)
+            body = recolor(shaded, character_palette)
             assert body.width <= 32 and body.height <= 32
             cell = Image.new('RGBA', (32, 32))
             cell.alpha_composite(body, ((32 - body.width) // 2, 32 - body.height))
@@ -161,6 +171,11 @@ def build():
     # remain above it; no new scenery is drawn into the walking corridor.
     foreground = Image.new('RGBA', (320, 144))
     foreground.paste(room.crop((0, 126, 320, 144)), (0, 126))
+    edge_mask = Image.new('L', room.size)
+    ImageDraw.Draw(edge_mask).polygon([(0,116),(13,119),(27,126),(293,126),(307,119),(319,116),(319,143),(0,143)], fill=255)
+    foreground = room.copy()
+    foreground.putalpha(edge_mask)
+    foreground.paste((0,0,0,0), mask=edge_mask.point(lambda a: 255 if a == 0 else 0))
     save('lw02a-foreground.png', foreground, 'ember-workshop.png', [[0, 736, 1870, 841]])
 
     for name, boxes, cell_size, scale in [('machinery', GEARS, (40, 40), .22), ('fan', FANS, (30, 30), .18), ('piston', PISTONS, (26, 32), .19)]:
@@ -187,7 +202,25 @@ def build():
             frame = cells[0].copy()
             frame.paste(cell, (0, 0), motion)
             stable.append(frame)
+        if name in ['machinery', 'fan']:
+            # Animate the room's own rotor, retaining its exact housing, pipes,
+            # perspective and surrounding pixels. No second machine silhouette.
+            x, y = (239, 33) if name == 'machinery' else (198, 1)
+            cx, cy, radius = (16, 20, 8) if name == 'machinery' else (15, 14, 10)
+            housing = room.crop((x, y, x + cell_size[0], y + cell_size[1]))
+            rotor = housing.crop((cx-radius, cy-radius, cx+radius+1, cy+radius+1))
+            disc = Image.new('L', rotor.size)
+            ImageDraw.Draw(disc).ellipse((0, 0, rotor.width-1, rotor.height-1), fill=255)
+            stable = []
+            for i in range(6):
+                frame = housing.copy()
+                frame.paste(rotor.rotate(-60*i, resample=NEAREST), (cx-radius, cy-radius), disc)
+                stable.append(frame)
         save(f'lw02a-{name}.png', strip(stable), 'steampunk-spritesheet.png', boxes, len(stable), cell_size)
+        if name in ['machinery', 'fan']:
+            records[f'lw02a-{name}.png']['source'] = 'ember-workshop.png'
+            records[f'lw02a-{name}.png']['sourceCells'] = []
+            records[f'lw02a-{name}.png']['roomRotor'] = [x+cx, y+cy, radius]
 
     # Compact reflected/conduit lights registered to the new environment.
     lights = []
@@ -197,10 +230,19 @@ def build():
         for i, (x, y) in enumerate([(239, 96), (248, 82), (263, 74)]):
             draw.rectangle((x, y, x+1, y), fill=(237, 191, 112, 192 if (i + frame) % 4 < 2 else 64))
         draw.line((217 + frame, 105, 232 + frame, 105), fill=(237, 191, 112, [32, 64, 128, 64][frame]))
+        # Stepped pools and reflected edges, never a blurred or global halo.
+        draw.polygon([(213,104),(237,104),(242,107),(236,110),(211,110),(206,107)], fill=(237,191,112,[32,64,64,32][frame]))
+        draw.line((216,101,235,101), fill=(237,191,112,128))
+        draw.line((203,94,203,102), fill=(237,191,112,64))
         lights.append(plate)
     save('lw02a-illumination.png', strip(lights), 'LW01 registered pixel accents', [], 4, (320, 144))
+    dust = []
+    for i in range(4):
+        points = ''.join(f'<rect x="{x+(i+j)%2}" y="{y-i}" width="1" height="1" fill="#d1a05a" opacity=".22"/>' for j,(x,y) in enumerate([(108,61),(116,79),(179,72),(191,87)]))
+        dust.append(f'<g transform="translate({320*i} 0)">{points}</g>')
+    (OUT/'lw02-dust.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="144" shape-rendering="crispEdges">'+''.join(dust)+'</svg>\n')
     fallback = room.copy()
-    for file, xy in [('lw02a-machinery.png', (239, 33)), ('lw02a-fan.png', (198, 1)), ('lw02a-piston.png', (170, 80))]:
+    for file, xy in [('lw02a-machinery.png', (239, 33)), ('lw02a-fan.png', (198, 1))]:
         record = records[file]
         fallback.alpha_composite(Image.open(OUT / file).crop((0, 0, *record['cell'])), xy)
     fallback.alpha_composite(Image.open(OUT / 'squish-idle.png').crop((0, 0, 32, 32)), (62, 86))
@@ -218,6 +260,15 @@ def validate():
         assert image.mode == 'RGBA' and list(image.size) == asset['size'], file
         w, h = asset['cell']
         assert image.size == (w * asset['frames'], h), file
+        if 'roomRotor' in asset:
+            cx,cy,r = asset['roomRotor']
+            x,y = (239,33) if 'machinery' in file else (198,1)
+            room = Image.open(OUT/'lw02a-workshop.png')
+            for i in range(asset['frames']):
+                for py in range(h):
+                    for px in range(w):
+                        if (px-(cx-x))**2 + (py-(cy-y))**2 > (r+1)**2:
+                            assert image.getpixel((i*w+px,py)) == room.getpixel((x+px,y+py)), (file,'housing seam',i,px,py)
         alpha = set(image.getchannel('A').getdata())
         assert alpha <= ({0, 32, 64, 128, 192, 255} if 'illumination' in file else {0, 255}), (file, alpha)
         if 'fallback' not in file and 'illumination' not in file:

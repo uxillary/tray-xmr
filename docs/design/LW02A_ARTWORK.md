@@ -1,5 +1,39 @@
 # LW02A — Original artwork intake
 
+## LW03 personality and activity plans (2026-12-09)
+
+Extends the existing controller without changing the approved scene. Small anchor/activity tables define home (78), shelf (94), cabinet (193) and cradle (209), with anticipation, bounded travel, an anchored action, recovery and a quiet pause. Session-local seeded selection varies durations and choices; production players get a random seed, while tests can replay exact seeds. Only two recent selections and seven cooldown counters are retained. Discretionary activities avoid recent repeats; quiet rest/observation may repeat when appropriate.
+
+Ready alternates long quiet holds, shelf curiosity, occasional stretching and sleeping/waking. Mining stays near the cradle/cabinet, choosing tending, inspection and watchful observation; it never selects idle sleep or wanders home. Idle rest lasts 10–20s, sleep 16–30s, tending 6–12s and inspection 3–7s, with additional 4–10s quiet pauses. Stretch has a 45s cooldown, curiosity/inspection 25s, sleep 120s. These counters advance only on visible character ticks, never while suspended. Stopping/Stopped withdraws, returns, settles, then holds sleep without scheduling further activity. Starting interrupts sleep with a waking/notice hold. Error/stale/unavailable still cut work immediately and cancel activity scheduling.
+
+Existing clips supply the gestures: idle for observation/recovery, notice for anticipation/wake, sleeping hold for sleep, and authored tend/inspect/stretch/walk frames. Wake and settling are staged pose changes, not newly invented articulated frames. The one 4–6Hz timer and independent 4Hz character cadence remain; renderer/player share the same bounded wind-down predicate. No telemetry, progression, persistence, currencies, mining controls or artwork changes.
+
+Focused verification: **37/37 Living Core tests passed**, including long multi-seed activity runs, cooldowns, replay, quiet-time dominance, equipment anchors, sleep interruption, return completion, stale overrides and existing visibility/reduced-motion/cleanup checks. Intake asset checks and production TypeScript/Vite build passed. Owner native acceptance remains open.
+
+Additional art is optional for smoother articulation, not required to run the activities. Exact generation/export brief: preserve the approved Squish identity and orange palette; horizontal **32×32 RGBA** cells, no gutters, pivot **(16,32)**, feet baseline **32**, hard alpha 0/255, nearest-neighbour pixels, no interpolation/matte, body translation, shadows, particles, lettering or scenery. Match `squish-idle.png` palette/scale. First/last cells must connect to existing neutral/closed-eye holds.
+
+| Sheet | Strip | Intended sequence |
+| --- | --- | --- |
+| Contact-matched tend | 6 cells, **192×32**, 4fps | Observe → reach → contact → adjust → withdraw → watch. Face right; hand/tool contact **local (27,18)** on contact/adjust cells, corresponding to world **(220,104)** from root **(209,118)**. No reward gesture. |
+| Rest awake | 4 cells, **128×32**, 1fps loop | Relaxed posture, slow breath and blink, fixed feet. |
+| Sleep | 4 cells, **128×32**, 1fps loop | Closed eyes, tiny flame sway and breathing, fixed feet; cell 0 safe as an indefinite hold. |
+| Settle | 6 cells, **192×32**, 4fps one-shot | Neutral → release shoulders → relaxed → eyelids lower → eyes close → sleep-loop cell 0. |
+| Wake | 6 cells, **192×32**, 4fps one-shot | Sleep-loop cell 0 → eyes part → blink → head lifts → attentive → existing neutral idle. No jump or scale change. |
+
+No additional essential poses are needed for curiosity/inspection: existing authored frames remain suitable. Fine tool orientation and the single sleeping hold remain the visual limits pending these optional sheets.
+
+## LW02 environmental polish (2026-12-09)
+
+Preserves the approved room and 32px clips. Gear/fan animation now rotates the room's own pixel rotors inside their original housings; pixel comparisons verify every frame matches the room outside the moving discs. Removed the extra piston overlay over the painted service cabinet. Native-room strips replace the mismatched prop housings, retaining six stepped frames and the existing machine phase/visibility/freshness gates.
+
+Squish retains fixed (16,32) pivots and feet at world y=118. A smaller stepped three-row contact shadow follows his exact x anchor and narrows while walking. Palette-matched shading on the lowest seven sprite rows grounds his orange body without a runtime tint/filter. Tending now stands at x=209, reaching the cradle lip at x=220; inspection stands at x=193 alongside the service cabinet. The contact accent is at cradle height rather than floating beside the crystal's upper facets. Existing return/settling remains bounded.
+
+Added faint stepped crystal light pools and cabinet/cradle reflections on the existing work-only illumination plates. Foreground edge masks follow the original rock ledges while leaving the central footpath clear. Four restrained dust flecks now sit below the actual room lanterns; no steam, blur, extra timer or global glow. Original source files remain untouched.
+
+Verification: **34/34 Living Core tests passed**, intake asset checks passed (including roots, palettes, alpha, source hashes and housing registration), and production TypeScript/Vite build passed. Native art/motion acceptance remains with the owner; no screenshots, mining or browser automation.
+
+LW03 needs: a consistent **32×32 six-frame right-facing tending sheet**, pivot **(16,32)**, hand/tool contact at world **(220,104)** from actor root **(209,118)**; a **32×32 four-frame settled-rest loop**; and separate **320×144 room/cradle/unlit crystal/reflection masks** for relighting. Supply hard-alpha RGBA, nearest-neighbour pixels and current palette families. Existing poses still have small optical/tool variations, the tiny rotor rotation is stepped, and ambient lantern/ore lighting remains baked into the approved room.
+
 Integrated locally; owner native visual acceptance pending. Original files in `artwork/` are unchanged. No dashboard layout, native mining, telemetry, contribution or website changes. Existing unrelated local edits are preserved.
 
 ## Intake and source → runtime mapping

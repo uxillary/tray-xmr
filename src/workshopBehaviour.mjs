@@ -1,37 +1,95 @@
 /** Decorative simulation only. All work channels require authoritative fresh work. */
-export const WORKSHOP = Object.freeze({ restX: 78, workX: 200, minX: 70, maxX: 204, groundY: 118, fps: 4 });
+// Tending reaches the cradle's left lip (x=220); inspection stands beside the
+// service cabinet (right edge x=201). Feet stay on the foreground floor plane.
+export const WORKSHOP = Object.freeze({ restX: 78, workX: 209, minX: 70, maxX: 212, groundY: 118, fps: 4 });
 const quietPose = (view) => view.lifecycle === "error" || view.pose === "miningQuiet" || view.lifecycle === "unavailable";
 export function staticWorkshopPose(view) {
   return { x: view.activeWork || view.lifecycle === "stopping" ? WORKSHOP.workX : WORKSHOP.restX,
-    tick: 0, behaviourTick: 0, frame: quietPose(view) ? 3 : view.activeWork ? 2 : 0, phase: "still", facing: 1,
+    seed: 173, recent: [], cooldowns: {}, plan: null, context: context(view), tick: 0, behaviourTick: 0, frame: quietPose(view) ? 3 : view.activeWork ? 2 : 0, phase: "still", facing: 1,
     characterMs: 0, machineMs: 0, lightMs: 0, dustMs: 0, machineFrame: 0, lightFrame: 0, dustFrame: 0,
     energy: view.activeWork ? .65 : 0 };
 }
+// Logical anchors and small activity definitions can be reused by another theme.
+export const WORKSHOP_ANCHORS = Object.freeze({ home: 78, shelf: 94, cabinet: 193, cradle: 209 });
+export const ACTIVITIES = Object.freeze({
+  rest: { anchor: "home", phase: "rest", duration: [40, 80], cooldown: 0 },
+  look: { anchor: "shelf", phase: "look", duration: [8, 20], cooldown: 100 },
+  stretch: { anchor: "home", phase: "stretch", duration: [8, 12], cooldown: 180 },
+  sleep: { anchor: "home", phase: "sleep", duration: [64, 120], cooldown: 480 },
+  tend: { anchor: "cradle", phase: "tend", duration: [24, 48], cooldown: 20 },
+  inspect: { anchor: "cabinet", phase: "inspect", duration: [12, 28], cooldown: 100 },
+  observe: { anchor: "cradle", phase: "observe", duration: [20, 48], cooldown: 0 },
+});
+const context = (view) => view.activeWork ? "work" : view.lifecycle;
+function roll(state) {
+  state.seed = (Math.imul(state.seed, 1664525) + 1013904223) >>> 0;
+  return state.seed / 4294967296;
+}
+function duration(state, range) { return range[0] + Math.floor(roll(state) * (range[1] - range[0] + 1)); }
+function choose(state, working) {
+  const pool = working ? ["tend", "tend", "inspect", "observe"] : ["rest", "rest", "look", "stretch", "sleep"];
+  const candidates = pool.filter((id) => !state.cooldowns[id] && (id === "rest" || !state.recent.includes(id)));
+  const id = candidates.length ? candidates[Math.floor(roll(state) * candidates.length)] : working ? "observe" : "rest";
+  const def = ACTIVITIES[id];
+  state.recent = [...state.recent, id].slice(-2);
+  state.cooldowns[id] = def.cooldown;
+  return { id, target: WORKSHOP_ANCHORS[def.anchor], stage: "anticipate", remaining: 2, dwell: duration(state, def.duration) };
+}
+export function workshopNeedsAnimation(view, frame) {
+  return view.animate || (view.lifecycle === "stopped" && (frame.x !== WORKSHOP.restX || ["walk", "turn", "withdraw", "settling"].includes(frame.phase)));
+}
 function stepCharacter(previous, view) {
   const tick = previous.tick + 1;
-  const cycle = tick % 112;
-  let target = WORKSHOP.restX;
-  let phase = "rest";
-  if (view.lifecycle === "starting") { target = tick <= 2 ? previous.x : WORKSHOP.workX; phase = tick <= 2 ? "notice" : "prepare"; }
-  else if (view.activeWork) { target = cycle >= 60 && cycle < 80 ? WORKSHOP.workX - 16 : WORKSHOP.workX; phase = target < WORKSHOP.workX ? "inspect" : "tend"; }
-  else if (view.lifecycle === "stopped") phase = "settle";
-  else if (view.lifecycle === "stopping") { target = tick <= 2 ? previous.x : WORKSHOP.restX; phase = "return"; }
-  else if (view.lifecycle === "ready") {
-    // A long rest, a glance at the shelf, then a small stretch. No pretend work.
-    const idle = tick % 160;
-    target = idle >= 80 && idle < 104 ? WORKSHOP.restX + 16 : WORKSHOP.restX;
-    phase = idle >= 84 && idle < 100 ? "look" : idle >= 132 && idle < 138 ? "stretch" : "rest";
-  } else return { ...previous, tick, frame: quietPose(view) ? 3 : 0, phase: "paused" };
+  const mode = context(view);
+  const state = { seed: previous.seed, recent: [...previous.recent], cooldowns: Object.fromEntries(Object.entries(previous.cooldowns).map(([id, n]) => [id, Math.max(0, n-1)])) };
+  let plan = previous.plan ? { ...previous.plan } : null;
+  if (previous.context !== mode) plan = null;
+  let target = previous.x, phase = "rest";
+  if (view.lifecycle === "starting") {
+    target = tick <= 2 ? previous.x : WORKSHOP.workX;
+    phase = tick <= 2 ? (["sleep", "wake"].includes(previous.phase) ? "wake" : "notice") : "prepare";
+  } else if (["stopping", "stopped"].includes(view.lifecycle)) {
+    target = tick <= 2 && view.lifecycle === "stopping" ? previous.x : WORKSHOP.restX;
+    phase = target !== previous.x ? "return" : "settling";
+    if (previous.x === WORKSHOP.restX) {
+      const held = previous.phase === "settling" ? previous.behaviourTick : 0;
+      phase = previous.phase === "settle" || held >= 3 ? "settle" : "settling";
+    }
+    plan = null;
+  } else if (view.activeWork || view.lifecycle === "ready") {
+    if (!plan) {
+      if (previous.context !== mode || previous.phase === "still") {
+        const id = view.activeWork ? "tend" : "rest";
+        plan = { id, target: view.activeWork ? WORKSHOP.workX : WORKSHOP.restX, stage: view.activeWork || previous.phase === "wake" ? "anticipate" : "act", remaining: view.activeWork ? 2 : previous.phase === "wake" ? 4 : duration(state, [40,80]), dwell: duration(state, ACTIVITIES[id].duration) };
+        state.recent = [id];
+      } else plan = choose(state, view.activeWork);
+    }
+    target = plan.target;
+    if (plan.stage === "anticipate") {
+      target = previous.x;
+      phase = previous.phase === "sleep" || previous.phase === "wake" ? "wake" : "notice";
+      if (--plan.remaining <= 0) plan.stage = "travel";
+    } else if (plan.stage === "travel") {
+      phase = "turn";
+      if (previous.x === target) { plan.stage = "act"; plan.remaining = plan.dwell; }
+    } else if (plan.stage === "act") {
+      phase = ACTIVITIES[plan.id].phase;
+      if (--plan.remaining <= 0) { plan.stage = plan.id === "sleep" ? "wake" : "recover"; plan.remaining = plan.id === "sleep" ? 4 : 3; }
+    } else if (plan.stage === "wake" || plan.stage === "recover") {
+      phase = plan.stage === "wake" ? "wake" : "settling";
+      if (--plan.remaining <= 0) { plan.stage = "pause"; plan.remaining = duration(state, [16,40]); }
+    } else {
+      phase = view.activeWork ? "observe" : "rest";
+      if (--plan.remaining <= 0) plan = null;
+    }
+  } else return { ...previous, tick, frame: quietPose(view) ? 3 : 0, phase: "paused", plan: null, context: mode };
   const distance = target - previous.x;
-  // Ease the last few integer footfalls into the station; never slide subpixels.
   const delta = Math.sign(distance) * Math.min(Math.abs(distance), Math.abs(distance) <= 12 ? 3 : 6);
   const x = Math.max(WORKSHOP.minX, Math.min(WORKSHOP.maxX, previous.x + delta));
-  if (!delta && previous.phase === "walk") phase = "turn";
-  const gesture = cycle < 28 ? cycle % 14 : cycle < 52 ? (cycle - 28) % 24 : 13;
-  const reaching = phase === "tend" && gesture >= 3 && gesture <= 6;
   const nextPhase = delta ? "walk" : phase;
-  return { ...previous, x, tick, behaviourTick: previous.phase === nextPhase ? (previous.behaviourTick + 1) % 4096 : 0,
-    frame: delta ? tick % 2 : ["inspect", "look", "notice"].includes(phase) ? 3 : reaching ? 2 : phase === "stretch" || (phase === "prepare" && cycle % 16 < 3) ? 1 : 0,
+  const behaviourTick = previous.phase === nextPhase ? (previous.behaviourTick + 1) % 4096 : 0;
+  return { ...previous, ...state, plan, context: mode, x, tick, behaviourTick,
+    frame: delta ? tick % 2 : ["inspect", "look", "notice"].includes(phase) ? 3 : phase === "tend" && behaviourTick % 12 >= 3 && behaviourTick % 12 <= 6 ? 2 : phase === "stretch" ? 1 : 0,
     phase: nextPhase, facing: delta && !view.activeWork ? Math.sign(delta) : 1 };
 }
 /** Independent clocks share one bounded heartbeat. No catch-up after suspension. */
@@ -56,14 +114,13 @@ export function stepWorkshop(previous, view, elapsedMs = 250, workSeconds = 3.6,
   return next;
 }
 /** One cancellable timer. Character cadence stays 4Hz at every machinery pace. */
-export function createWorkshopPlayer({ view, onFrame, schedule = setTimeout, cancel = clearTimeout }) {
+export function createWorkshopPlayer({ view, onFrame, schedule = setTimeout, cancel = clearTimeout, seed = Math.floor(Math.random() * 4294967296) }) {
   let currentView = view;
-  let current = staticWorkshopPose(view);
+  let current = { ...staticWorkshopPose(view), seed: seed >>> 0 };
   let timer = null, running = false, disposed = false;
   let fps = WORKSHOP.fps, seconds = 3.6, energy = .65;
   const queue = () => {
-    const settling = currentView.lifecycle === "stopped" && (current.x !== WORKSHOP.restX || ["walk", "turn", "withdraw"].includes(current.phase));
-    if (!running || disposed || (!currentView.animate && !settling)) return;
+    if (!running || disposed || !workshopNeedsAnimation(currentView, current)) return;
     const delay = 1000 / fps;
     timer = schedule(() => {
       timer = null;
@@ -86,7 +143,7 @@ export function createWorkshopPlayer({ view, onFrame, schedule = setTimeout, can
       const changed = next.pose !== currentView.pose || next.animate !== currentView.animate || next.activeWork !== currentView.activeWork || next.lifecycle !== currentView.lifecycle;
       currentView = next;
       if (changed) {
-        current = { ...current, tick: 0, phase: next.lifecycle === "starting" ? "notice" : "withdraw", frame: next.animate ? current.frame : staticWorkshopPose(next).frame,
+        current = { ...current, plan: null, tick: 0, phase: ["sleep", "settle"].includes(current.phase) && (next.animate || next.activeWork) ? "wake" : next.lifecycle === "starting" ? "notice" : "withdraw", frame: next.animate ? current.frame : staticWorkshopPose(next).frame,
           ...(!next.activeWork ? { energy: 0, machineMs: 0, lightMs: 0, machineFrame: 0, lightFrame: 0 } : {}) };
         clear(); onFrame(current); queue();
       }

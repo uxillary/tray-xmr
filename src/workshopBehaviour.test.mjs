@@ -11,7 +11,7 @@ test("bounded paths approach, tend/inspect and return from the current position"
   for (let i = 0; i < 150; i++) { frame = stepWorkshop(frame, view("mining")); positions.add(frame.x); assert.ok(frame.x >= WORKSHOP.minX && frame.x <= WORKSHOP.maxX); }
   assert.ok(positions.has(WORKSHOP.workX - 16));
   frame.tick = 0;
-  for (let i = 0; i < 24; i++) frame = stepWorkshop(frame, view("stopping"));
+  for (let i = 0; i < 32; i++) frame = stepWorkshop(frame, view("stopping"));
   assert.equal(frame.x, WORKSHOP.restX);
 });
 
@@ -133,8 +133,61 @@ test("pace changes integrate phase, energy eases, and loss of evidence cuts work
 
 test("ready includes contextual looks and stretches while stopped remains at rest", () => {
   let frame = staticWorkshopPose(view("ready")); const phases = new Set();
-  for (let i = 0; i < 320; i++) { frame = stepWorkshop(frame, view("ready")); phases.add(frame.phase); assert.equal(frame.energy, 0); assert.equal(frame.machineFrame, 0); }
+  for (let i = 0; i < 2400; i++) { frame = stepWorkshop(frame, view("ready")); phases.add(frame.phase); assert.equal(frame.energy, 0); assert.equal(frame.machineFrame, 0); }
   for (const phase of ["rest", "walk", "look", "stretch"]) assert.ok(phases.has(phase), phase);
   frame = staticWorkshopPose(view("stopped"));
   assert.equal(stepWorkshop(frame, view("stopped")).x, WORKSHOP.restX);
+});
+
+test("seeded activities vary, respect cooldowns, remain anchored and include quiet sleep/wake", () => {
+  const runs = [];
+  for (const seed of [1, 173, 9321]) {
+    let frame = { ...staticWorkshopPose(view("ready")), seed };
+    const events = [], phases = new Set(); let stationary = 0;
+    const selections = new Map();
+    for (let i = 0; i < 6000; i++) {
+      const old = frame;
+      frame = stepWorkshop(frame, view("ready"));
+      phases.add(frame.phase);
+      if (frame.x === old.x) stationary++;
+      assert.ok(frame.recent.length <= 2 && Object.keys(frame.cooldowns).length <= 7);
+      assert.ok(frame.x >= 78 && frame.x <= 94);
+      if (frame.plan && !old.plan) {
+        const id = frame.plan.id;
+        events.push([id, frame.plan.dwell]);
+        if (old.cooldowns[id] > 1) assert.fail("activity selected before cooldown expiry");
+        selections.set(id, (selections.get(id) ?? 0) + 1);
+      }
+      assert.equal(frame.energy, 0);
+    }
+    for (const phase of ["sleep", "wake", "look", "stretch", "notice", "settling"]) assert.ok(phases.has(phase), phase);
+    assert.ok(stationary / 6000 > .85, "quiet periods dominate idle life");
+    runs.push(JSON.stringify(events.slice(0, 15)));
+  }
+  assert.equal(new Set(runs).size, 3, "different seeds produce different choices/durations");
+});
+
+test("working plans use equipment anchors and terminate their activities without sleeping", () => {
+  let frame = staticWorkshopPose(view("mining")); const phases = new Set();
+  for (let i = 0; i < 4000; i++) {
+    frame = stepWorkshop(frame, view("mining")); phases.add(frame.phase);
+    if (frame.phase === "tend") assert.equal(frame.x, WORKSHOP.workX);
+    if (frame.phase === "inspect") assert.equal(frame.x, WORKSHOP.workX - 16);
+    assert.ok(frame.x >= WORKSHOP.workX - 16 && frame.x <= WORKSHOP.workX);
+    assert.ok(!["sleep","look"].includes(frame.phase));
+  }
+  for (const phase of ["tend","inspect","observe","settling","notice"]) assert.ok(phases.has(phase), phase);
+});
+
+test("seed replay is reproducible and sleep is interrupted by authoritative starting", () => {
+  let a = { ...staticWorkshopPose(view("ready")), seed: 99 }, b = { ...a };
+  for (let i = 0; i < 2000; i++) {
+    a = stepWorkshop(a, view("ready")); b = stepWorkshop(b, view("ready")); assert.deepEqual(a,b);
+    if (a.phase === "sleep") {
+      const waking = stepWorkshop({ ...a, tick: 0 }, view("starting"));
+      assert.equal(waking.phase, "wake"); assert.equal(waking.x, a.x);
+      return;
+    }
+  }
+  assert.fail("expected a bounded sleep selection in fixture run");
 });

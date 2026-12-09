@@ -33,6 +33,7 @@ src-tauri/gen/schemas/
 __pycache__/
 .pytest_cache/
 *.py[cod]
+.asset-pipeline/
 legacy/**/build/
 legacy/**/dist/
 

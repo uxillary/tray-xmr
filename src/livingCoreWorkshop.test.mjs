@@ -123,10 +123,13 @@ test("workshop decodes atomically, gates all channels, cuts stale work, settles 
     const x = viewport().dataset.x;
     await render("mining"); await decode();
     assert.equal(viewport().dataset.x, x, "lifecycle retarget keeps position");
-    for (let i = 0; i < 12; i++) await advance();
+    for (let i = 0; i < 30 && viewport().dataset.behaviour !== 'tend'; i++) await advance();
     assert.ok(Number(light().style.opacity) > 0);
     assert.equal(viewport().dataset.mode, "working");
     assert.equal(host.querySelector('.living-core-layer--character').dataset.clip, 'squish-tend.png');
+    const shadow = host.querySelector('.workshop-foot-shadow');
+    assert.equal(Number.parseInt(shadow.style.left) + Number.parseInt(shadow.style.width)/2, Number(viewport().dataset.x));
+    assert.equal(shadow.style.top, '117px', 'contact follows the fixed floor plane');
     const machines = new Set(), phases = new Set();
     for (let i = 0; i < 20; i++) {
       await advance();

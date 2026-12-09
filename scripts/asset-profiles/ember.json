@@ -1,0 +1,605 @@
+{
+  "schemaVersion": 1,
+  "sourceRoots": [
+    "artwork",
+    "ember-squish",
+    "docs/design/d03c-sources"
+  ],
+  "output": ".asset-pipeline",
+  "nearDuplicateDistance": 4,
+  "budgets": {
+    "maxFrames": 64,
+    "maxAtlasWidth": 8192,
+    "maxPixels": 1048576,
+    "maxRuntimeBytes": 262144
+  },
+  "classifiers": [
+    {
+      "pattern": "Effects Atlas",
+      "pack": "EA01"
+    },
+    {
+      "pattern": "Crystal Cradle",
+      "pack": "EA02"
+    },
+    {
+      "pattern": "chibi-spritesheet|ember-spritesheet2|Pixel Ember Animation",
+      "pack": "EA03"
+    },
+    {
+      "pattern": "Steampunk.*Sprite (Atlas|Sheet)|steampunk-spritesheet",
+      "pack": "EA04"
+    },
+    {
+      "pattern": "Mine Workshop Pixel Tileset",
+      "pack": "EA05"
+    },
+    {
+      "pattern": "Foundry Pixel Icon Collection",
+      "pack": "EA06"
+    },
+    {
+      "pattern": "Industrial Mining App Icon",
+      "pack": "EA08"
+    },
+    {
+      "pattern": "Mining Gear Sprite",
+      "pack": "EA10"
+    },
+    {
+      "pattern": "^ember-squish/|^docs/design/d03c-sources/",
+      "pack": "reference"
+    },
+    {
+      "pattern": "(^|/)EA01(/|[-_ ])",
+      "pack": "EA01"
+    },
+    {
+      "pattern": "(^|/)EA02(/|[-_ ])",
+      "pack": "EA02"
+    },
+    {
+      "pattern": "(^|/)EA03(/|[-_ ])",
+      "pack": "EA03"
+    },
+    {
+      "pattern": "(^|/)EA04(/|[-_ ])",
+      "pack": "EA04"
+    },
+    {
+      "pattern": "(^|/)EA05(/|[-_ ])",
+      "pack": "EA05"
+    },
+    {
+      "pattern": "(^|/)EA06(/|[-_ ])",
+      "pack": "EA06"
+    },
+    {
+      "pattern": "(^|/)EA07(/|[-_ ])",
+      "pack": "EA07"
+    },
+    {
+      "pattern": "(^|/)EA08(/|[-_ ])",
+      "pack": "EA08"
+    },
+    {
+      "pattern": "(^|/)EA09(/|[-_ ])",
+      "pack": "EA09"
+    },
+    {
+      "pattern": "(^|/)EA10(/|[-_ ])",
+      "pack": "EA10"
+    }
+  ],
+  "assets": {
+    "artwork/ember-workshop.png": {
+      "pack": "legacy",
+      "layer": "background",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "stretch",
+      "aspectTolerance": 0.01
+    },
+    "artwork/Pixel-Art Amberlit Crystal Workshop-1.png": {
+      "pack": "EA07",
+      "layer": "background",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "stretch",
+      "aspectTolerance": 0.01
+    },
+    "artwork/Emberforge Workshop Cavern-2.png": {
+      "pack": "EA07",
+      "layer": "background",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "stretch",
+      "aspectTolerance": 0.01
+    },
+    "artwork/Steampunk Crystal Foundry Workshop-3.png": {
+      "pack": "EA07",
+      "layer": "background",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "stretch",
+      "aspectTolerance": 0.01
+    },
+    "artwork/The Core_ Emberstone Mining Workshop-4.png": {
+      "pack": "EA07",
+      "layer": "background",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "stretch",
+      "aspectTolerance": 0.01
+    },
+    "artwork/Steampunk Foundry and Glowing Crystals-1.png": {
+      "pack": "EA09",
+      "layer": "background",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "stretch",
+      "aspectTolerance": 0.01
+    },
+    "artwork/Icy Steampunk Crystal Workshop-2.png": {
+      "pack": "EA09",
+      "layer": "background",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "stretch",
+      "aspectTolerance": 0.01
+    },
+    "artwork/Enchanted Steampunk Crystal Workshop-3.png": {
+      "pack": "EA09",
+      "layer": "background",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "stretch",
+      "aspectTolerance": 0.01
+    },
+    "artwork/Quantum Crystal Workshop-4.png": {
+      "pack": "EA09",
+      "layer": "background",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "stretch",
+      "aspectTolerance": 0.01
+    }
+  },
+  "name": "Ember Living Workshop V3",
+  "scene": {
+    "canvas": [
+      320,
+      144
+    ],
+    "ground": [
+      70,
+      118,
+      212,
+      118
+    ],
+    "anchors": {
+      "home": 78,
+      "shelf": 94,
+      "cabinet": 193,
+      "cradle": 209
+    },
+    "characterCell": [
+      32,
+      32
+    ],
+    "characterPivot": [
+      16,
+      32
+    ],
+    "machinery": {
+      "position": [
+        239,
+        33
+      ],
+      "cell": [
+        40,
+        40
+      ]
+    },
+    "fan": {
+      "position": [
+        198,
+        1
+      ],
+      "cell": [
+        30,
+        30
+      ]
+    },
+    "workshopImage": "/living-core/v3/lw02a-workshop.png"
+  },
+  "referencePatterns": [
+    "^ember-squish/",
+    "^docs/design/d03c-sources/"
+  ],
+  "layerDefaults": {
+    "character": {
+      "cell": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        32
+      ],
+      "constraints": {
+        "cell": [
+          32,
+          32
+        ],
+        "pivot": [
+          16,
+          32
+        ],
+        "alphaLevels": [
+          0,
+          255
+        ],
+        "maxRuntimeBytes": 20000
+      },
+      "binaryAlpha": true,
+      "frameMs": 250
+    },
+    "background": {
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ]
+    },
+    "illumination": {
+      "constraints": {
+        "alphaLevels": [
+          0,
+          32,
+          64,
+          128,
+          192,
+          255
+        ]
+      }
+    }
+  },
+  "runtime": {
+    "sceneManifest": "src/workshopScene.json",
+    "legacyManifest": "src/livingCoreManifest.json",
+    "provenance": "docs/design/lw02a-assets.json",
+    "library": "public/living-core/library",
+    "maxBundleBytes": 300000,
+    "format": "RGBA PNG",
+    "naming": "lowercase-kebab-case",
+    "resampling": "nearest",
+    "alphaLevels": [
+      0,
+      32,
+      64,
+      128,
+      192,
+      255
+    ]
+  },
+  "presets": {
+    "squish": {
+      "layer": "character",
+      "cell": [
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        32
+      ],
+      "scale": 0.2,
+      "binaryAlpha": true,
+      "frameMs": 250
+    },
+    "machinery": {
+      "layer": "machinery",
+      "cell": [
+        40,
+        40
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "frameMs": 250
+    },
+    "room": {
+      "layer": "background",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "stretch",
+      "frameMs": 1000
+    },
+    "registered-layer": {
+      "layer": "illumination",
+      "cell": [
+        320,
+        144
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "fit": "preserve",
+      "allowEdgeContact": true,
+      "frameMs": 250
+    }
+  },
+  "animationContracts": {
+    "character": {
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 4,
+      "pivot": [
+        16,
+        32
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frameMs": 250,
+      "mode": "pose",
+      "contactFrames": [
+        2
+      ]
+    },
+    "squish-idle": {
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 5,
+      "pivot": [
+        16,
+        32
+      ],
+      "sequence": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        3,
+        2,
+        1
+      ],
+      "frameMs": 500,
+      "mode": "cycle",
+      "contactFrames": []
+    },
+    "squish-walk": {
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 8,
+      "pivot": [
+        16,
+        32
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "frameMs": 250,
+      "mode": "cycle",
+      "contactFrames": []
+    },
+    "squish-tend": {
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 6,
+      "pivot": [
+        16,
+        32
+      ],
+      "sequence": [
+        0,
+        0,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        5,
+        0,
+        0,
+        0
+      ],
+      "frameMs": 250,
+      "mode": "cycle",
+      "contactFrames": [
+        2,
+        3,
+        4
+      ]
+    },
+    "squish-inspect": {
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 3,
+      "pivot": [
+        16,
+        32
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1,
+        0,
+        0
+      ],
+      "frameMs": 500,
+      "mode": "cycle",
+      "contactFrames": []
+    },
+    "squish-rest": {
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 1,
+      "pivot": [
+        16,
+        32
+      ],
+      "sequence": [
+        0
+      ],
+      "frameMs": 1000,
+      "mode": "cycle",
+      "contactFrames": []
+    },
+    "squish-notice": {
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 2,
+      "pivot": [
+        16,
+        32
+      ],
+      "sequence": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "frameMs": 250,
+      "mode": "cycle",
+      "contactFrames": []
+    },
+    "squish-stretch": {
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 3,
+      "pivot": [
+        16,
+        32
+      ],
+      "sequence": [
+        0,
+        1,
+        2,
+        1,
+        0
+      ],
+      "frameMs": 250,
+      "mode": "cycle",
+      "contactFrames": []
+    },
+    "squish-quiet": {
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 1,
+      "pivot": [
+        16,
+        32
+      ],
+      "sequence": [
+        0
+      ],
+      "frameMs": 1000,
+      "mode": "cycle",
+      "contactFrames": []
+    }
+  }
+}

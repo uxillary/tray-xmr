@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import manifest from "../livingCoreManifest.json";
 import scene from "../workshopScene.json";
-import { createWorkshopPlayer, staticWorkshopPose, WORKSHOP } from "../workshopBehaviour.mjs";
+import { createWorkshopPlayer, staticWorkshopPose, workshopNeedsAnimation, WORKSHOP } from "../workshopBehaviour.mjs";
 import type { LivingCoreView } from "../livingCoreState.mjs";
 import { EmberCore, type EmberCoreState } from "./EmberCore";
 import "./LivingCore.css";
@@ -98,7 +98,7 @@ function ArtworkScene({ view, motionAllowed, inspectFrame, intensity }: { view: 
   useEffect(() => { player.current?.setView(view); }, [view.pose, view.animate, view.activeWork, view.lifecycle]);
   useEffect(() => { player.current?.setIntensity(view.activeWork ? intensity.fps : 4, intensity.seconds); }, [view.activeWork, intensity.fps, intensity.seconds]);
   useEffect(() => { player.current?.setRunning(ready && !failure && motionAllowed); }, [ready, failure, motionAllowed]);
-  const playing = ready && !failure && motionAllowed && (view.animate || (view.lifecycle === "stopped" && (frame.x !== WORKSHOP.restX || ["walk", "turn", "withdraw"].includes(frame.phase))));
+  const playing = ready && !failure && motionAllowed && workshopNeedsAnimation(view, frame);
   const spriteFrame = inspectFrame === undefined
     ? clip.sequence[(clip.mode === "pose" ? visible.frame : Math.floor(visible.behaviourTick * 250 / clip.frameMs)) % clip.sequence.length]
     : Math.max(0, Math.min(clip.frames - 1, Math.floor(inspectFrame)));
@@ -131,7 +131,7 @@ function ArtworkScene({ view, motionAllowed, inspectFrame, intensity }: { view: 
             <img src={basePath + layer.file} width={layer.width * layer.frames} height={layer.height} alt="" draggable="false" style={{ left: -layer.width * channel }} onLoad={(event) => load(layer.id, event.currentTarget, layer.width * layer.frames, layer.height)} onError={() => setFailure(true)} />
           </span>;
         })}
-        <span className="workshop-foot-shadow" style={{ left: visible.x - 11 }} />
+        <span className="workshop-foot-shadow" style={{ left: visible.x - (visible.phase === "walk" ? 6 : 8), top: WORKSHOP.groundY - 1, width: visible.phase === "walk" ? 12 : 16 }} />
         <span className="living-core-layer living-core-layer--character" data-clip={clip.file} style={{ left: visible.x - clip.pivot[0] + (clip.mode === "pose" && tending ? 1 : 0), top: WORKSHOP.groundY - clip.pivot[1] - (clip.mode === "pose" && visible.phase === "walk" ? visible.frame % 2 : 0), width: clip.width, height: clip.height, transform: `scaleX(${visible.facing})` }}>
           <img key={clipKey} src={basePath + clip.file} width={clip.width * clip.frames} height={clip.height} alt="" draggable="false" style={{ left: -clip.width * spriteFrame }} onLoad={(event) => load(clipKey, event.currentTarget, clip.width * clip.frames, clip.height)} onError={() => setFailure(true)} />
         </span>

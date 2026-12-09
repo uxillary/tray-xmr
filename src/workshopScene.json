@@ -1,5 +1,5 @@
 {
-  "version": "LW02A",
+  "version": "LW02",
   "basePath": "/living-core/v3/",
   "layers": [
     {
@@ -26,18 +26,6 @@
       "phaseOffset": 0.3333333333
     },
     {
-      "id": "piston",
-      "file": "lw02a-piston.png",
-      "width": 26,
-      "height": 32,
-      "frames": 6,
-      "x": 170,
-      "y": 80,
-      "z": 2,
-      "channel": "machine",
-      "phaseOffset": 0.5
-    },
-    {
       "id": "illumination",
       "file": "lw02a-illumination.png",
       "width": 320,
@@ -50,7 +38,7 @@
     },
     {
       "id": "atmosphere",
-      "file": "atmosphere.svg",
+      "file": "lw02-dust.svg",
       "width": 320,
       "height": 144,
       "frames": 4,
@@ -282,7 +270,11 @@
       "turn": "idle",
       "return": "idle",
       "settle": "rest",
-      "withdraw": "idle"
+      "withdraw": "idle",
+      "sleep": "rest",
+      "wake": "notice",
+      "settling": "idle",
+      "observe": "idle"
     },
     "poses": {
       "notConfigured": "idle",
