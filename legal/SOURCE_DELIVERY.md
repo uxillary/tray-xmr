@@ -51,11 +51,13 @@ XMRig's separate 1% upstream donation and Ember's disclosed 19:1 user/developer 
 ```powershell
 npm run release:prepare
 npm run release:check
+# Local, explicitly unsigned development packaging only:
+npm run release:package:dev
 # After building/signing the exact snapshot, associate final artifacts:
 node scripts/release-materials.mjs bind .release/materials src-tauri/target/release/ember.exe PATH_TO_INSTALLER
 npm run release:gate
 ```
 
-Preparation uses local installed/locked dependencies and writes only `.release/materials`; it refuses to overwrite output. Preserve old candidates or use an explicit fresh output directory. No downloads, mining, publication or automatic deletion occur. Check rejects changed/missing/added materials, changed source, missing notices and pin drift. The stricter gate additionally rejects a dirty snapshot, unresolved policy decisions and missing artifact association. Installer production must use the corresponding generated resources; RQ03 will verify their actual installation/location and source-download presentation.
+Preparation uses local installed/locked dependencies and writes only `.release/materials`; it refuses to overwrite output. Preserve old candidates or use an explicit fresh output directory. Source preparation does not download, mine, publish or automatically delete. Check rejects changed/missing/added materials, source drift and engine-pin drift, and reports missing notices/decisions; the stricter gate rejects these unresolved decisions, dirty snapshots, unqualified/unsigned artifacts and absent final app/installer association. RQ03's development packaging invokes production compilation and the existing Tauri NSIS bundler; it does not launch the output. It writes labelled local artifacts, source archive, hashes, release notes and manifest under `.release/artifacts/`. Packaging requires the default materials location so notice resources cannot point at a different candidate. See `docs/DISTRIBUTION.md` for signing, commands, updates and owner decisions. Actual installed resources and public source-download presentation remain later qualification.
 
 **Currently withheld from public distribution:** qualified XMRig acquisition review; authoritative `cx448 0.1.1` terms/notices; publisher/support/territories; final installer/signing/native acceptance and publication approval. The owner confirmed artwork/app-mark/EA08 redistribution rights in the RQ02 chat on 2026-12-10. This is an owner representation, not independent chain-of-title or legal certification. The project does not invent missing upstream copyright/licence terms.

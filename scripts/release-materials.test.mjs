@@ -3,7 +3,35 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cargoChecksums, checkEngine, engineIdentity, releaseGaps, sha256, verifyIndex } from './release-materials.mjs';
+import { cargoChecksums, checkEngine, engineIdentity, releaseGaps, requireSignature, requireSameCompiledInputs, sha256, validatePackaging, validateVersions, verifyIndex } from './release-materials.mjs';
+
+test('postprocessing recovery refuses any changed compiled input', () => {
+  const previous = { 'src/main.tsx': 'a', 'src-tauri/Cargo.lock': 'b', 'src-tauri/tauri.conf.json': 'c', 'scripts/release-materials.mjs': 'old' };
+  const current = { ...previous, 'scripts/release-materials.mjs': 'fixed' };
+  requireSameCompiledInputs(previous, current);
+  for (const name of ['src/main.tsx', 'src-tauri/Cargo.lock', 'src-tauri/tauri.conf.json', 'public/new-asset.png']) assert.throws(() => requireSameCompiledInputs(previous, { ...current, [name]: 'changed' }), /Rebuild required/);
+  const removed = { ...current }; delete removed['src/main.tsx'];
+  assert.throws(() => requireSameCompiledInputs(previous, removed), /Rebuild required/);
+});
+
+test('packaging refuses version drift and extra installer/miner/updater formats', () => {
+  assert.equal(validateVersions({ npm: '0.1.0', rust: '0.1.0', tauri: '0.1.0' }), '0.1.0');
+  assert.throws(() => validateVersions({ npm: '0.1.0', rust: '0.2.0' }), /Version mismatch/);
+  assert.throws(() => validateVersions({ npm: '0.1.0', rust: undefined }), /Version mismatch/);
+  const config = { identifier: 'com.ember.desktop', productName: 'Ember', bundle: { targets: ['nsis'], createUpdaterArtifacts: false, windows: { allowDowngrades: false, webviewInstallMode: { type: 'downloadBootstrapper' }, nsis: { installMode: 'currentUser' } } } };
+  validatePackaging(config);
+  assert.throws(() => validatePackaging({ ...config, bundle: { ...config.bundle, targets: ['nsis', 'msi'] } }), /one per-user/);
+  assert.throws(() => validatePackaging({ ...config, bundle: { ...config.bundle, externalBin: ['xmrig'] } }), /boundary changed/);
+  assert.throws(() => validatePackaging({ ...config, bundle: { ...config.bundle, createUpdaterArtifacts: true } }), /boundary changed/);
+});
+
+test('qualified artifacts require trusted timestamped signatures from the approved certificate', () => {
+  const signing = { expectedSubject: 'CN=Fixture Publisher', certificateThumbprints: ['ABCD'] };
+  const valid = { status: 'Valid', subject: signing.expectedSubject, thumbprint: 'abcd', timestampSubject: 'CN=Fixture TSA' };
+  requireSignature(valid, signing);
+  for (const broken of [{ ...valid, status: 'NotSigned' }, { ...valid, subject: 'CN=Other Publisher' }, { ...valid, thumbprint: 'ffff' }, { ...valid, timestampSubject: null }]) assert.throws(() => requireSignature(broken, signing), /approved publisher/);
+  assert.throws(() => requireSignature(valid, null), /approved publisher/);
+});
 
 test('source archive checksums remain associated with exact locked versions', () => {
   const lock = 'version = 4\n[[package]]\nname = "fixture"\nversion = "1.0"\nchecksum = "aaa"\n[[package]]\nname = "fixture"\nversion = "2.0"\nchecksum = "bbb"\n';

@@ -13,6 +13,31 @@ const run = (command, args, cwd = ROOT) => execFileSync(command, args, { cwd, en
 const slash = name => name.split(path.sep).join('/');
 const noticeName = name => /^(licen[cs]e|copying|notice|copyright|authors)([._-]|$)/i.test(name);
 const exists = file => fs.existsSync(file);
+const DEV_PUBLISHER = 'Publisher pending - UNQUALIFIED DEVELOPMENT ONLY';
+
+export function validateVersions(versions) {
+  const values = Object.values(versions);
+  if (!values.length || values.some(v => !/^\d+\.\d+\.\d+$/.test(v)) || new Set(values).size !== 1) throw new Error('Version mismatch: package, npm lock, Cargo package/lock and Tauri must share one x.y.z version');
+  return values[0];
+}
+export function validatePackaging(config) {
+  const b = config.bundle, w = b?.windows;
+  if (JSON.stringify(b?.targets) !== '["nsis"]' || w?.nsis?.installMode !== 'currentUser') throw new Error('First release requires one per-user NSIS installer');
+  if (config.identifier !== 'com.ember.desktop' || config.productName !== 'Ember' || b.externalBin?.length || b.createUpdaterArtifacts !== false) throw new Error('Application identity, miner acquisition or updater boundary changed');
+  if (w.allowDowngrades !== false || w.webviewInstallMode?.type !== 'downloadBootstrapper') throw new Error('Reviewed upgrade/WebView2 policy changed');
+}
+function preparationMetadata() {
+  const pkg = readJson(path.join(ROOT, 'package.json')), npm = readJson(path.join(ROOT, 'package-lock.json'));
+  const config = readJson(path.join(ROOT, 'src-tauri/tauri.conf.json'));
+  const cargo = fs.readFileSync(path.join(ROOT, 'src-tauri/Cargo.toml'), 'utf8').split(/\[lib\]/)[0];
+  const lock = fs.readFileSync(path.join(ROOT, 'src-tauri/Cargo.lock'), 'utf8').split('[[package]]').find(b => /^name = "ember"$/m.test(b));
+  const version = validateVersions({ package: pkg.version, npm: npm.version, npmRoot: npm.packages[''].version, cargo: cargo.match(/^version = "([^"]+)"/m)?.[1], cargoLock: lock?.match(/^version = "([^"]+)"/m)?.[1], tauri: config.version });
+  validatePackaging(config);
+  if (!fs.readFileSync(path.join(ROOT, 'docs/RELEASE_NOTES.md'), 'utf8').includes(`# Ember ${version}`)) throw new Error('Update version-matched release notes');
+  const icon = fs.readFileSync(path.join(ROOT, 'src-tauri/icons/icon.ico'));
+  if (icon.readUInt16LE(0) !== 0 || icon.readUInt16LE(2) !== 1 || icon.readUInt16LE(4) < 1) throw new Error('Invalid existing ICO header');
+  return { version, config };
+}
 
 export function files(root) {
   return fs.readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)).flatMap(entry => {
@@ -38,7 +63,7 @@ export function checkEngine(policy, provisioner) {
 }
 
 function sourceFiles(root) {
-  const allowed = /^(src\/|public\/|scripts\/|legal\/|src-tauri\/(src\/|icons\/|capabilities\/|tests\/|Cargo\.(toml|lock)$|build\.rs$|tauri\.conf\.json$)|LICENSE$|README\.md$|AGENTS\.md$|package(-lock)?\.json$|index\.html$|vite\.config\.ts$|tsconfig[^/]*\.json$)/;
+  const allowed = /^(src\/|public\/|scripts\/|legal\/|docs\/(DISTRIBUTION\.md$|RELEASE_NOTES\.md$|design\/lw02a-assets\.json$)|src-tauri\/(src\/|icons\/|capabilities\/|tests\/|Cargo\.(toml|lock)$|build\.rs$|tauri\.conf\.json$)|LICENSE$|README\.md$|AGENTS\.md$|package(-lock)?\.json$|index\.html$|vite\.config\.ts$|tsconfig[^/]*\.json$)/;
   return [...new Set(run('git', ['ls-files', '-c', '-o', '--exclude-standard', '-z'], root).split('\0').filter(name => name && allowed.test(name)))].sort();
 }
 function fileIndex(root) {
@@ -66,10 +91,12 @@ export function releaseGaps(policy, missingNotices = []) {
     ...(!review?.evidence || review.metadataSha256 !== engineIdentity(policy.xmrig) ? ['Qualified review of the exact XMRig acquisition/integration model (bound to current engine metadata)'] : []),
     ...(!policy.artworkRights.ownerConfirmed ? ['Owner artwork redistribution confirmation'] : []),
     ...(!policy.publisher || !policy.supportContact || !policy.initialTerritories.length ? ['Publisher/support identity and initial territories'] : []),
+    ...(!policy.signing?.method || !policy.signing?.expectedSubject || !policy.signing?.certificateThumbprints?.length || !policy.signing?.timestampUrl ? ['Approved publisher signing identity/mechanism and timestamp service'] : []),
   ];
 }
 
 export function prepare(out = DEFAULT_OUT) {
+  preparationMetadata();
   const policy = readJson(path.join(ROOT, 'legal/release-policy.json'));
   checkEngine(policy, fs.readFileSync(path.join(ROOT, 'src-tauri/src/mining/provisioner.rs'), 'utf8'));
   if (exists(out)) throw new Error('Output already exists; preserve it or choose a fresh directory (no automatic deletion)');
@@ -152,6 +179,7 @@ export function prepare(out = DEFAULT_OUT) {
 }
 
 export function check(out = DEFAULT_OUT, release = false) {
+  preparationMetadata();
   const manifest = readJson(path.join(out, 'manifest.json'));
   // Exclude only the manifest and optional later artifact receipt from its own index.
   const actual = fileIndex(out); delete actual['manifest.json']; delete actual['artifacts.json'];
@@ -165,10 +193,129 @@ export function check(out = DEFAULT_OUT, release = false) {
   if (release && (manifest.dirty || gaps.length || !exists(path.join(out, 'artifacts.json')))) throw new Error(`Release blocked: ${[...(manifest.dirty ? ['uncommitted source snapshot'] : []), ...gaps, ...(!exists(path.join(out, 'artifacts.json')) ? ['no final artifact association'] : [])].join('; ')}`);
   if (exists(path.join(out, 'artifacts.json'))) {
     const receipt = readJson(path.join(out, 'artifacts.json'));
+    if (release && receipt.classification !== 'signed-release-candidate') throw new Error('Unsigned development artifacts cannot pass the release gate');
     if (receipt.materialsSha256 !== sha256(fs.readFileSync(path.join(out, 'manifest.json')))) throw new Error('Artifact/source association mismatch');
-    for (const item of receipt.files) if (sha256(fs.readFileSync(path.join(ROOT, item.path))) !== item.sha256) throw new Error(`Release artifact changed: ${item.path}`);
+    for (const item of receipt.files) {
+      const absolute = workspacePath(item.path);
+      if (sha256(fs.readFileSync(absolute)) !== item.sha256) throw new Error(`Release artifact changed: ${item.path}`);
+      if (release) verifyTrustedSignature(absolute, policy);
+    }
+    if (release && (receipt.files.length !== 2 || !receipt.files.some(f => f.role === 'application') || !receipt.files.some(f => f.role === 'installer'))) throw new Error('Both final application and installer signatures are required');
   }
   return { files: Object.keys(actual).length, releaseGaps: gaps };
+}
+
+function workspacePath(file) {
+  const absolute = path.resolve(ROOT, file), relative = path.relative(ROOT, absolute);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Artifact must be inside the workspace');
+  return absolute;
+}
+function inspectWindowsFile(file) {
+  const script = '$s=Get-AuthenticodeSignature -LiteralPath $env:EMBER_SIGNATURE_PATH; $v=[System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:EMBER_SIGNATURE_PATH); [pscustomobject]@{status=$s.Status.ToString(); subject=$s.SignerCertificate.Subject; thumbprint=$s.SignerCertificate.Thumbprint; timestampSubject=$s.TimeStamperCertificate.Subject; productName=$v.ProductName; productVersion=$v.ProductVersion; fileVersion=$v.FileVersion; companyName=$v.CompanyName}|ConvertTo-Json -Compress';
+  const env = { ...process.env, EMBER_SIGNATURE_PATH: file };
+  // Windows PowerShell must resolve its own modules, not inherited PowerShell 7 modules.
+  delete env.PSModulePath;
+  return JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '$ErrorActionPreference="Stop"; ' + script], { windowsHide: true, encoding: 'utf8', env }));
+}
+export function requireSignature(info, signing) {
+  if (info.status !== 'Valid' || !info.timestampSubject || !signing?.expectedSubject || info.subject !== signing.expectedSubject || !signing.certificateThumbprints?.some(t => t.toUpperCase() === info.thumbprint?.toUpperCase())) throw new Error('Trusted, timestamped signature from the approved publisher certificate is required');
+}
+function verifyTrustedSignature(file, policy) {
+  requireSignature(inspectWindowsFile(file), policy.signing);
+  const tool = process.env.EMBER_SIGNTOOL_PATH;
+  if (!tool || !path.isAbsolute(tool)) throw new Error('Set EMBER_SIGNTOOL_PATH to the approved Windows SDK signtool.exe');
+  run(tool, ['verify', '/pa', '/all', '/tw', file]);
+}
+function artifactEntry(file, role) {
+  return { role, path: slash(path.relative(ROOT, file)), bytes: fs.statSync(file).size, sha256: sha256(fs.readFileSync(file)), windows: inspectWindowsFile(file) };
+}
+
+export function packageDevelopment(out = DEFAULT_OUT) {
+  if (process.platform !== 'win32' || process.arch !== 'x64' || !run('rustc', ['-vV']).includes('host: x86_64-pc-windows-msvc')) throw new Error('Package on a Windows x64 MSVC host');
+  if (path.resolve(out) !== DEFAULT_OUT) throw new Error('Packaging uses .release/materials so the configured notice resources match; archive old materials before preparing fresh ones');
+  check(out);
+  const { version } = preparationMetadata(), policy = readJson(path.join(ROOT, 'legal/release-policy.json'));
+  const materialHash = sha256(fs.readFileSync(path.join(out, 'manifest.json')));
+  const candidate = path.join(ROOT, '.release/artifacts', `${version}-${materialHash.slice(0, 12)}-unsigned-development`);
+  if (exists(candidate)) throw new Error('Candidate already exists; preserve it and prepare a new source identity for another build');
+  fs.mkdirSync(candidate, { recursive: true });
+  const overlay = { bundle: { publisher: policy.publisher || DEV_PUBLISHER } };
+  const overlayFile = path.join(candidate, 'build-config.json'); json(overlayFile, overlay);
+  const started = Date.now();
+  execFileSync(process.execPath, [path.join(ROOT, 'node_modules/@tauri-apps/cli/tauri.js'), 'build', '--bundles', 'nsis', '--ci', '--no-sign', '--config', overlayFile], { cwd: ROOT, windowsHide: true, stdio: 'inherit' });
+  return finishDevelopment(out, candidate, started);
+}
+
+function finishDevelopment(out, candidate, started, compilation = null) {
+  // Reject source edits while the compiler ran, before associating any output.
+  const validated = check(out), materials = readJson(path.join(out, 'manifest.json'));
+  const { version, config } = preparationMetadata(), policy = readJson(path.join(ROOT, 'legal/release-policy.json'));
+  const materialHash = sha256(fs.readFileSync(path.join(out, 'manifest.json')));
+  const overlay = readJson(path.join(candidate, 'build-config.json'));
+  const targetDirectory = JSON.parse(run('cargo', ['metadata', '--manifest-path', 'src-tauri/Cargo.toml', '--no-deps', '--locked', '--offline', '--format-version', '1'])).target_directory;
+  const releaseDirectory = workspacePath(path.join(targetDirectory, 'release'));
+  const nsisDir = path.join(releaseDirectory, 'bundle/nsis');
+  const installers = fs.readdirSync(nsisDir).filter(n => n.endsWith('.exe') && n.includes(`_${version}_`) && fs.statSync(path.join(nsisDir, n)).mtimeMs >= started - 2000);
+  if (installers.length !== 1) throw new Error('Expected one freshly generated NSIS installer');
+  const app = path.join(candidate, `Ember_${version}_x64-UNSIGNED-DEVELOPMENT.exe`);
+  const installer = path.join(candidate, `Ember_${version}_x64-UNSIGNED-DEVELOPMENT-setup.exe`);
+  copy(path.join(releaseDirectory, 'ember.exe'), app); copy(path.join(nsisDir, installers[0]), installer);
+  const entries = [artifactEntry(app, 'application'), artifactEntry(installer, 'installer')];
+  if (entries.some(e => e.windows.status !== 'NotSigned')) throw new Error('Development packaging expected unsigned outputs; inspect signatures before proceeding');
+  const archive = path.join(candidate, `Ember_${version}_source-materials.tgz`);
+  run('tar', ['-czf', archive, '-C', path.dirname(out), path.basename(out)]);
+  copy(path.join(ROOT, 'docs/RELEASE_NOTES.md'), path.join(candidate, 'RELEASE_NOTES.md'));
+  fs.writeFileSync(path.join(candidate, 'NOT_FOR_DISTRIBUTION.txt'), 'UNSIGNED DEVELOPMENT ONLY. No installer/native/security-product qualification or distribution approval. Licensing/publisher gates remain open. Never upload these artifacts.\n');
+  const payload = files(candidate).map(file => ({ name: path.basename(file), bytes: fs.statSync(file).size, sha256: sha256(fs.readFileSync(file)) }));
+  const manifest = { schema: 1, classification: 'unsigned-development', distributable: false, productName: config.productName, identifier: config.identifier, version, target: materials.target, revision: materials.revision, dirty: materials.dirty, publisher: overlay.bundle.publisher, ownerPublisherConfigured: !!policy.publisher, materialsSha256: materialHash, dependencyInventorySha256: sha256(fs.readFileSync(path.join(out, 'notices/dependencies.json'))), artwork: { rights: policy.artworkRights, manifests: Object.fromEntries(['src/workshopScene.json', 'src/livingCoreManifest.json', 'scripts/workshop-compositions.json', 'docs/design/lw02a-assets.json'].map(f => [f, sha256(fs.readFileSync(path.join(ROOT, f)))])) }, build: { node: materials.node, cargo: materials.cargo, rustc: materials.rustc, command: 'tauri build --bundles nsis --ci --no-sign --config build-config.json' }, binaries: entries, payload, releaseGaps: validated.releaseGaps };
+  if (compilation) manifest.build.reusedCompilation = compilation;
+  json(path.join(candidate, 'artifact-manifest.json'), manifest);
+  fs.writeFileSync(path.join(candidate, 'SHA256SUMS'), [...payload.map(p => `${p.sha256}  ${p.name}`), `${sha256(fs.readFileSync(path.join(candidate, 'artifact-manifest.json')))}  artifact-manifest.json`].join('\n') + '\n');
+  json(path.join(out, 'artifacts.json'), { classification: 'unsigned-development', materialsSha256: materialHash, files: entries });
+  console.log(`Local unsigned development artifacts: ${candidate}\nNOT FOR DISTRIBUTION. No application or installer was launched.`);
+  return candidate;
+}
+
+export function requireSameCompiledInputs(previous, current) {
+  const noncompiled = new Set(['scripts/release-materials.mjs', 'scripts/release-materials.test.mjs', 'docs/DISTRIBUTION.md']);
+  for (const name of new Set([...Object.keys(previous), ...Object.keys(current)])) {
+    if (!noncompiled.has(name) && previous[name] !== current[name]) throw new Error(`Rebuild required: compiled input changed: ${name}`);
+  }
+}
+
+// Recover a postprocessing failure only; never substitute stale application inputs.
+export function resumeDevelopment(out, previousOut, previousCandidate) {
+  if (path.resolve(out) !== DEFAULT_OUT) throw new Error('Recovery requires default materials');
+  previousOut = workspacePath(previousOut); previousCandidate = workspacePath(previousCandidate);
+  check(out);
+  const previous = readJson(path.join(previousOut, 'manifest.json'));
+  const actual = fileIndex(previousOut); delete actual['manifest.json']; delete actual['artifacts.json'];
+  if (JSON.stringify(actual) !== JSON.stringify(previous.contents)) throw new Error('Previous compilation materials changed');
+  const current = readJson(path.join(out, 'manifest.json'));
+  requireSameCompiledInputs(previous.snapshot, current.snapshot);
+  const oldHash = sha256(fs.readFileSync(path.join(previousOut, 'manifest.json')));
+  if (path.basename(previousCandidate) !== `${previous.version}-${oldHash.slice(0, 12)}-unsigned-development`) throw new Error('Previous candidate/source identity mismatch');
+  const { version } = preparationMetadata(), policy = readJson(path.join(ROOT, 'legal/release-policy.json'));
+  const overlay = readJson(path.join(previousCandidate, 'build-config.json'));
+  if (JSON.stringify(overlay) !== JSON.stringify({ bundle: { publisher: policy.publisher || DEV_PUBLISHER } })) throw new Error('Build overlay changed; rebuild required');
+  const target = JSON.parse(run('cargo', ['metadata', '--manifest-path', 'src-tauri/Cargo.toml', '--no-deps', '--locked', '--offline', '--format-version', '1'])).target_directory;
+  for (const [name, built] of [[`Ember_${version}_x64-UNSIGNED-DEVELOPMENT.exe`, 'ember.exe'], [`Ember_${version}_x64-UNSIGNED-DEVELOPMENT-setup.exe`, `bundle/nsis/Ember_${version}_x64-setup.exe`]]) {
+    if (sha256(fs.readFileSync(path.join(previousCandidate, name))) !== sha256(fs.readFileSync(workspacePath(path.join(target, 'release', built))))) throw new Error('Compiled output changed; rebuild required');
+  }
+  const hash = sha256(fs.readFileSync(path.join(out, 'manifest.json')));
+  const candidate = path.join(ROOT, '.release/artifacts', `${version}-${hash.slice(0, 12)}-unsigned-development`);
+  if (exists(candidate)) throw new Error('Recovery candidate already exists');
+  json(path.join(candidate, 'build-config.json'), overlay);
+  copy(path.join(previousOut, 'manifest.json'), path.join(candidate, 'compilation-materials.json'));
+  return finishDevelopment(out, candidate, fs.statSync(path.join(previousCandidate, 'build-config.json')).mtimeMs, { materialsSha256: oldHash, reason: 'Postprocessing recovery; compiled inputs and copied binary hashes verified unchanged. Only local packaging tooling/documentation may differ.' });
+}
+
+export function checkArtifacts(candidate) {
+  const manifest = readJson(path.join(candidate, 'artifact-manifest.json'));
+  for (const item of manifest.payload) if (sha256(fs.readFileSync(path.join(candidate, item.name))) !== item.sha256) throw new Error(`Candidate payload changed: ${item.name}`);
+  if (manifest.materialsSha256 !== sha256(fs.readFileSync(path.join(DEFAULT_OUT, 'manifest.json')))) throw new Error('Candidate source-material association changed');
+  for (const binary of manifest.binaries) if (sha256(fs.readFileSync(workspacePath(binary.path))) !== binary.sha256) throw new Error('Candidate binary changed');
+  return { classification: manifest.classification, distributable: false, payloadFiles: manifest.payload.length };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -177,12 +324,20 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const out = output ? path.resolve(output) : DEFAULT_OUT;
     if (command === 'prepare') { const result = prepare(out); console.log(`Prepared local materials: ${out}\n${result.releaseGaps.length} unresolved compliance decisions; not a public release approval.`); }
     else if (command === 'check' || command === 'release-check') console.log(JSON.stringify(check(out, command === 'release-check'), null, 2));
+    else if (command === 'package-dev') packageDevelopment(out);
+    else if (command === 'finish-dev') {
+      if (artifacts.length !== 2) throw new Error('Supply previous materials and previous candidate directories');
+      resumeDevelopment(out, ...artifacts);
+    }
+    else if (command === 'artifacts-check') console.log(JSON.stringify(checkArtifacts(out), null, 2));
     else if (command === 'bind') {
       check(out);
-      if (!artifacts.length) throw new Error('Supply the final installer/executable paths built from this exact source snapshot');
-      const entries = artifacts.map(file => { const absolute = path.resolve(file); const rel = path.relative(ROOT, absolute); if (rel.startsWith('..') || path.isAbsolute(rel)) throw new Error('Artifact must be inside the workspace'); return { path: slash(rel), sha256: sha256(fs.readFileSync(absolute)), bytes: fs.statSync(absolute).size }; });
-      json(path.join(out, 'artifacts.json'), { materialsSha256: sha256(fs.readFileSync(path.join(out, 'manifest.json'))), files: entries });
+      const policy = readJson(path.join(ROOT, 'legal/release-policy.json'));
+      if (releaseGaps(policy, readJson(path.join(out, 'manifest.json')).missingNotices).length) throw new Error('Resolve legal, publisher and signing decisions before binding qualified artifacts');
+      if (artifacts.length !== 2) throw new Error('Supply final signed application and NSIS installer paths, in that order');
+      const entries = artifacts.map((file, i) => { const absolute = workspacePath(file); verifyTrustedSignature(absolute, policy); return artifactEntry(absolute, i ? 'installer' : 'application'); });
+      json(path.join(out, 'artifacts.json'), { classification: 'signed-release-candidate', materialsSha256: sha256(fs.readFileSync(path.join(out, 'manifest.json'))), files: entries });
       console.log('Recorded artifact hashes against source materials. This is an association receipt, not proof of reproducible binaries or publication approval.');
-    } else throw new Error('Use prepare, check, bind or release-check');
+    } else throw new Error('Use prepare, check, package-dev, finish-dev, artifacts-check, bind or release-check');
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

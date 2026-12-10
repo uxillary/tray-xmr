@@ -27,7 +27,27 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
+    "createUpdaterArtifacts": false,
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "copyright": "Copyright (c) 2025 adamski",
+    "shortDescription": "A local, supervised Monero mining workspace.",
+    "longDescription": "Ember provides explicit, supervised mining controls, local telemetry and a personal workshop. XMRig is acquired separately only during user-authorised setup.",
+    "windows": {
+      "allowDowngrades": false,
+      "digestAlgorithm": "sha256",
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "startMenuFolder": "Ember",
+        "languages": ["English"],
+        "displayLanguageSelector": false,
+        "compression": "lzma"
+      }
+    },
     "resources": {
       "../.release/materials/notices/": "legal/"
     },

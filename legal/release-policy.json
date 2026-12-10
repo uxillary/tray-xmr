@@ -24,6 +24,12 @@
   "publisher": null,
   "supportContact": null,
   "initialTerritories": [],
+  "signing": {
+    "method": null,
+    "expectedSubject": null,
+    "certificateThumbprints": [],
+    "timestampUrl": null
+  },
   "dependencyExceptions": [
     {
       "id": "cx448-0.1.1",

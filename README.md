@@ -32,4 +32,4 @@ Current foundations are described separately from future product direction; plan
 - [Decision log](docs/DECISIONS.md)
 - [Legacy implementation notes](docs/LEGACY.md)
 
-Release preparation (local only): run `npm run release:prepare`, then `npm run release:check`. See [source delivery and remaining licensing gates](legal/SOURCE_DELIVERY.md), [desktop data notice draft](legal/PRIVACY.md) and [release readiness](docs/RELEASE_READINESS.md). Generated notices are required for installer builds. Nothing is published by these commands.
+Release preparation (local only): run `npm run release:prepare`, `npm run release:check`, then `npm run release:package:dev` for one explicitly unsigned NSIS development build. See [Windows distribution/signing workflow](docs/DISTRIBUTION.md), [source delivery and remaining licensing gates](legal/SOURCE_DELIVERY.md), [desktop data notice draft](legal/PRIVACY.md) and [release readiness](docs/RELEASE_READINESS.md). Generated notices are required for installer builds. Nothing is launched or published by these commands; the public release gate remains blocked.
