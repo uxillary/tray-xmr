@@ -12,6 +12,49 @@ use std::{
 
 const SESSION_ID_BYTES: usize = 16;
 
+pub const CLEANUP_ERROR: &str = "Mining is stopped, but Ember could not remove private runtime files. Check storage permissions or file locks, then choose Retry cleanup or Quit again. No mining has been restarted.";
+
+/// Keep one Ember owner of this runtime root. File existence is not the lock:
+/// Windows releases the exclusive handle even after a crash.
+pub struct RuntimeOwner {
+    _file: fs::File,
+}
+
+impl RuntimeOwner {
+    pub fn claim(root: &Path) -> Result<Self> {
+        use std::os::windows::fs::OpenOptionsExt;
+        fs::create_dir_all(root)?;
+        ensure_no_reparse(root)?;
+        let path = root.join("runtime-owner.lock");
+        if path.exists() { ensure_no_reparse(&path)?; }
+        let file = OpenOptions::new().read(true).write(true).create(true)
+            .truncate(false).share_mode(0).open(&path)
+            .context("Another Ember instance owns runtime storage, or storage is unavailable. Close the other instance and retry.")?;
+        ensure_no_reparse(&path)?;
+        Ok(Self { _file: file })
+    }
+}
+
+/// Only call recovery while no owned miner is running. The exclusive runtime
+/// owner prevents a second application from sweeping a live session.
+pub struct RuntimeCleanup {
+    root: PathBuf,
+    failed: bool,
+}
+
+impl RuntimeCleanup {
+    pub fn new(root: PathBuf) -> Self { Self { root, failed: false } }
+
+    pub fn retry(&mut self) -> Result<(), &'static str> {
+        self.failed = cleanup_stale(&self.root).is_err();
+        if self.failed { Err(CLEANUP_ERROR) } else { Ok(()) }
+    }
+
+    pub fn error(&self) -> Option<&'static str> {
+        self.failed.then_some(CLEANUP_ERROR)
+    }
+}
+
 pub struct RuntimeSession {
     root: PathBuf,
     session_id: String,
@@ -349,6 +392,40 @@ mod tests {
         assert_eq!(cleanup_stale(&root).unwrap(), 1);
         assert!(!runtime.join("0123456789abcdef0123456789abcdef").exists());
         assert!(runtime.join("user-data").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn exclusive_owner_prevents_live_session_sweep_by_another_instance() {
+        let root = scratch();
+        let owner = RuntimeOwner::claim(&root).unwrap();
+        assert!(RuntimeOwner::claim(&root).is_err());
+        drop(owner);
+        let recovered_owner = RuntimeOwner::claim(&root).unwrap();
+        drop(recovered_owner);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn cleanup_failure_is_sanitized_retained_and_retryable() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let root = scratch();
+        let session = RuntimeSession::create(&root, "{\"token\":\"fixture-secret\"}").unwrap();
+        let config = session.config_path().to_owned();
+        // Deny deletion deterministically without changing user ACLs or mining.
+        let lock = OpenOptions::new().read(true).share_mode(0).open(&config).unwrap();
+        drop(session);
+        let mut cleanup = RuntimeCleanup::new(root.clone());
+        assert_eq!(cleanup.retry(), Err(CLEANUP_ERROR));
+        assert_eq!(cleanup.error(), Some(CLEANUP_ERROR));
+        assert!(config.exists());
+        assert!(!CLEANUP_ERROR.contains("fixture-secret"));
+        assert!(!CLEANUP_ERROR.contains(root.to_str().unwrap()));
+        drop(lock);
+        cleanup.retry().unwrap();
+        assert_eq!(cleanup.error(), None);
+        assert!(!config.exists());
+        cleanup.retry().unwrap(); // repeated Stop remains idempotent
         fs::remove_dir_all(root).unwrap();
     }
 }

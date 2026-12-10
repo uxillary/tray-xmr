@@ -18,6 +18,8 @@ use std::time::{Duration, Instant};
 const MAX_CAPTURE_LINE: usize = 2 * 1024;
 
 pub struct SupervisedChild {
+    #[cfg(test)]
+    pub(crate) fail_next_stop: bool,
     #[cfg(not(windows))]
     child: Child,
     #[cfg(windows)]
@@ -91,6 +93,8 @@ impl SupervisedChild {
         );
 
         Ok(Self {
+            #[cfg(test)]
+            fail_next_stop: false,
             child,
             diagnostics,
             capture_health,
@@ -158,6 +162,10 @@ impl SupervisedChild {
     where
         F: FnOnce(&mut Self) -> io::Result<()>,
     {
+        #[cfg(test)]
+        if std::mem::take(&mut self.fail_next_stop) {
+            return Err(EngineError { kind: EngineErrorKind::StopFailed, message: "Fixture could not confirm process termination".into() });
+        }
         let _ = request_graceful(self);
         let deadline = Instant::now() + timeout;
         loop {

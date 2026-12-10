@@ -147,7 +147,7 @@ Earnings, fiat value, power, and net-result views must identify estimates and th
 
 ## Tray and application lifecycle
 
-The Windows tray provides **Open Ember** and **Quit Ember**, plus a disabled **Not mining** state item and the tooltip **Ember — Not mining**. Open shows, unminimizes, and focuses the existing main window. Closing the window hides it; it does not quit the application. Quit exits the application. The tray shows no telemetry. The production content security policy allows only local assets and Tauri IPC; the development policy additionally permits the local Vite server. This is the initial shell decision, not a final policy for future active mining: later work must decide whether quit prompts/stops a miner and how state remains visible. Autostart remains out of scope and must be opt-in if added.
+The Windows tray provides Open Ember, lifecycle status, Stop mining (or Retry cleanup when private-file removal failed), and Quit Ember. Open restores the existing window. Closing defaults to hiding in the tray while mining continues; preferences can instead Stop-and-Quit. Quit confirms owned-process termination and runtime cleanup before exit. Startup holds an exclusive runtime-storage handle, so a second Ember instance cannot sweep a live session. App launch and tray restore never start mining. Production CSP allows local assets/Tauri IPC; development additionally permits Vite. Autostart remains out of scope.
 
 ## Diagnostics and logging
 

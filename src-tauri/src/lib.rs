@@ -51,17 +51,37 @@ struct TrayMiningItems {
 #[cfg(windows)]
 fn update_tray(app: &tauri::AppHandle, active: bool, failed: bool) {
     use tauri::Manager;
+    let cleanup_needed = app.try_state::<Mutex<mining::runtime::RuntimeCleanup>>()
+        .is_some_and(|state| state.lock().map(|c| c.error().is_some()).unwrap_or(true));
     if let Some(items) = app.try_state::<TrayMiningItems>() {
-        let label = if active {
+        let label = if active && failed {
+            "Mining stop not confirmed"
+        } else if active {
             "Mining"
+        } else if cleanup_needed {
+            "Mining stopped; runtime cleanup needed"
         } else if failed {
-            "Mining stopped unexpectedly"
+            "Mining needs attention"
         } else {
             "Not mining"
         };
         let _ = items.status.set_text(label);
-        let _ = items.stop.set_enabled(active);
+        let _ = items.stop.set_text(if cleanup_needed && !active { "Retry cleanup" } else { "Stop mining" });
+        let _ = items.stop.set_enabled(active || cleanup_needed);
     }
+}
+
+#[cfg(windows)]
+fn cleanup_stopped_runtime(app: &tauri::AppHandle) -> Result<(), String> {
+    use tauri::Manager;
+    // The caller holds application controls. Never delete a live miner's config.
+    if app.state::<EngineSupervisor>().status().process_id.is_some() {
+        return Err("The owned mining process has not been confirmed stopped. Use Stop again.".into());
+    }
+    app.state::<Mutex<Option<ActiveSession>>>().lock()
+        .map_err(|_| "Mining session cleanup is unavailable")?.take();
+    app.state::<Mutex<mining::runtime::RuntimeCleanup>>().lock()
+        .map_err(|_| "Runtime cleanup status is unavailable")?.retry().map_err(str::to_owned)
 }
 
 #[cfg(windows)]
@@ -124,12 +144,11 @@ fn stop_mining_sync_inner(
             |_| Ok(()),
         )
     };
-    app.state::<Mutex<Option<ActiveSession>>>()
-        .lock()
-        .map_err(|_| "Mining session cleanup is unavailable")?
-        .take();
-    update_tray(app, false, stopped.is_err());
-    stopped.map_err(|e| e.message)
+    // Preserve the runtime owner if termination could not be confirmed. A
+    // deletion error must not be confused with a still-running process either.
+    let result = stopped.map_err(|e| e.message).and_then(|_| cleanup_stopped_runtime(app));
+    update_tray(app, supervisor.status().process_id.is_some(), result.is_err());
+    result
 }
 
 #[cfg(windows)]
@@ -246,11 +265,16 @@ async fn start_mining_inner(app: tauri::AppHandle, contribution_switch: bool) ->
     };
     use tauri::Manager;
 
-    tauri::async_runtime::spawn_blocking(move || {
+    let recovery_app = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
         let operation = app.state::<Mutex<()>>();
         let mut operation_guard = Some(operation
             .lock()
             .map_err(|_| "Mining controls are temporarily unavailable")?);
+        if let Some(error) = app.state::<Mutex<mining::runtime::RuntimeCleanup>>().lock()
+            .map_err(|_| "Runtime cleanup status is unavailable")?.error() {
+            return Err(error.into());
+        }
         let schedule = app.state::<ContributionSchedule>();
         if schedule.running.load(Ordering::Acquire)
             && schedule.cancelled.load(Ordering::Acquire)
@@ -472,7 +496,18 @@ async fn start_mining_inner(app: tauri::AppHandle, contribution_switch: bool) ->
         }
     })
     .await
-    .map_err(|_| "Mining start failed unexpectedly".to_owned())?
+    .map_err(|_| "Mining start failed unexpectedly".to_owned())?;
+    if let Err(error) = &result {
+        let operation = recovery_app.state::<Mutex<()>>();
+        let _guard = operation.lock().map_err(|_| "Mining controls are temporarily unavailable")?;
+        if recovery_app.state::<EngineSupervisor>().status().process_id.is_none() {
+            if let Err(cleanup) = cleanup_stopped_runtime(&recovery_app) {
+                update_tray(&recovery_app, false, true);
+                return Err(format!("{error} {cleanup}"));
+            }
+        }
+    }
+    result
 }
 
 #[cfg(windows)]
@@ -618,6 +653,7 @@ struct MiningSessionStatus {
     telemetry_freshness: mining::domain::TelemetryFreshness,
     telemetry_scope: Option<mining::events::TelemetryScope>,
     error: Option<mining::domain::EngineError>,
+    cleanup_error: Option<&'static str>,
     diagnostics: Vec<mining::domain::DiagnosticSummary>,
     capture_health: Option<mining::domain::CaptureHealth>,
     startup_stage: Option<mining::domain::StartupStage>,
@@ -651,6 +687,8 @@ fn mining_status(
         telemetry_freshness,
         telemetry_scope,
         error: status.error,
+        cleanup_error: app.state::<Mutex<mining::runtime::RuntimeCleanup>>().lock()
+            .ok().and_then(|cleanup| cleanup.error()),
         // Process output and its sanitized event tail stay in Rust. The normal
         // status IPC returns supervisor-owned progress only.
         diagnostics: status
@@ -793,6 +831,10 @@ fn monitor_mining(app: tauri::AppHandle, running: std::sync::Arc<AtomicBool>) {
             };
             if let Ok(Some(_)) = supervisor.poll_unexpected_exit() {
                 active.take();
+                // No process remains. Report deletion failure through the same
+                // persistent status as Stop/startup recovery.
+                let _ = app.state::<Mutex<mining::runtime::RuntimeCleanup>>().lock()
+                    .map(|mut cleanup| cleanup.retry());
                 update_tray(&app, false, true);
                 continue;
             }
@@ -886,7 +928,16 @@ fn setup_snapshot(app: &tauri::AppHandle) -> Result<mining::readiness::MiningRea
     app.state::<Mutex<mining::readiness::SetupService>>()
         .lock()
         .map_err(|_| "Setup state unavailable".into())
-        .map(|setup| setup.snapshot(logical, no_process))
+        .map(|setup| {
+            let mut snapshot = setup.snapshot(logical, no_process);
+            if let Ok(cleanup) = app.state::<Mutex<mining::runtime::RuntimeCleanup>>().lock() {
+                if let Some(error) = cleanup.error() {
+                    snapshot.start_allowed = false;
+                    snapshot.start_reason = error;
+                }
+            }
+            snapshot
+        })
 }
 
 #[cfg(windows)]
@@ -976,7 +1027,10 @@ fn quit_application(app: tauri::AppHandle) -> Result<(), String> {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
         while diagnostic.is_running() && std::time::Instant::now() < deadline { std::thread::sleep(std::time::Duration::from_millis(25)); }
         if diagnostic.is_running() { return Err("The diagnostic is still stopping. Try Quit again.".into()); }
-        stop_mining_sync(&app, true).map_err(|_| "Mining could not be stopped. Use Stop, then try Quit again.")?;
+        if let Err(error) = stop_mining_sync(&app, true) {
+            if let Some(window) = app.get_webview_window("main") { let _ = window.show(); let _ = window.set_focus(); }
+            return Err(error);
+        }
     }
     #[cfg(not(windows))]
     app.state::<EngineSupervisor>().stop_for_application_quit().map_err(|_| "Mining could not be stopped")?;
@@ -1027,9 +1081,12 @@ pub fn run() {
                 app.manage(mining::integration_diagnostic::IntegrationTestController::default());
                 app.manage(Mutex::new(mining::provisioner::ProvisioningState::NotInstalled));
                 let ember_data_dir = app.path().local_data_dir()?.join("Ember");
+                app.manage(mining::runtime::RuntimeOwner::claim(&ember_data_dir)?);
                 // Startup recovery deletes only validated child session directories
                 // after rejecting reparse-point paths beneath the Ember runtime root.
-                let _ = mining::runtime::cleanup_stale(&ember_data_dir);
+                let mut cleanup = mining::runtime::RuntimeCleanup::new(ember_data_dir.clone());
+                let _ = cleanup.retry(); // error retained in status; Start is blocked
+                app.manage(Mutex::new(cleanup));
                 app.manage(Mutex::new(mining::readiness::SetupService::load(
                     ember_data_dir,
                 )));
@@ -1048,6 +1105,8 @@ pub fn run() {
                 status: status.clone(),
                 stop: stop.clone(),
             });
+            #[cfg(windows)]
+            update_tray(app.handle(), false, false);
 
             TrayIconBuilder::new()
                 .tooltip("Ember — Not mining")
@@ -1122,6 +1181,12 @@ pub fn run() {
                     return;
                 }
             }
+            #[cfg(windows)]
+            if stop_mining_sync(app, true).is_err() {
+                api.prevent_exit();
+                if let Some(window) = app.get_webview_window("main") { let _ = window.show(); }
+            }
+            #[cfg(not(windows))]
             if app
                 .state::<EngineSupervisor>()
                 .stop_for_application_quit()

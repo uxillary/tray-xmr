@@ -31,3 +31,5 @@ Current foundations are described separately from future product direction; plan
 - [Roadmap](docs/ROADMAP.md)
 - [Decision log](docs/DECISIONS.md)
 - [Legacy implementation notes](docs/LEGACY.md)
+
+Release preparation (local only): run `npm run release:prepare`, then `npm run release:check`. See [source delivery and remaining licensing gates](legal/SOURCE_DELIVERY.md), [desktop data notice draft](legal/PRIVACY.md) and [release readiness](docs/RELEASE_READINESS.md). Generated notices are required for installer builds. Nothing is published by these commands.

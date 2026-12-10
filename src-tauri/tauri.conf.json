@@ -28,6 +28,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": {
+      "../.release/materials/notices/": "legal/"
+    },
     "icon": [
       "icons/ember.png",
       "icons/icon.ico"

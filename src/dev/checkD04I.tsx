@@ -18,6 +18,7 @@ export async function checkD04I(host: HTMLElement, resize?: (element: HTMLElemen
   const waitFor = async (condition: () => boolean) => { const deadline = Date.now() + 1500; while (!condition() && Date.now() < deadline) await wait(20); };
   let checks = 0, starts = 0, stops = 0, reads = 0, eventReads = 0;
   let unavailable = false;
+  let cleanupRetryFails = false;
   let releaseStart: (() => void) | undefined;
   let releaseReadiness: (() => void) | undefined;
   let pendingReadiness = true;
@@ -42,7 +43,7 @@ export async function checkD04I(host: HTMLElement, resize?: (element: HTMLElemen
     if (command === "mining_events") { eventReads++; return events; }
     if (command === "system_snapshot") return null;
     if (command === "start_mining") { starts++; await new Promise<void>((resolve) => { releaseStart = resolve; }); return setup; }
-    if (command === "stop_mining") { stops++; session = { ...session, state: "stopped", processId: null, startupStage: null, telemetry: null }; return setup; }
+    if (command === "stop_mining") { stops++; if (cleanupRetryFails) throw "Private runtime files remain locked. Retry cleanup."; session = { ...session, state: "stopped", processId: null, startupStage: null, telemetry: null, cleanupError: null }; return setup; }
     if (command === "copy_diagnostics") return "Sanitized fixture report";
     throw new Error(`Unexpected fixture command ${command}`);
   }) as typeof invoke;
@@ -156,6 +157,23 @@ export async function checkD04I(host: HTMLElement, resize?: (element: HTMLElemen
     nav("Home").click(); await wait(); failReadiness = false;
     Array.from(host.querySelectorAll<HTMLButtonElement>(".workspace-notices button")).find((button) => button.textContent === "Check setup again")!.click(); await wait();
     check(toolbar().querySelector(".toolbar-lifecycle")?.textContent === "Ready" && !action("Start mining").disabled, "explicit readiness retry restores the verified idle presentation");
+    session = { ...session, state: "stopped", processId: null, cleanupError: "Mining is stopped; private runtime files still need cleanup." };
+    await waitFor(() => !!host.querySelector(".mining-toolbar-host [role=alert]"));
+    check(host.querySelector(".mining-toolbar-host [role=alert]")?.textContent?.includes("Mining is stopped"), "cleanup warning distinguishes stopped mining from retained private files");
+    check(action("Start again").disabled, "cleanup failure blocks Start even if cached setup is ready");
+    nav("Settings").click(); await wait();
+    check(!!host.querySelector(".mining-toolbar-host [role=alert]"), "cleanup warning survives navigation");
+    const beforeCleanup = stops;
+    const originalCleanup = session.cleanupError!;
+    cleanupRetryFails = true;
+    Array.from(host.querySelectorAll<HTMLButtonElement>(".mining-toolbar-host button")).find(button => button.textContent === "Retry cleanup")!.click();
+    await wait();
+    check(!!host.querySelector(".mining-toolbar-host [role=alert]") && action("Start again").disabled, "failed cleanup retry retains warning and disabled Start");
+    cleanupRetryFails = false;
+    // Existing Stop IPC is also the explicit cleanup retry; no mining starts.
+    Array.from(host.querySelectorAll<HTMLButtonElement>(".mining-toolbar-host button")).find(button => button.textContent === "Retry cleanup")!.click();
+    await wait();
+    check(stops === beforeCleanup + 2 && !host.textContent?.includes(originalCleanup), "cleanup retry uses Stop and clears only after refreshed status");
     return `PASS · ${checks} D04I/J operational interaction checks`;
   } finally { root.unmount(); if (originalPreferences === null) localStorage.removeItem("ember.preferences"); else localStorage.setItem("ember.preferences", originalPreferences); window.history.replaceState(null, "", originalUrl); if (originalSidebar === null) localStorage.removeItem("ember.sidebarCollapsed"); else localStorage.setItem("ember.sidebarCollapsed", originalSidebar); }
 }

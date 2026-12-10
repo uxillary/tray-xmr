@@ -62,6 +62,7 @@ export type MiningSessionStatus = {
   } | null;
   telemetryFreshness: "unavailable" | "fresh" | "stale";
   error: { kind: string; message: string } | null;
+  cleanupError?: string | null;
   diagnostics: { source: "stdout" | "stderr" | "supervisor"; message: string }[];
   captureHealth: { stdoutReaderStarted: boolean; stderrReaderStarted: boolean; sanitizedLinesObserved: number; stdoutEofObserved: boolean; stderrEofObserved: boolean; stdoutReadError: string | null; stderrReadError: string | null } | null;
   startupStage: "checkingEngine" | "preparingSession" | "startingXmrig" | "waitingForMiner" | null;
@@ -166,15 +167,17 @@ export function MiningSetup({ device = null, workshopVisible = true, setupStatus
   const active = session !== null && (session.startupStage !== null || ["starting", "mining", "paused", "stopping"].includes(session.state) || (session.state === "error" && session.processId !== null));
   const home = section === "home" && !controlsOnly;
   const statistics = section === "statistics" && !controlsOnly;
-  const canStart = !active && !starting && setup?.ready && session && !sessionStatusUnavailable && ["ready", "notConfigured", "stopped", "error"].includes(session.state);
-  const toolbar = toolbarHost ? createPortal(<MiningToolbar setupStatus={setupStatus} session={session} setup={setup} unavailable={sessionStatusUnavailable} active={active} starting={starting} stopping={stopping}
-    startDisabled={!canStart || !setup?.startAllowed || working || stopping || diagnosticRunning} onStart={() => void startMining()} onStop={() => void stopMining()} onSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} />, toolbarHost) : null;
+  const canStart = !active && !starting && setup?.ready && session && !session.cleanupError && !sessionStatusUnavailable && ["ready", "notConfigured", "stopped", "error"].includes(session.state);
+  const cleanupWarning = session?.cleanupError ? <p className="field-error" role="alert">{sessionStatusUnavailable ? "Last reported: " : ""}{session.cleanupError} <button className="text-action" disabled={active || starting || stopping || sessionStatusUnavailable} onClick={() => void stopMining()}>Retry cleanup</button></p> : null;
+  const toolbar = toolbarHost ? createPortal(<><MiningToolbar setupStatus={setupStatus} session={session} setup={setup} unavailable={sessionStatusUnavailable} active={active} starting={starting} stopping={stopping}
+    startDisabled={!canStart || !setup?.startAllowed || working || stopping || diagnosticRunning} onStart={() => void startMining()} onStop={() => void stopMining()} onSetup={() => navigate("setup")} diagnosticsMode={diagnosticsMode} copyDiagnostics={copyDiagnostics} />{cleanupWarning}</>, toolbarHost) : null;
   const workspace = (content: React.ReactNode) => <>{toolbar}<section className={`unified-workspace destination-${section}`} aria-label={`${section} mining workspace`}>
+    {!toolbarHost && cleanupWarning}
     {(home || statistics || !toolbarHost) && <MiningSessionTelemetry device={device} workshopVisible={workshopVisible} setupStatus={setupStatus} shellControls={!!toolbarHost} history={history} reducedMotion={reducedMotion} session={session} setup={setup} statusUnavailable={sessionStatusUnavailable}
       controlsOnly={!home && !statistics} statisticsOnly={statistics} homeOnly={home} onSetup={() => navigate("setup")}
       onStop={active ? () => void stopMining() : undefined} stopping={stopping}
       onStart={home && !active && setup?.ready && session && !sessionStatusUnavailable && ["ready", "notConfigured", "stopped", "error"].includes(session.state) ? () => void startMining() : undefined}
-      startDisabled={!setup?.startAllowed || working || starting || stopping || diagnosticRunning} starting={starting} />}
+      startDisabled={!!session?.cleanupError || !setup?.startAllowed || working || starting || stopping || diagnosticRunning} starting={starting} />}
     <div className="workspace-notices">
     {home && session?.error && <p className="workspace-session-error" role="alert">{sessionStatusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
     {section !== "setup" && error && !["wallet", "pool", "review", "storage", "setup"].includes(error) && <p className="field-error" role="alert">{error}</p>}

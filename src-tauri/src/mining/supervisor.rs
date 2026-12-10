@@ -903,10 +903,10 @@ impl EngineSupervisor {
 
         let result = process.stop_with(graceful, STOP_GRACE);
         let mut diagnostics = process.diagnostics();
-        drop(process);
         let mut inner = self.inner.lock().map_err(|_| lock_error())?;
         match result {
             Ok(_) => {
+                drop(process);
                 if inner.lifecycle.state() != EngineLifecycleState::Stopped {
                     inner.lifecycle.transition(EngineLifecycleState::Stopped)?;
                 }
@@ -925,6 +925,9 @@ impl EngineSupervisor {
                 Ok(())
             }
             Err(error) => {
+                // Failed termination is still owned, never implicitly Stopped.
+                // Keep the handle/job for the next Stop or Quit attempt.
+                inner.process = Some(process);
                 if inner.lifecycle.state() != EngineLifecycleState::Error {
                     inner.lifecycle.transition(EngineLifecycleState::Error)?;
                 }
@@ -1588,7 +1591,7 @@ mod tests {
     fn application_quit_stops_and_reaps_an_owned_fixture_child() {
         let supervisor = EngineSupervisor::new();
         let executable = std::env::current_exe().unwrap();
-        let child = SupervisedChild::spawn(
+        let mut child = SupervisedChild::spawn(
             &executable,
             &[
                 "--exact".into(),
@@ -1601,6 +1604,7 @@ mod tests {
         )
         .unwrap();
         let _pid = child.id();
+        child.fail_next_stop = true;
         {
             let mut inner = supervisor.inner.lock().unwrap();
             inner
@@ -1618,6 +1622,10 @@ mod tests {
             inner.process = Some(child);
         }
 
+        assert!(supervisor.stop_for_application_quit().is_err());
+        assert_eq!(supervisor.status().state, EngineLifecycleState::Error);
+        assert_eq!(supervisor.status().process_id, Some(_pid));
+        assert!(supervisor.inner.lock().unwrap().process.is_some());
         supervisor.stop_for_application_quit().unwrap();
         assert_eq!(supervisor.status().state, EngineLifecycleState::Stopped);
         assert_eq!(supervisor.status().process_id, None);
