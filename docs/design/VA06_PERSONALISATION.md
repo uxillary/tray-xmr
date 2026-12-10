@@ -1,0 +1,20 @@
+# VA06 — Workshop personalisation
+
+Implemented locally; artistic acceptance remains with the owner. [VA07](VA07_COHESION_RELEASE.md) adds experience cohesion and release preparation. Mining behaviour, XMRig and the public website are unchanged.
+
+- The existing non-modal collection panel now browses Themes, Wardrobe, Decorations and Collection. Artwork tiles distinguish equipped, available, locked and unavailable items. Clicking an available tile previews the complete workshop; Apply saves it, Close discards the draft, Remove clears the relevant slot, and Restore default restores automatic milestone display without clearing earned progress. Stop remains accessible.
+- `workshopCosmetics.mjs` owns stable IDs, descriptions, previews, runtime references, slots, compatibility, availability and milestone unlocks. `workshopThemes.ts` registers complete scene manifests with the existing renderer/behaviour system. No background-only theme substitution or additional scheduler is introduced.
+- Available: approved **Amberlit Foundry**, **Living collection plaque**, **Brass spark**, and the **First light / The Workshop / The Foundry / The Core** plaque keepsakes when their existing milestones are collected. All decorations share the established 30×9 wall anchor at (156,65), above the character corridor and away from equipment/contact points. The four keepsakes use existing VA05 thresholds; cosmetic actions cannot earn activity.
+- The EA04/EA05/EA06/EA10 inventory remains flagged without verified extraction or compositable frame anchors; EA07/EA09 alternatives are processed plates without approved complete scene registration. Copper Foundry, Frozen Core, Overgrown Workshop and Quantum Laboratory stay out of theme selection. The copper helmet is explicitly unavailable; no wearable layers are rendered. Pose/clip/direction compatibility metadata reserves that boundary without claiming a working wardrobe. No sources were reprocessed and no new bitmap artwork was added. Shared VA05 vector plaques and the approved room fallback supply the previews; the active image graph remains **295,317 bytes / 300,000**.
+- Version-1 `ember.workshopAppearance` stores only selected IDs, separately from progress, preferences and wallet configuration. It survives Stop, navigation and remounts. Missing, removed, locked or incompatible IDs resolve to defaults in memory while preserving saved intent; corrupt/future records remain untouched with a session-only warning. Write failures are visible. Simulated App/review instances never read or write real appearance storage. Asset decode failure retains the existing neutral/recovery/core fallback chain; failed inventory thumbnails have a local placeholder.
+
+Verification: **42 scoped Node regression tests passed**, covering catalogue/geometry/budget, persistence, corruption/quota failures, locked rewards, preview/apply/discard/remove/reset, focus return, simulation isolation, progression evidence, scene lifecycle/suspension and dashboard controls. TypeScript/Vite production build and composition/wheel hash checks passed. The machine's unconfigured `python` shim required the installed `C:\Users\trigg\.pyenv\pyenv-win\versions\3.10.9\python.exe` for the two asset `--check` commands. No real mining, screenshots, Computer Use or exhaustive native testing was performed.
+
+Owner review:
+
+```powershell
+cd C:\Users\trigg\Documents\GitHub\tray-xmr
+npm run workshop:preview -- --no-open
+```
+
+Open <http://127.0.0.1:1420/__living-core> (the launcher prints an alternate port if needed). Expand **Workshop review · VA06 personalisation**, select a **Simulated cosmetics** stage, and open the collection button below the scene pair. Check plaque readability/placement, grid/focus styling, preview versus Apply/Close, removal/default restoration and locked/unavailable labels. The approved room uses the same production renderer; the review ledger and appearance stay in memory. Subjective visual acceptance and broader Windows/accessibility/zoom/release qualification remain pending.

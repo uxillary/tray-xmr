@@ -1,0 +1,76 @@
+{
+  "activeWorkshop": false,
+  "approval": {
+    "manifestHash": "7a86c0f121d1f06f848e9a22418ad9ac3a573836b6de58a25c056e38260da0a2",
+    "processingKey": "c71a55fc41db91153980a6763c0d33f701c79786d6a19740a2a0b0a84d3e8d1a"
+  },
+  "artifacts": {
+    "atlas.png": "c3f6620a41e8562b651b113c339503549211d92b6b7e43c6dcf21c9de946da57"
+  },
+  "artisticApproval": "pending",
+  "bounds": [
+    [
+      0,
+      0,
+      320,
+      144
+    ]
+  ],
+  "cell": [
+    320,
+    144
+  ],
+  "contactFrames": [],
+  "diagnostics": [],
+  "file": "atlas.png",
+  "frameHashes": [
+    "db40747581ad2cd6bf293b990ec978882f51646bb4267b41ba15c3f2ec590d50"
+  ],
+  "frameMs": 250,
+  "frames": 1,
+  "id": "artwork/Pixel-Art Amberlit Crystal Workshop-1.png",
+  "layer": "background",
+  "mode": "cycle",
+  "name": "",
+  "pack": "EA07",
+  "pivot": [
+    0,
+    0
+  ],
+  "processingKey": "c71a55fc41db91153980a6763c0d33f701c79786d6a19740a2a0b0a84d3e8d1a",
+  "rendererClip": {
+    "contactFrames": [],
+    "file": "atlas.png",
+    "frameMs": 250,
+    "frames": 1,
+    "height": 144,
+    "mode": "cycle",
+    "pivot": [
+      0,
+      0
+    ],
+    "sequence": [
+      0
+    ],
+    "width": 320
+  },
+  "runtimeBytes": 108800,
+  "runtimeRegistration": "staged-only",
+  "schemaVersion": 1,
+  "sequence": [
+    0
+  ],
+  "size": [
+    320,
+    144
+  ],
+  "sourceBoxes": [
+    [
+      0,
+      0,
+      1870,
+      841
+    ]
+  ],
+  "sourceHash": "03629ed485e164e7c032b8bd2a7fbb282f726d6c34f35bee8fc9f0ed4dbb5184"
+}

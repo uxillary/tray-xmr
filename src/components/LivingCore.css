@@ -4,6 +4,7 @@
 .living-core-layer, .living-core-static { position: absolute; inset: 0; width: 320px; height: 144px; }
 .living-core-layer { overflow: hidden; z-index: 2; }
 .living-core-layer--workshop { z-index: 0; }
+.workshop-collectibles { position:absolute; pointer-events:none; image-rendering:pixelated; }
 .living-core-layer--crystal-lit { opacity: var(--core-energy, .65); }
 .living-core-layer--character { inset: auto; z-index: 3; transform-origin: center bottom; }
 .living-core-layer img, .living-core-static { position: absolute; top: 0; max-width: none; image-rendering: pixelated; user-select: none; }

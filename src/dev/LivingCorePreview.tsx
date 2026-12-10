@@ -12,6 +12,8 @@ import type { MiningReadiness, MiningSessionStatus } from "../components/MiningS
 import type { EmberEvent } from "../emberStream.mjs";
 import "./LivingCorePreview.css";
 import AssetPipelinePreview from "./AssetPipelinePreview";
+import WorkshopCompositionPreview from "./WorkshopCompositionPreview";
+import { livingCoreState } from "../livingCoreState.mjs";
 
 const choices = [
   ["series", "Mining · partial range (under 2 min)"], ["longSeries", "Mining · 14 minutes of observations"], ["zeroResults", "Mining · zero submissions"], ["processReset", "Mining · process resets after 6 seconds"], ["gaps", "Mining · simulated missing-data gaps"], ["retained", "Stopped · retained simulated observations"], ["newSession", "New session · empty history"],
@@ -189,6 +191,7 @@ export default function LivingCorePreview() {
       <button type="button" disabled={checking} onClick={() => void runChecks()}>Run lifecycle checks</button>
       <p role="status">{checkResult}</p>
     </header>
+    <WorkshopCompositionPreview createView={(state) => livingCoreState({session:fixture(state)})} />
     <AssetPipelinePreview />
     {!checking && <App initialPerformanceHistory={performanceFixture.current} key={replay} invokeCommand={previewInvoke} reducedMotion={reduced} />}
     <div ref={checkHost} className={checking ? "living-core-check-host" : undefined} />

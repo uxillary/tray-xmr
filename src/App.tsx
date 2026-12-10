@@ -2,7 +2,7 @@ import { ChartLineIcon } from "@phosphor-icons/react/dist/csr/ChartLine";
 import { TerminalWindowIcon } from "@phosphor-icons/react/dist/csr/TerminalWindow";
 import { SlidersHorizontalIcon } from "@phosphor-icons/react/dist/csr/SlidersHorizontal";
 import { GearSixIcon } from "@phosphor-icons/react/dist/csr/GearSix";
-import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
+import { EmberIcon } from "./components/EmberIcon";
 import { WalletIcon } from "@phosphor-icons/react/dist/csr/Wallet";
 import { CaretDoubleLeftIcon } from "@phosphor-icons/react/dist/csr/CaretDoubleLeft";
 import { CaretDoubleRightIcon } from "@phosphor-icons/react/dist/csr/CaretDoubleRight";
@@ -22,6 +22,8 @@ import { livingCoreState } from "./livingCoreState.mjs";
 import "./App.css";
 import { useAppearancePreferences, AppearancePreferencesPanel, GeneralPreferencesPanel, DEFAULT_PREFERENCES } from "./components/ApplicationPreferences";
 import type { AppearancePreferences } from "./preferences.mjs";
+import { useWorkshopProgress, WorkshopProgressContext } from './hooks/useWorkshopProgress';
+import { WorkshopAppearanceProvider } from './hooks/useWorkshopAppearance';
 
 import { workspaceDestination, type Section } from "./navigation";
 export { workspaceDestination } from "./navigation";
@@ -34,6 +36,7 @@ import "./D04I.css";
 import "./D04J.css";
 import "./T02.css";
 import "./T03.css";
+import "./VA07.css";
 
 type TestMark = "notRun" | "running" | "passed" | "failed" | "cancelled";
 type SettingsView = "general" | "appearance" | "device" | "diagnostics" | "about";
@@ -49,11 +52,11 @@ type IntegrationTestStatus = {
 };
 
 const sections: { id: Section; label: string; icon: ReactNode }[] = [
-  { id: "home", label: "Home", icon: <HouseIcon weight="duotone" /> },
-  { id: "statistics", label: "Statistics", icon: <ChartLineIcon weight="duotone" /> },
-  { id: "activity", label: "Activity", icon: <TerminalWindowIcon weight="duotone" /> },
-  { id: "setup", label: "Mining setup", icon: <SlidersHorizontalIcon weight="duotone" /> },
-  { id: "settings", label: "Settings", icon: <GearSixIcon weight="duotone" /> },
+  { id: "home", label: "Home", icon: <EmberIcon kind="workshop" /> },
+  { id: "statistics", label: "Statistics", icon: <ChartLineIcon weight="regular" /> },
+  { id: "activity", label: "Activity", icon: <TerminalWindowIcon weight="regular" /> },
+  { id: "setup", label: "Mining setup", icon: <SlidersHorizontalIcon weight="regular" /> },
+  { id: "settings", label: "Settings", icon: <GearSixIcon weight="regular" /> },
 ];
 
 function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invoke, initialPerformanceHistory }: { reducedMotion?: boolean; invokeCommand?: typeof invoke; initialPerformanceHistory?: HashrateHistory }) {
@@ -65,6 +68,7 @@ function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invok
   const [setup, setSetup] = useState<MiningReadiness | null>(null);
   const [session, setSession] = useState<MiningSessionStatus | null>(null);
   const [sessionStatusUnavailable, setSessionStatusUnavailable] = useState(false);
+  const workshopProgress=useWorkshopProgress(session,sessionStatusUnavailable,invokeCommand!==invoke);
   const history = useHashrateHistory(session, sessionStatusUnavailable, initialPerformanceHistory);
   const sessionRequest = useRef<Promise<void> | null>(null);
   const [miningEvents, setMiningEvents] = useState<EmberEvent[]>([]);
@@ -226,6 +230,8 @@ function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invok
   const status = livingCoreState({ session, readiness: setup, readinessStatus: setupStatus, statusUnavailable: sessionStatusUnavailable });
 
   return (
+    <WorkshopProgressContext.Provider value={workshopProgress}>
+    <WorkshopAppearanceProvider>
     <ResultFeedbackContext.Provider value={feedback.pulse}>
     <div data-motion-visible={feedback.visible} data-operation={status.activeWork ? "working" : status.lifecycle} className={`app-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}${reducedMotion ? " is-reduced-motion" : ""}${preferences.density === "compact" ? " is-compact-density" : ""}${!preferences.workshopVisible ? " is-workshop-hidden" : ""}`}>
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{feedback.pulse ? `${feedback.pulse.destination === "userWallet" ? "Your wallet" : "Developer contribution"}: ${feedback.pulse.accepted ? `${feedback.pulse.accepted} newly observed accepted. ` : ""}${feedback.pulse.rejected ? `${feedback.pulse.rejected} newly observed rejected.` : ""}` : ""}</span>
@@ -280,6 +286,8 @@ function App({ reducedMotion: forcedReducedMotion = false, invokeCommand = invok
       </div>
     </div>
     </ResultFeedbackContext.Provider>
+    </WorkshopAppearanceProvider>
+    </WorkshopProgressContext.Provider>
   );
 }
 

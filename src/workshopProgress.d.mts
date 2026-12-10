@@ -1,0 +1,14 @@
+import type { MiningSessionStatus } from './components/MiningSetup';
+export type ProgressPoint = {key:string;time:number;uptime:number;blocked:boolean};
+export type WorkshopProgress = {version:number;observedMs:number;earned:{id:string;at:number}[];checkpoint:ProgressPoint|null};
+export type ProgressCursor = {point:ProgressPoint|null;baseline:boolean};
+export const PROGRESS_KEY:string;
+export const MILESTONES:ReadonlyArray<{id:string;name:string;requiredMs:number;stage:number}>;
+export const STAGE_NAMES:readonly string[];
+export function emptyProgress():WorkshopProgress;
+export function validateProgress(value:unknown):WorkshopProgress;
+export function readProgress(storage?:Storage):{ledger:WorkshopProgress;error:string|null;blocked:boolean};
+export function saveProgress(ledger:WorkshopProgress,storage?:Storage):boolean;
+export function progressStage(ledger:WorkshopProgress):number;
+export function progressCursor(ledger:WorkshopProgress):ProgressCursor;
+export function observeProgress(ledger:WorkshopProgress,cursor:ProgressCursor,session:MiningSessionStatus|null,options?:{now?:number;unavailable?:boolean}):{ledger:WorkshopProgress;cursor:ProgressCursor};

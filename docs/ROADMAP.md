@@ -1,6 +1,6 @@
 # Ember Roadmap
 
-**Status:** Directional roadmap, updated 2026-11-16. Outcomes are intended scope, not dates or release commitments.
+**Status:** Directional roadmap, updated 2026-12-10. Outcomes are intended scope, not dates or release commitments.
 
 ## M00 — Project foundation
 
@@ -77,7 +77,7 @@ Show session/lifetime XMR and authoritative pool-reported earnings where availab
 
 ## M08 — Progression & Rewards
 
-Future coordinated P-series; no progression system or speculative backend architecture is implemented by T03. Build on trustworthy, explicitly scoped persistent records, coordinated with T04 session completion, M11 history, M06 Smart Mining, M07 electricity economics and Living Workshop V3.
+VA05 establishes a bounded local observed-activity ledger, cosmetic milestones and collection (P01/P02/P03 foundation). Complete native session history, broader personal records and economics remain coordinated with T04, M11, M06 and M07; local cosmetic observations do not claim complete lifetime mining or earnings.
 
 - **P01 — Persistent progression architecture:** establish evidence scope, earned-progress preservation and persistence requirements alongside session history before defining rewards.
 - **P02 — Achievements and personal records:** collectable achievements and verified records with clear provenance and scope.
@@ -144,11 +144,11 @@ Build on LW01-LW03 and the existing Living Core preview; preserve telemetry, vis
 
 - **VA01 - Automated asset pipeline:** implemented locally. Recursive inventory, duplicate/background candidates, conservative configuration-driven extraction, nearest-neighbour normalisation, hashed caching, validation and generated previews. Initial batch: 33 images, 9 technically ready full-scene plates, 24 flagged sheets/references. Sources and production artwork are untouched; artistic approval is pending. Focused tests and production build pass. [Commands and limitations](design/VA01_ASSET_PIPELINE.md).
 - **VA02 - Automated preview, configuration and approval:** implemented locally, pending owner acceptance. Ember profile and renderer adapter, cached extraction/grid suggestions, live configuration controls, reusable presets, manifest playback, batch review and reversible inactive-library promotion. Source rebuild and generic round-trip preserve all 17 accepted assets; 33 inputs now distinguish 9 ready, 11 reference-only and 13 unconfigured. Active workshop/mining assets are preserved. [Workflow and verification](design/VA02_ASSET_WORKFLOW.md).
-- **VA03 - Workshop compositing (next):** promote approved architecture, machinery, crystal, props and atmosphere; preserve spatial registration/interaction anchors. Flattened scenes are not assumed separable.
-- **VA04 - Living Squish:** extend LW03 with approved articulated clips, purposeful interactions and natural transitions, retaining telemetry/reduced-motion gates.
-- **VA05 - Workshop progression:** coordinate with M08/P-series. Persistent cosmetic achievements, collectibles and stages The Spark -> The Workshop -> The Foundry -> The Core must use accurately recorded activity and imply no mining/earnings advantage, urgency or streak penalty.
-- **VA06 - Personalisation:** compatible decorations/accessories and Copper Foundry, Frozen Core, Overgrown Workshop, Quantum Laboratory themes, independent of mining functionality.
-- **VA07 - GUI identity and release qualification:** approved icons/cohesion, performance, accessibility, reduced motion, Windows scaling and responsive acceptance; coordinate with M12.
+- **VA03 - Workshop compositing:** owner-approved Amberlit Foundry is active through hash-verified approval/promotion. Previous manifest/artwork remain reversible and supply failure fallback. Scene geometry, independent layers and compact layout are preserved. [Composition and activation notes](design/VA03_COMPOSITING.md).
+- **VA04 - Living Squish:** owner-accepted. Amberlit Foundry remains active; the reported wheel defect is corrected separately in VA05 by registering the painted hub and preserving rim/hub pixels. Reuses approved clips, bounded movement/personality and telemetry/suspension safeguards. [Character notes](design/VA04_LIVING_SQUISH.md).
+- **VA05 - Workshop progression:** implemented locally; owner cosmetic/wheel review pending. Versioned local fresh-observation ledger, four persistent milestones/stages, static room collectibles and a compact non-modal collection panel. Gaps, contribution intervals, replay and offline catch-up are excluded; Stop preserves earned progress. Original room/actor art is retained, with one registered spoke correction. 53 workshop/progression/dashboard tests, reference integration, asset checks and production build pass. [Scope, evidence and review](design/VA05_WORKSHOP_PROGRESSION.md).
+- **VA06 - Personalisation:** implemented locally; owner visual acceptance pending. Unified catalogue and collection grid, scene preview/apply, removal/default restore and isolated local appearance persistence. Amberlit Foundry remains the sole approved theme; two brass plaque decorations and four milestone keepsakes reuse VA05 artwork with no new image load. Alternative rooms and wearable layers remain gated on scene/artwork approval and frame registration. 42 scoped regression tests, asset/geometry checks and production build pass. [Scope and review](design/VA06_PERSONALISATION.md).
+- **VA07 - GUI identity and release preparation:** implemented locally; owner acceptance pending. Shared compact typography/controls/focus and EA08-inspired SVG icons, distinct milestone badges/observed progress, clear Preview/Equipped states and collection focus handling. Existing approved artwork and mining behaviour are preserved; other rooms/wearables remain gated. The 295,317-byte scene guard is retained and distinguished from decoded memory, optional/library assets and packaged size. 135 frontend regressions, 3 composition tests, all asset checks and production build pass. Native Stop/Quit, artistic acceptance, accessibility/zoom/DPI, packaged performance, licensing and installer/signing qualification remain separate M12 release gates. [Budget, release gates and owner review](design/VA07_COHESION_RELEASE.md).
 
 ## M11 — Activity & History
 

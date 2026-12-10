@@ -72,7 +72,8 @@ def reference_check(root, config):
     legacy = pipeline.read_json(pipeline.inside(root, runtime['legacyManifest']))
     provenance = pipeline.read_json(pipeline.inside(root, runtime['provenance']))
     # basePath is a URL; map only to the configured project's public tree.
-    source_dir = pipeline.inside(root, 'public/'+scene['basePath'].strip('/'))
+    source_dir = pipeline.inside(root, 'public/living-core/v3')
+    active_dir = pipeline.inside(root, 'public/'+scene['basePath'].strip('/'))
     out = pipeline.inside(root, config['output'])/'reference'
     out.mkdir(parents=True, exist_ok=True)
     comparisons = []
@@ -117,8 +118,12 @@ def reference_check(root, config):
     assets = {**legacy['assets'], **scene['baseAssets']}
     files = {a['file'] for a in assets.values()} | {a['file'] for a in scene['layers']} | {a['file'] for a in scene['character']['clips'].values()} | {scene['fallback'], legacy['fallback']}
     for filename in files:
-        if not (out/filename).exists():
-            shutil.copyfile(pipeline.inside(source_dir, filename), pipeline.inside(out, filename))
+        if filename.startswith('/'):
+            assert pipeline.inside(root,'public/'+filename.lstrip('/')).is_file()
+            continue
+        source=pipeline.inside(active_dir,filename) if filename in {scene['fallback'],*(a['file'] for a in scene['layers']),*(a['file'] for a in scene['baseAssets'].values())} else pipeline.inside(source_dir,filename)
+        if not (out/filename).exists() or pipeline.digest((out/filename).read_bytes())!=pipeline.digest(source.read_bytes()):
+            shutil.copyfile(source, pipeline.inside(out, filename))
     staged = copy.deepcopy(scene)
     staged['basePath'] = '/'+out.relative_to(root).as_posix()+'/'
     pipeline.write_json(out/'workshopScene.json', staged)

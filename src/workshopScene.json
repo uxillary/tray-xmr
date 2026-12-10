@@ -1,121 +1,344 @@
 {
-  "version": "LW02",
-  "basePath": "/living-core/v3/",
-  "layers": [
-    {
-      "id": "machinery",
-      "file": "lw02a-machinery.png",
-      "width": 40,
-      "height": 40,
-      "frames": 6,
-      "x": 239,
-      "y": 33,
-      "z": 2,
-      "channel": "machine"
-    },
-    {
-      "id": "fan",
-      "file": "lw02a-fan.png",
-      "width": 30,
-      "height": 30,
-      "frames": 6,
-      "x": 198,
-      "y": 1,
-      "z": 2,
-      "channel": "machine",
-      "phaseOffset": 0.3333333333
-    },
-    {
-      "id": "illumination",
-      "file": "lw02a-illumination.png",
-      "width": 320,
-      "height": 144,
-      "frames": 4,
-      "x": 0,
-      "y": 0,
-      "z": 2,
-      "channel": "light"
-    },
-    {
-      "id": "atmosphere",
-      "file": "lw02-dust.svg",
-      "width": 320,
-      "height": 144,
-      "frames": 4,
-      "x": 0,
-      "y": 0,
-      "z": 4,
-      "channel": "dust"
-    },
-    {
-      "id": "foreground",
-      "file": "lw02a-foreground.png",
-      "width": 320,
-      "height": 144,
-      "frames": 1,
-      "x": 0,
-      "y": 0,
-      "z": 5,
-      "channel": "static"
+  "approval": {
+    "compositionKey": "7555178ffb683617acbcf145b72d1cc1128453c081194a9961b5f3348c51a22b",
+    "ownerApproved": true,
+    "reviewManifestHash": "51e8676bc09932ae05ae462cfc1b651832f75027472ad0289f8cf331da3c31a7",
+    "sourceProcessingKey": "c71a55fc41db91153980a6763c0d33f701c79786d6a19740a2a0b0a84d3e8d1a",
+    "va04OwnerApproved": true,
+    "wheelCorrection": {
+      "ownerRequested": true,
+      "settings": {
+        "cell": [
+          32,
+          32
+        ],
+        "centre": [
+          16,
+          16
+        ],
+        "frames": 12,
+        "hubRadius": 4,
+        "position": [
+          21,
+          66
+        ],
+        "radius": 14
+      },
+      "sha256": "4d18ab8b3f3fdb7f9f154e339b232f34ee3e6c00048e0bb18c320d0f5e1ae40a",
+      "sourceSha256": "af0f1d229bc4f3f4736d735cb0328c6a330a050253142858550a4683a3026873"
     }
+  },
+  "baseAssets": {
+    "crystal-dormant": {
+      "cellHeight": 144,
+      "cellWidth": 320,
+      "file": "crystal-dormant.png",
+      "frames": 1
+    },
+    "crystal-lit": {
+      "cellHeight": 144,
+      "cellWidth": 320,
+      "file": "crystal-lit.png",
+      "frames": 1
+    },
+    "workshop": {
+      "cellHeight": 144,
+      "cellWidth": 320,
+      "file": "architecture.png",
+      "frames": 1
+    }
+  },
+  "baseLayers": [
+    "workshop"
   ],
+  "basePath": "/living-core/library/c71a55fc41db91153980a6763c0d33f701c79786d6a19740a2a0b0a84d3e8d1a/compositions/7555178ffb683617acbcf145b72d1cc1128453c081194a9961b5f3348c51a22b/",
   "character": {
-    "defaultClip": "idle",
+    "behaviours": {
+      "inspect": "inspect",
+      "look": "look",
+      "notice": "notice",
+      "observe": "idle",
+      "prepare": "notice",
+      "rest": "idle",
+      "return": "idle",
+      "settle": "settle",
+      "settling": "idle",
+      "sleep": "rest",
+      "stretch": "stretch",
+      "tend": "tend",
+      "turn": "turn",
+      "wake": "wake",
+      "walk": "walk",
+      "withdraw": "withdraw"
+    },
     "clips": {
       "existing": {
-        "file": "character.png",
-        "width": 32,
-        "height": 32,
+        "contactFrames": [
+          2
+        ],
+        "file": "/living-core/v3/character.png",
+        "frameMs": 250,
         "frames": 4,
+        "height": 32,
+        "mode": "pose",
+        "pivot": [
+          16,
+          32
+        ],
         "sequence": [
           0,
           1,
           2,
           3
         ],
+        "width": 32
+      },
+      "idle": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-idle.png",
+        "frameMs": 500,
+        "frames": 5,
+        "height": 32,
+        "mode": "cycle",
         "pivot": [
           16,
           32
         ],
-        "mode": "pose",
-        "frameMs": 250,
-        "contactFrames": [
-          2
-        ]
-      },
-      "idle": {
-        "file": "squish-idle.png",
-        "width": 32,
-        "height": 32,
-        "frames": 5,
         "sequence": [
           0,
           0,
+          0,
           1,
           1,
           2,
           2,
+          1,
           3,
           3,
+          2,
           4,
           4,
           3,
           2,
           1
         ],
+        "width": 32
+      },
+      "inspect": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-inspect.png",
+        "frameMs": 500,
+        "frames": 3,
+        "height": 32,
+        "mode": "cycle",
         "pivot": [
           16,
           32
         ],
-        "mode": "cycle",
+        "sequence": [
+          0,
+          1,
+          2,
+          1,
+          0,
+          0
+        ],
+        "width": 32
+      },
+      "look": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-inspect.png",
         "frameMs": 500,
-        "contactFrames": []
+        "frames": 3,
+        "height": 32,
+        "loop": false,
+        "mode": "cycle",
+        "pivot": [
+          16,
+          32
+        ],
+        "sequence": [
+          0,
+          1,
+          2,
+          1,
+          0
+        ],
+        "width": 32
+      },
+      "notice": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-notice.png",
+        "frameMs": 250,
+        "frames": 2,
+        "height": 32,
+        "mode": "cycle",
+        "pivot": [
+          16,
+          32
+        ],
+        "sequence": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "width": 32
+      },
+      "quiet": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-quiet.png",
+        "frameMs": 1000,
+        "frames": 1,
+        "height": 32,
+        "mode": "cycle",
+        "pivot": [
+          16,
+          32
+        ],
+        "sequence": [
+          0
+        ],
+        "width": 32
+      },
+      "rest": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-rest.png",
+        "frameMs": 1000,
+        "frames": 1,
+        "height": 32,
+        "mode": "cycle",
+        "pivot": [
+          16,
+          32
+        ],
+        "sequence": [
+          0
+        ],
+        "width": 32
+      },
+      "settle": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-idle.png",
+        "frameMs": 250,
+        "frames": 5,
+        "height": 32,
+        "loop": false,
+        "mode": "cycle",
+        "pivot": [
+          16,
+          32
+        ],
+        "sequence": [
+          2,
+          1,
+          0,
+          0
+        ],
+        "width": 32
+      },
+      "stretch": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-stretch.png",
+        "frameMs": 250,
+        "frames": 3,
+        "height": 32,
+        "loop": false,
+        "mode": "cycle",
+        "pivot": [
+          16,
+          32
+        ],
+        "sequence": [
+          0,
+          1,
+          2,
+          1,
+          0
+        ],
+        "width": 32
+      },
+      "tend": {
+        "contactFrames": [
+          2,
+          3,
+          4
+        ],
+        "file": "/living-core/v3/squish-tend.png",
+        "frameMs": 250,
+        "frames": 6,
+        "height": 32,
+        "mode": "cycle",
+        "pivot": [
+          16,
+          32
+        ],
+        "sequence": [
+          0,
+          0,
+          1,
+          2,
+          2,
+          3,
+          4,
+          4,
+          5,
+          0,
+          0,
+          0
+        ],
+        "width": 32
+      },
+      "turn": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-notice.png",
+        "frameMs": 250,
+        "frames": 2,
+        "height": 32,
+        "loop": false,
+        "mode": "cycle",
+        "pivot": [
+          16,
+          32
+        ],
+        "sequence": [
+          0,
+          1,
+          0
+        ],
+        "width": 32
+      },
+      "wake": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-notice.png",
+        "frameMs": 250,
+        "frames": 2,
+        "height": 32,
+        "loop": false,
+        "mode": "cycle",
+        "pivot": [
+          16,
+          32
+        ],
+        "sequence": [
+          0,
+          0,
+          1,
+          0
+        ],
+        "width": 32
       },
       "walk": {
-        "file": "squish-walk.png",
-        "width": 32,
-        "height": 32,
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-walk.png",
+        "frameMs": 250,
         "frames": 8,
+        "height": 32,
+        "mode": "cycle",
+        "pivot": [
+          16,
+          32
+        ],
         "sequence": [
           0,
           1,
@@ -126,191 +349,147 @@
           6,
           7
         ],
+        "width": 32
+      },
+      "withdraw": {
+        "contactFrames": [],
+        "file": "/living-core/v3/squish-tend.png",
+        "frameMs": 250,
+        "frames": 6,
+        "height": 32,
+        "loop": false,
+        "mode": "cycle",
         "pivot": [
           16,
           32
         ],
-        "mode": "cycle",
-        "frameMs": 250,
-        "contactFrames": []
-      },
-      "tend": {
-        "file": "squish-tend.png",
-        "width": 32,
-        "height": 32,
-        "frames": 6,
         "sequence": [
-          0,
-          0,
-          1,
-          2,
-          2,
-          3,
-          4,
           4,
           5,
-          0,
-          0,
+          5,
           0
         ],
-        "pivot": [
-          16,
-          32
-        ],
-        "mode": "cycle",
-        "frameMs": 250,
-        "contactFrames": [
-          2,
-          3,
-          4
-        ]
-      },
-      "inspect": {
-        "file": "squish-inspect.png",
-        "width": 32,
-        "height": 32,
-        "frames": 3,
-        "sequence": [
-          0,
-          1,
-          2,
-          1,
-          0,
-          0
-        ],
-        "pivot": [
-          16,
-          32
-        ],
-        "mode": "cycle",
-        "frameMs": 500,
-        "contactFrames": []
-      },
-      "rest": {
-        "file": "squish-rest.png",
-        "width": 32,
-        "height": 32,
-        "frames": 1,
-        "sequence": [
-          0
-        ],
-        "pivot": [
-          16,
-          32
-        ],
-        "mode": "cycle",
-        "frameMs": 1000,
-        "contactFrames": []
-      },
-      "notice": {
-        "file": "squish-notice.png",
-        "width": 32,
-        "height": 32,
-        "frames": 2,
-        "sequence": [
-          0,
-          1,
-          1,
-          0
-        ],
-        "pivot": [
-          16,
-          32
-        ],
-        "mode": "cycle",
-        "frameMs": 250,
-        "contactFrames": []
-      },
-      "stretch": {
-        "file": "squish-stretch.png",
-        "width": 32,
-        "height": 32,
-        "frames": 3,
-        "sequence": [
-          0,
-          1,
-          2,
-          1,
-          0
-        ],
-        "pivot": [
-          16,
-          32
-        ],
-        "mode": "cycle",
-        "frameMs": 250,
-        "contactFrames": []
-      },
-      "quiet": {
-        "file": "squish-quiet.png",
-        "width": 32,
-        "height": 32,
-        "frames": 1,
-        "sequence": [
-          0
-        ],
-        "pivot": [
-          16,
-          32
-        ],
-        "mode": "cycle",
-        "frameMs": 1000,
-        "contactFrames": []
+        "width": 32
       }
     },
-    "behaviours": {
-      "walk": "walk",
-      "tend": "tend",
-      "inspect": "inspect",
-      "look": "inspect",
-      "rest": "idle",
-      "stretch": "stretch",
-      "notice": "notice",
-      "prepare": "notice",
-      "turn": "idle",
-      "return": "idle",
-      "settle": "rest",
-      "withdraw": "idle",
-      "sleep": "rest",
-      "wake": "notice",
-      "settling": "idle",
-      "observe": "idle"
-    },
+    "defaultClip": "idle",
     "poses": {
-      "notConfigured": "idle",
-      "ready": "idle",
-      "starting": "notice",
+      "error": "quiet",
       "mining": "tend",
       "miningQuiet": "quiet",
+      "notConfigured": "idle",
       "paused": "rest",
-      "stopping": "idle",
+      "ready": "idle",
+      "starting": "notice",
       "stopped": "rest",
-      "error": "quiet",
+      "stopping": "idle",
       "unavailable": "quiet"
     }
   },
-  "fallback": "lw02a-fallback.png",
-  "baseLayers": [
-    "workshop"
+  "contact": [
+    234,
+    103
   ],
-  "baseAssets": {
-    "workshop": {
-      "file": "lw02a-workshop.png",
-      "frames": 1,
-      "cellWidth": 320,
-      "cellHeight": 144
+  "fallback": "fallback.png",
+  "geometry": {
+    "anchors": {
+      "cabinet": 143,
+      "cradle": 223,
+      "home": 78,
+      "shelf": 100
     },
-    "crystal-dormant": {
-      "file": "lw02a-crystal-dormant.png",
-      "frames": 1,
-      "cellWidth": 320,
-      "cellHeight": 144
+    "facing": {
+      "inspect": -1,
+      "look": -1,
+      "observe": 1,
+      "rest": 1,
+      "settle": 1,
+      "sleep": 1,
+      "stretch": 1,
+      "tend": 1,
+      "wake": 1,
+      "withdraw": 1
     },
-    "crystal-lit": {
-      "file": "lw02a-crystal-lit.png",
+    "fps": 4,
+    "groundY": 118,
+    "maxX": 226,
+    "minX": 70,
+    "restX": 78,
+    "workX": 223
+  },
+  "id": "amberlit-foundry",
+  "layers": [
+    {
+      "channel": "machine",
+      "file": "/living-core/library/c71a55fc41db91153980a6763c0d33f701c79786d6a19740a2a0b0a84d3e8d1a/corrections/d52c11cf743f559607520305916f0f4ac8fae61f1f915cfb977ef89f096c5b44/flywheel.png",
+      "frames": 12,
+      "height": 32,
+      "id": "machinery",
+      "registration": {
+        "cell": [
+          32,
+          32
+        ],
+        "centre": [
+          16,
+          16
+        ],
+        "frames": 12,
+        "hubRadius": 4,
+        "position": [
+          21,
+          66
+        ],
+        "radius": 14
+      },
+      "width": 32,
+      "x": 21,
+      "y": 66,
+      "z": 2
+    },
+    {
+      "channel": "light",
+      "file": "reflections.png",
+      "frames": 4,
+      "height": 144,
+      "id": "illumination",
+      "width": 320,
+      "x": 0,
+      "y": 0,
+      "z": 2
+    },
+    {
+      "channel": "dust",
+      "file": "dust.svg",
+      "frames": 4,
+      "height": 144,
+      "id": "atmosphere",
+      "width": 320,
+      "x": 0,
+      "y": 0,
+      "z": 4
+    },
+    {
+      "channel": "static",
+      "file": "foreground.png",
       "frames": 1,
-      "cellWidth": 320,
-      "cellHeight": 144
+      "height": 144,
+      "id": "foreground",
+      "width": 320,
+      "x": 0,
+      "y": 0,
+      "z": 5
     }
-  }
+  ],
+  "progressionDisplay": {
+    "x": 156,
+    "y": 65
+  },
+  "recoveryFallback": "/living-core/v3/lw02a-fallback.png",
+  "signals": {
+    "visible": false,
+    "x": 0,
+    "y": 0
+  },
+  "version": "VA03-approved"
 }

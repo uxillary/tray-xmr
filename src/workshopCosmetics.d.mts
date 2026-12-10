@@ -1,0 +1,13 @@
+export type CosmeticSelection={version:number;theme:string;accessory:string|null;plaque:string|null};
+export type CosmeticCategory='theme'|'accessory'|'decoration'|'collectible';
+export type CosmeticItem={id:string;name:string;category:CosmeticCategory;description:string;preview:{kind:string;file?:string;marks?:number};runtime:{kind:string;sceneId?:string;marks?:number|'progress'}|null;compatibility:{scenes:string[];canvas?:number[];slot?:string;clips?:string[];poses?:string[];directions?:number[];ordering?:string};unlock:string|null;availability:string;slot:'theme'|'accessory'|'plaque';source:string};
+export const COSMETICS_KEY:string;
+export const DEFAULT_COSMETICS:Readonly<CosmeticSelection>;
+export const COSMETIC_CATALOGUE:readonly CosmeticItem[];
+export function cosmeticItem(id:string|null):CosmeticItem|undefined;
+export function cosmeticStatus(item:CosmeticItem|undefined,earned:string[],sceneId?:string):'available'|'locked'|'unavailable'|'incompatible';
+export function validateCosmetics(value:unknown):CosmeticSelection;
+export function resolveCosmetics(value:CosmeticSelection,earned?:string[],sceneId?:string):{selection:CosmeticSelection;issues:string[]};
+export function plaqueMarks(selection:CosmeticSelection,earned:string[]):number;
+export function readCosmetics(storage?:Storage):{selection:CosmeticSelection;blocked:boolean;error:string|null};
+export function saveCosmetics(selection:CosmeticSelection,storage?:Storage):boolean;

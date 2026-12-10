@@ -24,10 +24,11 @@ test("preparation notices first, arrives before working and gestures include rea
     frame = stepWorkshop(frame, view("mining"));
     assert.ok(Math.abs(frame.x - previousX) <= 6);
     if (frame.phase === "tend") { assert.equal(frame.x, WORKSHOP.workX); gestures.add(frame.frame); }
-    if (frame.phase === "walk") assert.equal(frame.facing, 1, "backsteps keep attention on the crystal");
+    if (frame.phase === "walk") assert.equal(frame.facing, Math.sign(frame.x-previousX), "walking always faces travel, including during mining");
     phases.add(frame.phase);
   }
-  for (const phase of ["walk", "turn", "tend", "inspect"]) assert.ok(phases.has(phase), phase);
+  // Inspection variety is covered by the longer seeded eligibility fixture.
+  for (const phase of ["walk", "turn", "tend"]) assert.ok(phases.has(phase), phase);
   assert.deepEqual([...gestures].sort(), [0, 2]);
 });
 
@@ -76,8 +77,8 @@ test("a fast Stopping → Stopped transition finishes its bounded return and sto
   const player = createWorkshopPlayer({ view: view("mining"), onFrame(next) { frame = next; }, schedule(fn) { pending.set(++id, fn); return id; }, cancel(id) { pending.delete(id); } });
   player.setRunning(true); player.setView(view("stopping")); player.setView(view("stopped"));
   let count = 0;
-  while (pending.size) { const [key, fn] = pending.entries().next().value; pending.delete(key); fn(); assert.ok(++count < 30); }
-  assert.equal(frame.x, WORKSHOP.restX); assert.equal(frame.phase, "settle"); assert.equal(frame.frame, 0); assert.equal(frame.facing, 1); assert.equal(pending.size, 0); player.dispose();
+  while (pending.size) { const [key, fn] = pending.entries().next().value; pending.delete(key); fn(); assert.ok(++count < 49,'return, settle and sleep complete within 12 seconds'); }
+  assert.equal(frame.x, WORKSHOP.restX); assert.equal(frame.phase, "sleep"); assert.equal(frame.frame, 0); assert.equal(frame.facing, 1); assert.equal(pending.size, 0); player.dispose();
 });
 
 test("intensity changes clamp scheduler speed and keep one cancellable timer", () => {

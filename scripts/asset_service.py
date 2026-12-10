@@ -114,8 +114,15 @@ class Service:
             if asset['status'] == 'ready':
                 asset['technicalState'] = 'technically-valid'
         pipeline.write_json(self.output/'suggestions.json', suggestion_cache)
+        context=copy.deepcopy(self.config.get('scene'))
+        scene_path=self.config.get('runtime',{}).get('sceneManifest')
+        if context and scene_path:
+            scene=pipeline.read_json(pipeline.inside(self.root,scene_path));geometry=scene.get('geometry')
+            if geometry:context.update(anchors=geometry['anchors'],ground=[geometry['minX'],geometry['groundY'],geometry['maxX'],geometry['groundY']])
+            background=scene['baseAssets']['workshop']['file']
+            context['workshopImage']=background if background.startswith('/') else scene['basePath']+background
         return {**catalog, 'profile': self.config.get('name', 'Asset profile'), 'presets': {**self.config.get('presets', {}), **pipeline.read_json(self.output/'presets.json', {})},
-                'scene': self.config.get('scene'), 'stage': '/'+self.output.relative_to(self.root).as_posix()+'/',
+                'scene': context, 'stage': '/'+self.output.relative_to(self.root).as_posix()+'/',
                 'workshop': self.config.get('runtime', {}).get('sceneManifest')}
 
     def save(self, ids, spec):

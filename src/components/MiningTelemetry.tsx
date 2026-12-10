@@ -1,6 +1,7 @@
 import type { ConfigurationStatus } from "../operationalWorkspace.mjs";
 import { useObservedSession } from "../hooks/useObservedSession";
 import { useEffect, useState } from "react";
+import { WorkshopProgressButton } from './WorkshopProgress';
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
 import { ConnectionInstrument, HardwareInstrument, SubmissionInstrument, InstrumentNumber } from "./TelemetryInstruments";
 import { instrumentSnapshot } from "../telemetryInstruments.mjs";
@@ -62,7 +63,7 @@ export function MiningSessionTelemetry({ device = null, workshopVisible = true, 
       {!controlsOnly && !homeOnly && session?.error && <p className="workspace-session-error" role="alert">{statusUnavailable ? "Last reported error: " : ""}{session.error.message}</p>}
     {!controlsOnly && <div className={`mining-operation mining-operation--living mining-operation--${core.lifecycle}${firstRun ? " is-welcome" : ""}${statisticsOnly ? " is-statistics" : ""}${homeOnly ? " is-home" : ""}`}>
       {!statisticsOnly && <section className="operation-main" aria-label="Mining session status">
-        {workshopVisible && <div className="operation-world"><LivingCore view={core} reducedMotion={reducedMotion} inspectFrame={inspectFrame} intensity={motion} /><WorkshopCaption activeWork={core.activeWork} lifecycle={core.lifecycle} /></div>}
+        {workshopVisible && <div className="operation-world"><LivingCore view={core} reducedMotion={reducedMotion} inspectFrame={inspectFrame} intensity={motion} /><div className="workshop-footer"><WorkshopCaption activeWork={core.activeWork} lifecycle={core.lifecycle} /><WorkshopProgressButton /></div></div>}
         <div className="operation-console" data-reading-state={snapshot.freshness}>
           {!resting && <div className="session-signal"><span className="console-status-lamp" aria-hidden="true" /><span>{core.label}</span><small>{snapshot.freshness === "stale" ? "Readings delayed" : snapshot.freshness === "fresh" ? "Engine reporting" : "Awaiting confirmation"}</small></div>}
           {resting ? homeOnly ? <div className="operation-resting">{statusHeader}{historicalRate !== null && <span className="operation-last-rate">Last reported: {historicalRate} · no live hashrate</span>}</div> : <div className="operation-resting">

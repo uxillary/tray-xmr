@@ -1,0 +1,12 @@
+{
+  "c71a55fc41db91153980a6763c0d33f701c79786d6a19740a2a0b0a84d3e8d1a": {
+    "active": true,
+    "activeWorkshop": true,
+    "atlasHash": "c3f6620a41e8562b651b113c339503549211d92b6b7e43c6dcf21c9de946da57",
+    "compositionKey": "7555178ffb683617acbcf145b72d1cc1128453c081194a9961b5f3348c51a22b",
+    "compositionManifest": "c71a55fc41db91153980a6763c0d33f701c79786d6a19740a2a0b0a84d3e8d1a/compositions/7555178ffb683617acbcf145b72d1cc1128453c081194a9961b5f3348c51a22b/scene.json",
+    "manifestHash": "7a86c0f121d1f06f848e9a22418ad9ac3a573836b6de58a25c056e38260da0a2",
+    "processingKey": "c71a55fc41db91153980a6763c0d33f701c79786d6a19740a2a0b0a84d3e8d1a",
+    "source": "artwork/Pixel-Art Amberlit Crystal Workshop-1.png"
+  }
+}
