@@ -169,6 +169,17 @@ Controlled release qualification now owns the existing M03/M04 Stop/Quit, distri
 
 Normal operation must remain within Ember without helper-console flashes. Keep protections enabled, no evasion/exclusions and no automatic mining. An automatic updater or additional product feature is not required for the first release.
 
+## IP01-IP06 - Repository separation
+
+- **IP01 - Exposure audit:** owner accepted. Preserve public history and existing MIT rights. [Audit](IP01_REPOSITORY_SEPARATION_AUDIT.md).
+- **IP02 - Private development architecture:** proposal complete; owner approval pending. Independent private uxillary/ember-private, one existing local development tree and explicit public exports. [Architecture, migration and LGPL scope](IP02_PRIVATE_DEVELOPMENT_ARCHITECTURE.md).
+- **IP03 - Authorised migration:** future; checkpoint/private import and local remote/credential safeguards, preserving working state and Codex context. No public changes required.
+- **IP04 - Allowlisted export:** future; manual preparation first, exact inventories and complete source/notices; settle rights/boundary decisions without weakening gates.
+- **IP05 - Qualification integration:** future; reuse RQ04/RQ05 for the resolved exact candidate and owner acceptance.
+- **IP06 - Authorised publication:** future; RQ06 approval and verified public distribution; hosting changes require separate approval.
+
+Privacy alone does not permit closed-source distribution. Current RQ02 source/rebuild delivery and unresolved XMRig/cx448, publisher/signing/native gates remain. IP02 authorises no remote creation, push, licence change, website edit or deployment. Stop for owner approval.
+
 ## M13+ — Ember Network
 
 Only after the local single-machine product is excellent: explicitly enrolled machines, multi-machine status and aggregate statistics, optional account/sync, and authenticated remote control only after separate design, enrollment and revocation. No covert deployment or remote control. Ember Pool/community remain later research, not commitments.
