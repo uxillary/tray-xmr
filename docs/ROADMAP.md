@@ -2,6 +2,8 @@
 
 **Status:** Directional roadmap, updated 2026-12-10. Outcomes are intended scope, not dates or release commitments.
 
+**First-release feature freeze:** VA01-VA07 implementation is complete; release preparation now follows RQ01-RQ06 under M12. Preserve current functionality and asset approval gates. Unimplemented directions below, including T04/T05, Smart Mining, expanded history/economics, extra themes, wearables and cosmetic concepts, are optional post-release work, not first-release requirements. Only defects, necessary compliance/disclosures and distribution qualification may enter the frozen scope after approval.
+
 ## M00 — Project foundation
 
 - **M00A — Legacy audit:** complete. Evidence-based review of historical repository.
@@ -156,7 +158,16 @@ Make Activity a useful local historical timeline for sessions, accepted/rejected
 
 ## M12 — Release Hardening & Public Beta
 
-Complete installer and update strategy, first-run polish, recovery and support diagnostics, Defender/SmartScreen testing, licensing/dependency review, accessibility/performance review, clean uninstall, and zero-console-flash verification. Normal Ember operation must not visibly flash command prompts or console windows. By public beta, Start → Ember Starting → Mining must remain within Ember's experience; inspect helper processes, ACL/security commands and setup/verification utilities if any flash remains. This is ordinary desktop polish, never stealth or evasion. Autostart remains opt-in.
+Controlled release qualification now owns the existing M03/M04 Stop/Quit, distribution/licensing, D05A native behaviour and telemetry/VA acceptance gates. The single [RQ01 release readiness record](RELEASE_READINESS.md) contains priorities, evidence limits, compliance findings and the minimal owner checklist; older milestone records retain their historical results.
+
+- **RQ01 - Readiness audit and feature freeze:** complete, 2026-12-10. Not ready for public distribution. Verified gaps include copyleft notice/source-delivery preparation and installer/release configuration; native acceptance and rights/legal decisions remain explicitly unverified. No runtime/artwork/website changes, new builds, native testing or mining. Stop here pending owner approval.
+- **RQ02 - Safety, security and licensing blockers:** proposed. Close P0 decisions and release-impacting defects using existing fixture coverage; recommended first task is the Windows LGPL/XMRig compliance and source-delivery package.
+- **RQ03 - Installer and distribution preparation:** proposed. Select one Windows x64 installer, real metadata/version, signing/integrity route and manual update/support/removal policy; prepare local reviewable artifacts.
+- **RQ04 - Targeted native acceptance and performance:** proposed. Qualify that candidate once using the consolidated minimal checklist, reusing prior evidence. Any real mining needs explicit owner authorisation; no Computer Use or screenshots are planned.
+- **RQ05 - Release candidate and owner approval:** proposed. One proportionate completion regression pass, matching final artifact/source/notices/signature evidence and explicit owner acceptance of the exact RC.
+- **RQ06 - Authorised publication and post-release verification:** proposed; separate explicit authorisation required. No commit, push, website change, publication or distribution is authorised by these roadmap entries.
+
+Normal operation must remain within Ember without helper-console flashes. Keep protections enabled, no evasion/exclusions and no automatic mining. An automatic updater or additional product feature is not required for the first release.
 
 ## M13+ — Ember Network
 
