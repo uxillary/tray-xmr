@@ -1,8 +1,16 @@
-# Ember release readiness — RQ01 / RQ02
+# Ember release readiness — RQ01 / RQ02 / RQ02A
 
 **Updated 2026-12-10 · RQ01 audit baseline `0fc4eb1` · app version `0.1.0`.** Feature-frozen; **not ready for public distribution**. RQ02 engineering is implemented locally; legal/publisher decisions and packaged acceptance remain open. Stop after RQ02. No publication or mining is authorised.
 
 This is the consolidated M12 release qualification record; [Roadmap](ROADMAP.md) owns milestone status. Older implementation records remain historical evidence. RQ01 changed documentation only: no mining code, production artwork or website changes, executable downloads, builds, test suites, native acceptance, real mining, Computer Use or screenshots.
+
+## RQ02A licensing decision record
+
+[RQ02A — XMRig acquisition and cx448 decisions](RQ02A_LICENSING_DECISIONS.md) documents the exact current architecture, three acquisition options, primary upstream evidence, remedies and approval questions. Recommendation: preserve explicit verified upstream download, subject to qualified review of conveying/combined-work obligations. No acquisition change or licence-policy override was made.
+
+`cx448` is a production Sequoia CNG dependency (not merely an unused lockfile entry) and is explicitly included in the prepared source materials. Its author's exact-revision manifest declares BSD-3-Clause, and the maintainer confirms the original project's licence applies; complete inherited terms/copyright mapping remains unresolved. Seek authoritative clearance first; a narrowly reviewed Sequoia CNG patch removing unused Ed448/X448 support is the fallback for separate approval. Current pinned verification is RSA; exclusion has not been implemented or tested. Both public-distribution gates remain open.
+
+RQ03 metadata/installer/signing **planning** can proceed separately with owner authorisation. Final artifact qualification and any distribution must wait for resolved rights/dependencies and use regenerated matching materials. RQ02A performed only read-only source/metadata/packet inspection and documentation/link checks; no builds, tests, source-package regeneration, native acceptance or mining. Stop after presenting this record.
 
 ## RQ02 implementation and remaining gates
 
