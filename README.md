@@ -1,35 +1,21 @@
 # Ember
 
-Ember is a Windows-first, local-first desktop product for putting idle power to work through transparent Monero mining. Its M03 foundation verifies and provisions XMRig, owns its process lifecycle, and supports a controlled native mining session. Native owner-machine acceptance of authenticated API telemetry and real mining has subsequently passed; licensing, distribution, security-product and other release hardening remain open. See the [roadmap](docs/ROADMAP.md) for current scope and planned direction.
+Ember is a Windows desktop workspace for explicit, supervised Monero mining, local telemetry and a personal workshop.
 
-The application uses Tauri 2, Rust, React, TypeScript, and Vite. Historical Python prototypes are preserved separately in [`legacy/`](legacy/).
+This is the public website, distribution and community repository. Future development is maintained privately; the previously published development history remains available unchanged. [Historical development snapshot](https://github.com/uxillary/tray-xmr/tree/883a13d45b9d5f1908e30634ed4eb563676c741d).
 
-## Development
+## Downloads and source
 
-Prerequisites: Node.js 20.x or 22+, Rust stable with the MSVC Windows target, Microsoft C++ Build Tools, and the WebView2 runtime. See the [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows) for platform setup.
+No qualified application release is published by this repository separation. Development installers are not approved for distribution. Future approved downloads belong on [GitHub Releases](https://github.com/uxillary/tray-xmr/releases), with matching application/dependency source, licences, rebuild instructions and checksums beside the binary. GitHub's automatic tag archives are not a substitute for those complete materials.
 
-```powershell
-npm install
-npm run tauri dev
-```
+Existing MIT rights remain intact; see [LICENSE](LICENSE). Third-party components retain their own terms. Current distribution remains blocked by the qualified XMRig acquisition/integration review, cx448 terms/notices and publisher/signing/native release qualification. Private development does not remove source-delivery obligations.
 
-Create a production build with:
+## Trust and community
 
-```powershell
-npm run tauri build
-```
+Mining requires reviewed setup and explicit Start. Installation, launch, update and recovery must not start mining. Stop/Quit remain user controlled. Ember requests a public receiving address, never a seed phrase or private key. Its disclosed 19:1 user/developer scheduled active-time contribution is separate from XMRig's 1% upstream donation; neither guarantees a payout fraction. Cosmetics have no financial value and do not alter mining.
 
-`npm run build` checks TypeScript and builds the frontend only.
+Use [Issues](https://github.com/uxillary/tray-xmr/issues) for ordinary bugs and suggestions. Do not post wallet configuration, tokens or private diagnostics. A release security/support contact must be established before distribution.
 
-## Documentation
+## Website
 
-Current foundations are described separately from future product direction; planned telemetry, Ember Stream, Smart Mining, economics, progression and public beta features are not all available today.
-
-- [Product direction](docs/PRODUCT.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Security and trust model](docs/SECURITY.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Decision log](docs/DECISIONS.md)
-- [Legacy implementation notes](docs/LEGACY.md)
-
-Release preparation (local only): run `npm run release:prepare`, `npm run release:check`, then `npm run release:package:dev` for one explicitly unsigned NSIS development build. See [Windows distribution/signing workflow](docs/DISTRIBUTION.md), [source delivery and remaining licensing gates](legal/SOURCE_DELIVERY.md), [desktop data notice draft](legal/PRIVACY.md) and [release readiness](docs/RELEASE_READINESS.md). Generated notices are required for installer builds. Nothing is launched or published by these commands; the public release gate remains blocked.
+The existing website lives in [website/](website/) with its source, assets, tests and locked build inputs. Hosting/domain configuration and live deployment are separate owner decisions. Repository separation preserves its paths, content and SEO metadata.

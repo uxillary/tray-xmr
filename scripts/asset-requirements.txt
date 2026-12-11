@@ -1,2 +1,0 @@
-# Same Pillow dependency as the existing Living Core preparation scripts.
-Pillow==10.4.0
